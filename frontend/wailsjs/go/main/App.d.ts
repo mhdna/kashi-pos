@@ -156,9 +156,9 @@ export function GetClientAccountDetails(arg1:number):Promise<Record<string, any>
 
 export function GetClientByPhone(arg1:string):Promise<Record<string, any>>;
 
-export function GetClientSources():Promise<Array<main.ClientSource>>;
-
 export function GetClientProfile(arg1:number):Promise<Record<string, any>>;
+
+export function GetClientSources():Promise<Array<main.ClientSource>>;
 
 export function GetClockStatus():Promise<main.ClockStatus>;
 

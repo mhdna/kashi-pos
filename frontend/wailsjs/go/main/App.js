@@ -310,12 +310,12 @@ export function GetClientByPhone(arg1) {
   return window['go']['main']['App']['GetClientByPhone'](arg1);
 }
 
-export function GetClientSources() {
-  return window['go']['main']['App']['GetClientSources']();
-}
-
 export function GetClientProfile(arg1) {
   return window['go']['main']['App']['GetClientProfile'](arg1);
+}
+
+export function GetClientSources() {
+  return window['go']['main']['App']['GetClientSources']();
 }
 
 export function GetClockStatus() {
