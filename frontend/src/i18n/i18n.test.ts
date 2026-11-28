@@ -38,7 +38,8 @@ describe('i18n', () => {
 
   it('shows English for anything but French', async () => {
     const m = await fresh()
-    for (const [value, want] of [['fr', 'fr'], ['de', 'en'], ['', 'en'], ['fr', 'fr'], ['EN', 'en']]) {
+    const cases: Array<[string, string]> = [['fr', 'fr'], ['de', 'en'], ['', 'en'], ['fr', 'fr'], ['EN', 'en']]
+    for (const [value, want] of cases) {
       m.setLocale(value)
       expect(m.locale.value).toBe(want)
     }
