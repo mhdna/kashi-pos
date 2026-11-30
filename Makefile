@@ -29,7 +29,9 @@ receipt-previews:
 KASHI_DIR ?= ../kashi
 COPIED_NOTE = // Code copied from kashi-pos by make receipt-renderer. DO NOT EDIT; change it there.
 receipt-renderer:
-	rm -rf $(KASHI_DIR)/receiptrender && mkdir -p $(KASHI_DIR)/receiptrender/money
+	# Central keeps tests of its own in receiptrender: replace everything else.
+	mkdir -p $(KASHI_DIR)/receiptrender/money
+	find $(KASHI_DIR)/receiptrender -type f ! -name '*_test.go' -delete
 	for f in $$(ls internal/receipt/*.go | grep -v _test.go); do \
 		{ echo "$(COPIED_NOTE)"; echo; sed -e 's/^package receipt$$/package receiptrender/' \
 			-e 's#"kashi-pos/internal/money"#"github.com/mhdna/kashi/receiptrender/money"#' $$f; } > $(KASHI_DIR)/receiptrender/$$(basename $$f); \
