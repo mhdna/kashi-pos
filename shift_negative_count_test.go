@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/receipt"
 )
 
 type negativeCountFixture struct {
@@ -117,8 +118,8 @@ func (f *negativeCountFixture) expected(t *testing.T) (usd, lbp, visa, whish int
 	counts := totals["usdBillCounts"].(map[string]int64)
 	parts := make([]string, 0, len(counts))
 	for _, d := range usdBillDenominations {
-		key := formatInt(d)
-		parts = append(parts, `"`+key+`":`+formatInt(counts[key]))
+		key := receipt.FormatInt(d)
+		parts = append(parts, `"`+key+`":`+receipt.FormatInt(counts[key]))
 	}
 	return totals["expectedUsd"].(int64), totals["expectedLbp"].(int64),
 		totals["expectedVisa"].(int64), totals["expectedWhish"].(int64), "{" + strings.Join(parts, ",") + "}"

@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/money"
 )
 
 // repair_deal_sales: central's command for sales where a deal the till
@@ -91,7 +92,7 @@ func (a *App) repairDealSaleTx(ctx context.Context, clientRef string, discount i
 	if err != nil {
 		return err
 	}
-	roundingMode, err := normalizeRoundingMode(settings.RoundingMode)
+	roundingMode, err := money.NormalizeRoundingMode(settings.RoundingMode)
 	if err != nil {
 		return err
 	}

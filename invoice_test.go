@@ -10,6 +10,7 @@ import (
 	"time"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/money"
 
 	_ "modernc.org/sqlite"
 )
@@ -188,7 +189,7 @@ func TestValidatePaymentsAcceptsCouponCodeCaseDifferences(t *testing.T) {
 		CouponCode: "save-50", CouponTypeID: couponType.ID,
 	}}
 	if err := app.store.ExecTx(app.ctx, func(q *db.Queries) error {
-		return validatePayments(app.ctx, q, payments, 5000, 0, usdCurrency, roundingHalfUp)
+		return validatePayments(app.ctx, q, payments, 5000, 0, usdCurrency, money.RoundingHalfUp)
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -207,7 +208,7 @@ func TestValidatePaymentsAcceptsCouponCodeCaseDifferences(t *testing.T) {
 		CouponCode: "REF-12345", CouponTypeID: referenceType.ID,
 	}}
 	if err := app.store.ExecTx(app.ctx, func(q *db.Queries) error {
-		return validatePayments(app.ctx, q, referencePayments, 5000, 0, usdCurrency, roundingHalfUp)
+		return validatePayments(app.ctx, q, referencePayments, 5000, 0, usdCurrency, money.RoundingHalfUp)
 	}); err != nil {
 		t.Fatalf("reference-only coupon validation failed: %v", err)
 	}
@@ -238,18 +239,18 @@ func TestValidatePaymentsAllowsOverpaymentAndRejectsUnderpayment(t *testing.T) {
 
 	if err := validatePayments(ctx, store.Queries, []checkoutPayment{{
 		AccountID: cashbox.ID, AmountCents: 1800, EntryType: "payment",
-	}}, 1780, 100, usdCurrency, roundingHalfUp); err != nil {
+	}}, 1780, 100, usdCurrency, money.RoundingHalfUp); err != nil {
 		t.Fatalf("overpayment should be accepted: %v", err)
 	}
 	if err := validatePayments(ctx, store.Queries, []checkoutPayment{{
 		AccountID: cashbox.ID, AmountCents: 1881, EntryType: "payment",
-	}}, 1780, 100, usdCurrency, roundingHalfUp); err == nil {
+	}}, 1780, 100, usdCurrency, money.RoundingHalfUp); err == nil {
 		t.Fatal("overpayment above the configured limit should be rejected")
 	}
 
 	err = validatePayments(ctx, store.Queries, []checkoutPayment{{
 		AccountID: cashbox.ID, AmountCents: 1779, EntryType: "payment",
-	}}, 1780, 100, usdCurrency, roundingHalfUp)
+	}}, 1780, 100, usdCurrency, money.RoundingHalfUp)
 	if err == nil || !strings.Contains(err.Error(), "less than invoice total") {
 		t.Fatalf("underpayment error = %v, want less-than-total error", err)
 	}
@@ -272,7 +273,7 @@ func TestValidatePaymentsPreservesRoundedLBPCashWithoutAllowingUnrelatedOverpaym
 	}
 	if err := validatePayments(ctx, store.Queries, []checkoutPayment{{
 		AccountID: lbpAccount.ID, AmountCents: 2000, EntryType: "payment",
-	}}, 1998, 0, lbpCurrency, roundingHalfUp); err != nil {
+	}}, 1998, 0, lbpCurrency, money.RoundingHalfUp); err != nil {
 		t.Fatalf("rounded LBP payment was rejected: %v", err)
 	}
 
@@ -282,7 +283,7 @@ func TestValidatePaymentsPreservesRoundedLBPCashWithoutAllowingUnrelatedOverpaym
 	}
 	if err := validatePayments(ctx, store.Queries, []checkoutPayment{{
 		AccountID: usd.ID, AmountCents: 2000, EntryType: "payment",
-	}}, 1998, 0, lbpCurrency, roundingHalfUp); err == nil {
+	}}, 1998, 0, lbpCurrency, money.RoundingHalfUp); err == nil {
 		t.Fatal("unrelated USD overpayment was accepted")
 	}
 }

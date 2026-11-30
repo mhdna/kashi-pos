@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"errors"
+	"kashi-pos/internal/receipt"
 	"net"
 	"net/http"
 	"sync"
@@ -320,19 +321,19 @@ func (l *linkTracker) shownKashi(now time.Time) string {
 		}
 		return "up"
 	}
-	return orDefault(l.kashi, "unknown")
+	return receipt.OrDefault(l.kashi, "unknown")
 }
 
 func (l *linkTracker) shownInternet(now time.Time) string {
 	if l.internet != "down" {
-		return orDefault(l.internet, "unknown")
+		return receipt.OrDefault(l.internet, "unknown")
 	}
 	start := l.internetDownAt
 	if l.kashi == "down" && !l.kashiDownAt.IsZero() && l.kashiDownAt.Before(start) {
 		start = l.kashiDownAt
 	}
 	if now.Sub(start) < linkDownGrace {
-		return orDefault(l.internetBefore, "unknown")
+		return receipt.OrDefault(l.internetBefore, "unknown")
 	}
 	return "down"
 }
@@ -496,7 +497,7 @@ func (l *linkTracker) snapshot() LinkStatus {
 		LiveError:     l.liveErr,
 		LiveRetryAt:   ts(l.liveRetry),
 		LiveEverUp:    l.liveEver,
-		Phase:         orDefault(l.phase, phaseIdle),
+		Phase:         receipt.OrDefault(l.phase, phaseIdle),
 		Label:         l.label,
 		Detail:        l.detail,
 		Done:          l.done,

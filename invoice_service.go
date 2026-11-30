@@ -9,6 +9,8 @@ import (
 	"strings"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/money"
+	"kashi-pos/internal/receipt"
 )
 
 // HoldInvoice puts the cart on hold. The screen's snapshot is kept as sent
@@ -421,12 +423,12 @@ func (a *App) GetInvoiceDetails(id int64) (map[string]any, error) {
 			"discountListName":     discountListName,
 			// deal_discount is signed like quantity on a returned line.
 			"deal":         dealNameByUID[line.DealUid],
-			"dealDiscount": float64(absInt64(line.DealDiscount)) / 100,
+			"dealDiscount": float64(money.AbsInt64(line.DealDiscount)) / 100,
 			// The line's share of the invoice discount; lineTotal has it off.
 			"invoiceDiscount": float64(line.InvoiceDiscount) / 100,
 			// Free: the deal took each unit's whole price (on a returned
 			// line too, whose credit may carry swap credit).
-			"free": line.DealDiscount != 0 && absInt64(line.DealDiscount) == line.UnitPrice*absInt64(line.Quantity),
+			"free": line.DealDiscount != 0 && money.AbsInt64(line.DealDiscount) == line.UnitPrice*money.AbsInt64(line.Quantity),
 		})
 	}
 	paymentList := make([]map[string]any, 0, len(payments))
@@ -444,7 +446,7 @@ func (a *App) GetInvoiceDetails(id int64) (map[string]any, error) {
 		}
 		paymentList = append(paymentList, row)
 	}
-	clientName := anonymousClientLabel
+	clientName := receipt.AnonymousClientLabel
 	clientPhone := ""
 	invoiceIsWalkIn := true
 	if client, clientErr := a.store.GetClientByID(a.ctx, inv.ClientID); clientErr == nil {
@@ -744,7 +746,7 @@ func (a *App) GetInvoiceForSettlementChange(invoiceID int64) (map[string]any, er
 	if err != nil {
 		return nil, fmt.Errorf("settings: %w", err)
 	}
-	roundingMode, err := normalizeRoundingMode(settings.RoundingMode)
+	roundingMode, err := money.NormalizeRoundingMode(settings.RoundingMode)
 	if err != nil {
 		return nil, err
 	}
@@ -766,9 +768,9 @@ func (a *App) GetInvoiceForSettlementChange(invoiceID int64) (map[string]any, er
 			continue
 		}
 		negative := payment.Amount < 0
-		nativeAmount := float64(absInt64(payment.Amount)) / 100
+		nativeAmount := float64(money.AbsInt64(payment.Amount)) / 100
 		if currency.CashRoundingUnit > 1 {
-			if rounded, roundErr := roundCurrencyUnitsFromCents(absInt64(payment.Amount), currency.UnitsPerUsdMicros, currency.CashRoundingUnit, roundingMode); roundErr == nil {
+			if rounded, roundErr := money.RoundCurrencyUnitsFromCents(money.AbsInt64(payment.Amount), currency.UnitsPerUsdMicros, currency.CashRoundingUnit, roundingMode); roundErr == nil {
 				nativeAmount = float64(rounded)
 			}
 		}
@@ -814,7 +816,7 @@ func (a *App) SettleInvoicePayments(invoiceID int64, paymentsJSON string) (map[s
 	if err != nil {
 		return nil, fmt.Errorf("settings: %w", err)
 	}
-	roundingMode, err := normalizeRoundingMode(settings.RoundingMode)
+	roundingMode, err := money.NormalizeRoundingMode(settings.RoundingMode)
 	if err != nil {
 		return nil, err
 	}
@@ -911,9 +913,9 @@ func (a *App) printInvoiceReceipt(id int64, payments []checkoutPayment) error {
 	if err != nil {
 		return err
 	}
-	items := make([]invoiceItem, 0)
+	items := make([]receipt.InvoiceItem, 0)
 	for _, raw := range details["items"].([]map[string]any) {
-		item := invoiceItem{Name: raw["name"].(string), Code: raw["code"].(string), Barcode: raw["barcode"].(string), Category: raw["category"].(string), Color: databaseString(raw["color"]), Size: databaseString(raw["size"]), Price: raw["price"].(float64), Discount: float64(raw["discount"].(int64)), Qty: float64(raw["qty"].(int64))}
+		item := receipt.InvoiceItem{Name: raw["name"].(string), Code: raw["code"].(string), Barcode: raw["barcode"].(string), Category: raw["category"].(string), Color: databaseString(raw["color"]), Size: databaseString(raw["size"]), Price: raw["price"].(float64), Discount: float64(raw["discount"].(int64)), Qty: float64(raw["qty"].(int64))}
 		// Printed as at checkout (receiptItemFor). The line's own total is
 		// what it came to: on an exchange it carries a free unit's swap
 		// credit or a deal charged back, which no percent says.
@@ -950,7 +952,7 @@ func (a *App) printInvoiceReceipt(id int64, payments []checkoutPayment) error {
 	// that's unavoidable; it only misstates the tax line on a reprint taken
 	// after the rate changed, and the total the customer paid is still the
 	// persisted one.
-	taxCents, err := roundFloatToCents(float64(details["discountedTotal"].(int64))/100*settings.TaxRate, settings.RoundingMode)
+	taxCents, err := money.RoundFloatToCents(float64(details["discountedTotal"].(int64))/100*settings.TaxRate, settings.RoundingMode)
 	if err != nil {
 		return fmt.Errorf("receipt tax: %w", err)
 	}
@@ -960,17 +962,17 @@ func (a *App) printInvoiceReceipt(id int64, payments []checkoutPayment) error {
 	}
 	customer := receiptCustomerFromDetails(details)
 	return a.printReceipt(items, marketName, settings.BranchName, settings.MarketPhone, settings.BranchPhone, settings.MarketDescription, settings.CounterNumber, details["salespersonName"].(string), customer, details["notes"].(string), details["invoiceCode"].(string), settings.ReceiptPrinter, grandTotal, taxCents, payments, roundingCurrency, settings.RoundingMode, settings.ReceiptWidth, settings.ReceiptHeight, settings.ReturnPolicy, settings.Website, settings.Instagram, decodeSocialPlatforms(settings.SocialPlatforms), decodeSocialHandles(settings.SocialHandles), settings.ReceiptFont, settings.ReceiptBodyFont, settings.ReceiptTitleSize, settings.ReceiptBodySize, settings.ReceiptCutoff != 0,
-		invoiceDiscount{Name: details["invoiceDiscountName"].(string), Cents: details["invoiceDiscount"].(int64)}, details["clientId"].(int64))
+		receipt.InvoiceDiscount{Name: details["invoiceDiscountName"].(string), Cents: details["invoiceDiscount"].(int64)}, details["clientId"].(int64))
 }
 
-func (a *App) printReceipt(items []invoiceItem, storeName, branch, phone, branchPhone, description, registerName, salesperson, customer, notes, receiptNo, printerName string, grandTotalCents, taxCents int64, payments []checkoutPayment, roundingCurrency db.Currency, roundingMode string, receiptWidth, receiptHeight int64, returnPolicy, website, instagram string, socialPlatforms []string, socialHandles map[string]string, font, bodyFont string, titleSize, bodySize float64, cutoff bool, invoiceDisc invoiceDiscount, clientID int64) error {
+func (a *App) printReceipt(items []receipt.InvoiceItem, storeName, branch, phone, branchPhone, description, registerName, salesperson, customer, notes, receiptNo, printerName string, grandTotalCents, taxCents int64, payments []checkoutPayment, roundingCurrency db.Currency, roundingMode string, receiptWidth, receiptHeight int64, returnPolicy, website, instagram string, socialPlatforms []string, socialHandles map[string]string, font, bodyFont string, titleSize, bodySize float64, cutoff bool, invoiceDisc receipt.InvoiceDiscount, clientID int64) error {
 	if printerName == "" {
 		return fmt.Errorf("no receipt printer configured")
 	}
 	notes = strings.TrimSpace(notes)
 
-	currencyCache := make(map[string]receiptCurrency)
-	receiptPayments := make([]receiptPayment, 0, len(payments))
+	currencyCache := make(map[string]receipt.ReceiptCurrency)
+	receiptPayments := make([]receipt.ReceiptPayment, 0, len(payments))
 	for _, payment := range payments {
 		account, err := a.store.GetCashboxAccountByID(a.ctx, payment.AccountID)
 		if err != nil {
@@ -983,7 +985,7 @@ func (a *App) printReceipt(items []invoiceItem, storeName, branch, phone, branch
 			}
 			currencyCache[account.CurrencyCode] = paymentCurrency
 		}
-		receiptPayments = append(receiptPayments, receiptPayment{
+		receiptPayments = append(receiptPayments, receipt.ReceiptPayment{
 			AccountID:    account.ID,
 			AccountName:  account.Name,
 			CurrencyCode: account.CurrencyCode,
@@ -992,7 +994,7 @@ func (a *App) printReceipt(items []invoiceItem, storeName, branch, phone, branch
 			EntryType:    payment.EntryType,
 		})
 	}
-	receiptPayments = aggregateReceiptPayments(receiptPayments)
+	receiptPayments = receipt.AggregateReceiptPayments(receiptPayments)
 	texts := a.receiptTexts()
 	// The referral note's default wording follows who the program rewards.
 	if program, err := referralProgram(a.ctx, a.store.Queries); err == nil {
@@ -1000,7 +1002,7 @@ func (a *App) printReceipt(items []invoiceItem, storeName, branch, phone, branch
 	}
 	referralCode, referralNote := a.receiptReferral(clientID, texts)
 	theme, layout := a.receiptLook()
-	return printReceiptToPrinter(printReceiptData{
+	return printReceiptToPrinter(receipt.PrintReceiptData{
 		Theme:            theme,
 		Layout:           layout,
 		Items:            items,
@@ -1040,18 +1042,18 @@ func (a *App) printReceipt(items []invoiceItem, storeName, branch, phone, branch
 }
 
 // receiptTexts is the branch's receipt wording, or the defaults.
-func (a *App) receiptTexts() receiptTexts {
+func (a *App) receiptTexts() receipt.ReceiptTexts {
 	settings, err := a.store.GetSettings(a.ctx)
 	if err != nil {
-		return receiptTexts{}
+		return receipt.ReceiptTexts{}
 	}
-	return parseReceiptTexts(settings.ReceiptTexts)
+	return receipt.ParseReceiptTexts(settings.ReceiptTexts)
 }
 
 // receiptReferral is the customer's referral code and the line under it,
 // or nothing (referrals.go). A failed lookup prints no code rather than no
 // receipt.
-func (a *App) receiptReferral(clientID int64, texts receiptTexts) (code, note string) {
+func (a *App) receiptReferral(clientID int64, texts receipt.ReceiptTexts) (code, note string) {
 	if clientID <= 0 {
 		return "", ""
 	}

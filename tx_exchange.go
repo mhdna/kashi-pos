@@ -8,6 +8,7 @@ import (
 	"time"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/money"
 )
 
 type exchangePolicy struct {
@@ -125,7 +126,7 @@ func (a *App) checkoutReturnExchangeInvoice(itemsJSON, paymentsJSON string, orig
 	if settings.TaxRate < 0 || settings.TaxRate > 1 {
 		return nil, fmt.Errorf("invalid tax rate")
 	}
-	roundingMode, err := normalizeRoundingMode(settings.RoundingMode)
+	roundingMode, err := money.NormalizeRoundingMode(settings.RoundingMode)
 	if err != nil {
 		return nil, err
 	}
@@ -377,7 +378,7 @@ func signedAdjustmentTax(netDifference int64, taxRate float64, roundingMode stri
 	if netDifference == 0 || taxRate == 0 {
 		return 0, nil
 	}
-	tax, err := roundFloatToCents(math.Abs(float64(netDifference))/100*taxRate, roundingMode)
+	tax, err := money.RoundFloatToCents(math.Abs(float64(netDifference))/100*taxRate, roundingMode)
 	if err != nil {
 		return 0, err
 	}

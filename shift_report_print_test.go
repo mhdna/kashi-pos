@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/money"
+	"kashi-pos/internal/receipt"
 )
 
 func TestShiftReportFormattingAndCashAccountDetection(t *testing.T) {
@@ -18,10 +20,10 @@ func TestShiftReportFormattingAndCashAccountDetection(t *testing.T) {
 	if isCashAccount("Visa", "USD") || isCashAccount("Whish", "USD") {
 		t.Fatal("electronic payment account was treated as cash")
 	}
-	if got := formatSignedShiftUSD(-200); got != "-$2.00" {
+	if got := receipt.FormatSignedShiftUSD(-200); got != "-$2.00" {
 		t.Fatalf("USD difference = %q, want -$2.00", got)
 	}
-	if got := formatSignedShiftLBP(100000); got != "+100,000 LBP" {
+	if got := receipt.FormatSignedShiftLBP(100000); got != "+100,000 LBP" {
 		t.Fatalf("LBP difference = %q, want +100,000 LBP", got)
 	}
 }
@@ -38,7 +40,7 @@ func TestShiftReportPaidVsCountedIncludesOverpaymentOnce(t *testing.T) {
 		4_500_000, 4_500_000,
 		5000, 5000,
 		100, 100,
-		testLBPCurrency, roundingHalfUp,
+		testLBPCurrency, money.RoundingHalfUp,
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -55,7 +57,7 @@ func TestShiftReportPaidVsCountedUsesDisplayedLBPDifference(t *testing.T) {
 		4_510_000, 4_510_000,
 		2500, 2500,
 		2500, 2500,
-		testLBPCurrency, roundingHalfUp,
+		testLBPCurrency, money.RoundingHalfUp,
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -67,11 +69,11 @@ func TestShiftReportPaidVsCountedUsesDisplayedLBPDifference(t *testing.T) {
 
 func TestBuildShiftReportRaster(t *testing.T) {
 	data := shiftReportPreviewData()
-	payload, err := buildESCPOSRasterReceipt(data)
+	payload, err := receipt.BuildESCPOSRasterReceipt(data)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := validateRasterPayload(payload, raster80mmWidth); err != nil {
+	if err := receipt.ValidateRasterPayload(payload, receipt.Raster80mmWidth); err != nil {
 		t.Fatalf("invalid shift report payload: %v", err)
 	}
 }
@@ -81,7 +83,7 @@ func TestWriteShiftReportPreview(t *testing.T) {
 	if outputPath == "" {
 		t.Skip("preview output path not requested")
 	}
-	preview, err := renderReceiptRaster(shiftReportPreviewData())
+	preview, err := receipt.RenderReceiptRaster(shiftReportPreviewData())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,27 +100,27 @@ func TestWriteShiftReportPreview(t *testing.T) {
 	}
 }
 
-func shiftReportPreviewData() printReceiptData {
-	report := &shiftReportData{
+func shiftReportPreviewData() receipt.PrintReceiptData {
+	report := &receipt.ShiftReportData{
 		ShiftID: 24, Cashier: "John", Register: "POS-01",
 		OpenedAt: "2026-07-30 08:00", ClosedAt: "2026-07-30 16:00",
 		FirstInvoice: "SA/CN/2026/01251", LastInvoice: "SA/CN/2026/01308",
 		Transactions: 58, ItemsSold: 143, Returns: 1,
 		GrossSales: 142000, Discounts: 4500, ReturnAmount: 2000,
 		Tax: 14850, NetSales: 150350, TotalPayments: 150350, CountedTotal: 149911,
-		Payments: []receiptPayment{
+		Payments: []receipt.ReceiptPayment{
 			{AccountName: "USD", CurrencyCode: "USD", AmountCents: 65000},
 			{AccountName: "LBP", CurrencyCode: "LBP", AmountCents: 50000},
 			{AccountName: "Visa", CurrencyCode: "USD", AmountCents: 25350},
 			{AccountName: "Whish", CurrencyCode: "USD", AmountCents: 10000},
 		},
-		Spend: []shiftSpendLine{
+		Spend: []receipt.ShiftSpendLine{
 			{Kind: "expense", Label: "internet", Amount: 5000, CurrencyCode: "USD"},
 			{Kind: "loan", Label: "Advance - Ali", Amount: 90000000, CurrencyCode: "LBP"},
 		},
 		PaidOutUSD: 5000, PaidOutLBP: 900000,
 		ExpectedUSD: 72000, CountedUSD: 71800,
-		USDBillCounts: []shiftDenominationCount{
+		USDBillCounts: []receipt.ShiftDenominationCount{
 			{Denomination: 100, Count: 6},
 			{Denomination: 50, Count: 2},
 			{Denomination: 10, Count: 1},
@@ -128,9 +130,9 @@ func shiftReportPreviewData() printReceiptData {
 		ExpectedLBP: 45000000, CountedLBP: 45100000,
 		ExpectedVisa: 25350, CountedVisa: 25000,
 		ExpectedWhish: 10000, CountedWhish: 10000,
-		RoundingMode: roundingHalfUp,
+		RoundingMode: money.RoundingHalfUp,
 	}
-	return printReceiptData{
+	return receipt.PrintReceiptData{
 		StoreName: "Central Market", Branch: "Downtown",
 		ReceiptWidth: 80, TitleSize: 21, BodySize: 11,
 		Font: "Belleza", BodyFont: "Printer Font A",

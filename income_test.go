@@ -8,6 +8,7 @@ import (
 	"time"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/receipt"
 
 	_ "modernc.org/sqlite"
 )
@@ -375,7 +376,7 @@ func incomeRowsByAccount(rows []map[string]any, amountKey string) map[string]int
 	return result
 }
 
-func receiptPaymentsToRows(payments []receiptPayment) []map[string]any {
+func receiptPaymentsToRows(payments []receipt.ReceiptPayment) []map[string]any {
 	rows := make([]map[string]any, len(payments))
 	for i, payment := range payments {
 		rows[i] = map[string]any{"accountName": payment.AccountName, "total": payment.AmountCents}

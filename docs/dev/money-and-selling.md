@@ -389,7 +389,7 @@ sell at their typed price and show no chip. The cart sends the line's
 - ==Fonts==: any line that can change size, the column titles and TOTAL can
   also take a `font` from `receiptFonts` (`receipt_fonts.go`): the looks' own
   fonts plus 16 extra open-licence families (sans, serif, mono, display,
-  script; Latin only, in `assets/fonts/extra`). A part's `font` sets all its
+  script; Latin only, in `internal/receipt/assets/fonts/extra`). A part's `font` sets all its
   lines, a line's own wins, a banner's sets its title. Words on a row (column
   titles, TOTAL) find their font through `pendingFont` when measured and
   drawn. Every line mark says which font it was drawn in, so central types
@@ -425,8 +425,8 @@ sell at their typed price and show no chip. The cart sends the line's
   `{deal}` in a banner's words prints the deal's name (the title in capitals).
   `receiptBannerPresets` are the designer's ready-made ones, and
   `RenderBannerPreview` draws one alone for its gallery.
-- The renderer builds on its own (`scripts/receipt-render-files.txt`,
-  `TestReceiptRendererBuildsAlone`): central copies it to draw the designer's
+- The renderer is its own package, `internal/receipt`, that only uses
+  `internal/money` (`TestReceiptRendererBuildsAlone`): central copies it to draw the designer's
   live receipt with the same code.
 - That only holds if leaving a part out prints ==exactly the receipt with its
   band cut==: `TestReceiptMarksHidingCutsTheBand` checks it pixel for pixel on

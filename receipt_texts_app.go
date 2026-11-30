@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"kashi-pos/internal/receipt"
 	"strings"
 )
 
@@ -14,11 +15,11 @@ func (a *App) SetReceiptTexts(raw string) error {
 	}
 	stored := ""
 	if strings.TrimSpace(raw) != "" {
-		var t receiptTexts
+		var t receipt.ReceiptTexts
 		if err := json.Unmarshal([]byte(raw), &t); err != nil {
 			return fmt.Errorf("receipt texts: %w", err)
 		}
-		t = normalizeReceiptTexts(t)
+		t = receipt.NormalizeReceiptTexts(t)
 		if b, err := json.Marshal(t); err == nil && string(b) != "{}" {
 			stored = string(b)
 		}

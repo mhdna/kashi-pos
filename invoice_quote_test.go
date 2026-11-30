@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/money"
 )
 
 func setupQuoteTestApp(t *testing.T, taxRate float64, roundingMode, roundingCurrency string) (*App, db.CashboxAccount, db.Client, *sql.DB) {
@@ -207,7 +208,7 @@ func TestQuotePaymentStatusAcceptsLBPCashRoundedEquivalent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	dueLbpUnits, err := roundCurrencyUnitsFromCents(quote.GrandTotalCents, lbpCurrency.UnitsPerUsdMicros, lbpCurrency.CashRoundingUnit, quote.RoundingMode)
+	dueLbpUnits, err := money.RoundCurrencyUnitsFromCents(quote.GrandTotalCents, lbpCurrency.UnitsPerUsdMicros, lbpCurrency.CashRoundingUnit, quote.RoundingMode)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -261,7 +262,7 @@ func TestQuoteAndConvertCashEntryAgreeForANewlyAddedCurrency(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	dueEurUnits, err := roundCurrencyUnitsFromCents(quote.GrandTotalCents, eurCurrency.UnitsPerUsdMicros, eurCurrency.CashRoundingUnit, quote.RoundingMode)
+	dueEurUnits, err := money.RoundCurrencyUnitsFromCents(quote.GrandTotalCents, eurCurrency.UnitsPerUsdMicros, eurCurrency.CashRoundingUnit, quote.RoundingMode)
 	if err != nil {
 		t.Fatal(err)
 	}

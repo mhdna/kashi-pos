@@ -9,6 +9,7 @@ import (
 	"time"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/receipt"
 )
 
 // Invoice discounts (000132, central's 000212): a discount on a whole sale
@@ -88,8 +89,8 @@ func rfc3339OrEmpty(t *time.Time) string {
 // bestInvoiceDiscount picks, among the rules in force at now whose minimum
 // the total reaches, the one that takes the most off it. A rule the cashier
 // picks counts only when picked holds its uid.
-func bestInvoiceDiscount(rules []db.InvoiceDiscount, total int64, now time.Time, roundingMode string, picked ...string) invoiceDiscount {
-	var best invoiceDiscount
+func bestInvoiceDiscount(rules []db.InvoiceDiscount, total int64, now time.Time, roundingMode string, picked ...string) receipt.InvoiceDiscount {
+	var best receipt.InvoiceDiscount
 	if total <= 0 {
 		return best
 	}
@@ -102,7 +103,7 @@ func bestInvoiceDiscount(rules []db.InvoiceDiscount, total int64, now time.Time,
 		}
 		cents := min(invoiceDiscountOff(r, total, roundingMode), total)
 		if cents > best.Cents {
-			best = invoiceDiscount{Name: r.Name, Cents: cents, replacesItemDiscounts: r.ReplacesItemDiscounts != 0}
+			best = receipt.InvoiceDiscount{Name: r.Name, Cents: cents, ReplacesItemDiscounts: r.ReplacesItemDiscounts != 0}
 		}
 	}
 	return best
@@ -167,9 +168,9 @@ func invoiceDiscountTimes(r db.InvoiceDiscount, total int64) int64 {
 // before any of them), never past what is left. The names are
 // joined in that order ("Students 15% + 10% above $50"); one rule alone is
 // what bestInvoiceDiscount would give.
-func invoiceDiscountsStacked(rules []db.InvoiceDiscount, total int64, now time.Time, roundingMode string, picked ...string) invoiceDiscount {
+func invoiceDiscountsStacked(rules []db.InvoiceDiscount, total int64, now time.Time, roundingMode string, picked ...string) receipt.InvoiceDiscount {
 	if total <= 0 {
-		return invoiceDiscount{}
+		return receipt.InvoiceDiscount{}
 	}
 	var on []db.InvoiceDiscount
 	for _, r := range rules {
@@ -222,7 +223,7 @@ func invoiceDiscountsStacked(rules []db.InvoiceDiscount, total int64, now time.T
 		names = append(names, r.Name)
 		replaces = replaces || r.ReplacesItemDiscounts != 0
 	}
-	return invoiceDiscount{Name: strings.Join(names, " + "), Cents: total - left, replacesItemDiscounts: replaces}
+	return receipt.InvoiceDiscount{Name: strings.Join(names, " + "), Cents: total - left, ReplacesItemDiscounts: replaces}
 }
 
 // invoiceDiscountInForce: valid_to is the first moment the rule is over.
@@ -317,7 +318,7 @@ func (a *App) applyInvoiceDiscount(q *db.Queries, totals *invoiceTotals, roundin
 	}
 	if ok {
 		if cents := referralRewardCents(reward, totals.DiscountedSubtotal, roundingMode); cents > best.Cents {
-			best = invoiceDiscount{Name: referralRewardLabel(reward.Percent), Cents: cents, RewardUID: reward.Uid}
+			best = receipt.InvoiceDiscount{Name: referralRewardLabel(reward.Percent), Cents: cents, RewardUID: reward.Uid}
 		}
 	}
 	if best.Cents <= 0 {

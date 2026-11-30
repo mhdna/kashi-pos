@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/money"
 )
 
 const invoiceLineDetailsGoldenPath = "frontend/src/lib/testdata/invoice_line_details.json"
@@ -16,7 +17,7 @@ const invoiceLineDetailsGoldenPath = "frontend/src/lib/testdata/invoice_line_det
 // every line's code, barcode and the rest of the product's details, so
 // GetInvoiceDetails must carry them; a UI test reads the golden this writes.
 func TestInvoiceDetailsCarryEveryProductDetail(t *testing.T) {
-	app, cashbox, client, database := setupQuoteTestApp(t, 0, roundingHalfUp, "USD")
+	app, cashbox, client, database := setupQuoteTestApp(t, 0, money.RoundingHalfUp, "USD")
 	inventory, err := app.store.GetSettings(app.ctx)
 	if err != nil {
 		t.Fatal(err)

@@ -6,13 +6,14 @@ import (
 	"time"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/money"
 )
 
 // Changing who sold one line of a finished invoice: the line takes the new
 // person, the report follows, 0 hands the line back to the invoice's person,
 // and a line of another invoice (or a stranger) is refused.
 func TestChangeInvoiceLineSalesperson(t *testing.T) {
-	app, cashbox, client, _ := setupQuoteTestApp(t, 0, roundingHalfUp, "USD")
+	app, cashbox, client, _ := setupQuoteTestApp(t, 0, money.RoundingHalfUp, "USD")
 	invoicePerson, err := app.store.CreateSalesperson(app.ctx, "Invoice Person")
 	if err != nil {
 		t.Fatal(err)

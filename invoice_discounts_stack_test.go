@@ -14,6 +14,7 @@ import (
 	"time"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/receipt"
 )
 
 func setStack(t *testing.T, shop dealShop, on bool) {
@@ -325,21 +326,21 @@ func TestDealsStackFromCentral(t *testing.T) {
 
 func TestSplitDealWords(t *testing.T) {
 	short := func(s string) bool { return len(s) <= 20 }
-	got := splitDealWords("20% above $150 + Students 15% + 10% above $50", short)
+	got := receipt.SplitDealWords("20% above $150 + Students 15% + 10% above $50", short)
 	want := []string{"20% above $150 +", "Students 15% +", "10% above $50"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("%q", got)
 	}
-	if got := splitDealWords("A + B + C", short); !slices.Equal(got, []string{"A + B + C"}) {
+	if got := receipt.SplitDealWords("A + B + C", short); !slices.Equal(got, []string{"A + B + C"}) {
 		t.Fatalf("fits: %q", got)
 	}
 	// One long deal can't be broken: it stays as it is.
-	if got := splitDealWords("A very long single deal name indeed", short); len(got) != 1 {
+	if got := receipt.SplitDealWords("A very long single deal name indeed", short); len(got) != 1 {
 		t.Fatalf("single: %q", got)
 	}
 	// Every deal is kept, in order.
 	words := "Rule 1 + Rule 2 + Rule 3 + Rule 4 + Rule 5"
-	if got := strings.ReplaceAll(strings.Join(splitDealWords(words, func(s string) bool { return len(s) <= 15 }), " "), "+ ", "+ "); got != words {
+	if got := strings.ReplaceAll(strings.Join(receipt.SplitDealWords(words, func(s string) bool { return len(s) <= 15 }), " "), "+ ", "+ "); got != words {
 		t.Fatalf("joined back: %q", got)
 	}
 }
@@ -348,9 +349,9 @@ func TestSplitDealWords(t *testing.T) {
 // many lines as they need, never over the amount; the text receipt too.
 func TestStackedDealsOnTheReceipt(t *testing.T) {
 	name := "20% above $150 + 15% above $100 + Students 15% + 10% above $50"
-	data := receiptPreviewData(designBase(), receiptModeSale)
-	data.InvoiceDiscount = invoiceDiscount{Name: name, Cents: 9596}
-	for _, theme := range receiptThemeCatalog() {
+	data := receipt.ReceiptPreviewData(receipt.DesignBase(), receipt.ReceiptModeSale)
+	data.InvoiceDiscount = receipt.InvoiceDiscount{Name: name, Cents: 9596}
+	for _, theme := range receipt.ReceiptThemeCatalog() {
 		drawn, _, _ := drawnTexts(t, data, theme.ID, theme.Layouts[0].ID)
 		all := strings.Join(drawn, " ")
 		for _, deal := range strings.Split(name, " + ") {
@@ -365,7 +366,7 @@ func TestStackedDealsOnTheReceipt(t *testing.T) {
 			}
 		}
 	}
-	text := string(buildESCPosReceipt(data))
+	text := string(receipt.BuildESCPosReceipt(data))
 	for _, deal := range strings.Split(name, " + ") {
 		if !strings.Contains(text, deal) {
 			t.Fatalf("text receipt lacks %q:\n%s", deal, text)

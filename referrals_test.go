@@ -12,6 +12,7 @@ import (
 	"time"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/receipt"
 )
 
 // codeWithCheck is body with its check character.
@@ -208,7 +209,7 @@ func TestReferralFriendThenOwnerNextVisit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := invoiceDiscount{Name: "Referral reward 15%", Cents: 1800, RewardUID: "rw-1"}
+	want := receipt.InvoiceDiscount{Name: "Referral reward 15%", Cents: 1800, RewardUID: "rw-1"}
 	if sale.GrandTotal != 10200 || sale.InvoiceDiscount != want || quote.GrandTotalCents != 10200 || quote.InvoiceDiscountName != want.Name {
 		t.Fatalf("sale = %d %+v, quote = %+v", sale.GrandTotal, sale.InvoiceDiscount, quote)
 	}
@@ -517,29 +518,29 @@ func TestReferralCodeOnTheReceipt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	code, note := referralReceiptNote(program, shop.owner, receiptTexts{}, false)
+	code, note := referralReceiptNote(program, shop.owner, receipt.ReceiptTexts{}, false)
 	if code != shop.ownerCode || !strings.Contains(note, "15% off your next visit") {
 		t.Fatalf("code %q note %q", code, note)
 	}
-	out := string(buildESCPosReceipt(printReceiptData{ReceiptNo: "SA-1", ReferralCode: code, ReferralNote: note}))
+	out := string(receipt.BuildESCPosReceipt(receipt.PrintReceiptData{ReceiptNo: "SA-1", ReferralCode: code, ReferralNote: note}))
 	if !strings.Contains(out, "YOUR CODE: "+shop.ownerCode) || !strings.Contains(out, "you get 15% off") {
 		t.Fatalf("receipt has no code:\n%s", out)
 	}
 	if strings.ContainsAny(note, "—–·") {
 		t.Fatalf("note has a long dash or dot: %q", note)
 	}
-	if out := string(buildESCPosReceipt(printReceiptData{ReceiptNo: "SA-1"})); strings.Contains(out, "YOUR CODE") {
+	if out := string(receipt.BuildESCPosReceipt(receipt.PrintReceiptData{ReceiptNo: "SA-1"})); strings.Contains(out, "YOUR CODE") {
 		t.Fatal("a receipt without a code printed the block")
 	}
 	walkIn := shop.owner
 	walkIn.Phone = "00000000"
-	if code, _ := referralReceiptNote(program, walkIn, receiptTexts{}, false); code != "" {
+	if code, _ := referralReceiptNote(program, walkIn, receipt.ReceiptTexts{}, false); code != "" {
 		t.Fatal("the walk-in got a code")
 	}
-	if code, _ := referralReceiptNote(db.ReferralProgram{RewardPercent: 15}, shop.owner, receiptTexts{}, false); code != "" {
+	if code, _ := referralReceiptNote(db.ReferralProgram{RewardPercent: 15}, shop.owner, receipt.ReceiptTexts{}, false); code != "" {
 		t.Fatal("referrals off still printed a code")
 	}
-	if code, _ := shop.app.receiptReferral(shop.owner.ID, receiptTexts{}); code != shop.ownerCode {
+	if code, _ := shop.app.receiptReferral(shop.owner.ID, receipt.ReceiptTexts{}); code != shop.ownerCode {
 		t.Fatalf("receiptReferral = %q", code)
 	}
 }

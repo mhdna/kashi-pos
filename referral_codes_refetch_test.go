@@ -9,6 +9,7 @@ import (
 	"time"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/receipt"
 )
 
 // The reported case: Centro's till pulled central's referral codes while it
@@ -48,7 +49,7 @@ func TestOldTillGetsReferralCodesBack(t *testing.T) {
 	if err := store.SetSyncCursor(ctx, db.SetSyncCursorParams{Entity: "clients", Cursor: stamp}); err != nil {
 		t.Fatal(err)
 	}
-	if code, _ := app.receiptReferral(rana.ID, receiptTexts{}); code != "" {
+	if code, _ := app.receiptReferral(rana.ID, receipt.ReceiptTexts{}); code != "" {
 		t.Fatalf("setup: Rana already has %q", code)
 	}
 	// Before the fix a check finds nothing to fetch: the versions match.
@@ -77,7 +78,7 @@ func TestOldTillGetsReferralCodesBack(t *testing.T) {
 	if _, err := app.seedCursorFromLocalCatalog(ctx, cc, "clients"); err != nil {
 		t.Fatal(err)
 	}
-	if code, note := app.receiptReferral(rana.ID, receiptTexts{}); code != "7EDXTH" || note == "" {
+	if code, note := app.receiptReferral(rana.ID, receipt.ReceiptTexts{}); code != "7EDXTH" || note == "" {
 		t.Fatalf("Rana's receipt: code %q, note %q", code, note)
 	}
 	ali, _ := store.GetClientByUID(ctx, sql.NullString{String: withCode, Valid: true})

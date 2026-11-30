@@ -10,6 +10,7 @@ import (
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/receipt"
 )
 
 // whatsAppThankYouPayload is the body POSTed to central's
@@ -42,7 +43,7 @@ type whatsAppThankYouItem struct {
 // phone just mean no message, and central being unreachable means it's sent
 // later (retryWhatsAppPending). The caller invokes it in its own goroutine; nothing
 // here blocks the sale.
-func (a *App) whatsAppThankYou(invoiceCode string, grandTotalCents int64, client db.Client, items []invoiceItem, payments []checkoutPayment) {
+func (a *App) whatsAppThankYou(invoiceCode string, grandTotalCents int64, client db.Client, items []receipt.InvoiceItem, payments []checkoutPayment) {
 	if a == nil || a.store == nil {
 		return
 	}
@@ -244,7 +245,7 @@ func (a *App) startWhatsAppRetry() {
 	}()
 }
 
-func whatsAppItems(items []invoiceItem) []whatsAppThankYouItem {
+func whatsAppItems(items []receipt.InvoiceItem) []whatsAppThankYouItem {
 	out := make([]whatsAppThankYouItem, len(items))
 	for i, it := range items {
 		out[i] = whatsAppThankYouItem{Code: it.Code, Name: it.Name, Category: it.Category, Qty: it.Qty}

@@ -21,6 +21,7 @@ import (
 	_ "modernc.org/sqlite"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/money"
 )
 
 var supportedSocialPlatforms = []string{"facebook", "tiktok", "instagram", "threads", "youtube"}
@@ -1324,7 +1325,7 @@ func (a *App) UpdateSettings(branchName, branchCode, apiKey, printerID, printerS
 	if math.IsNaN(taxRate) || math.IsInf(taxRate, 0) || taxRate < 0 || taxRate > 1 {
 		return fmt.Errorf("tax rate must be between 0 and 1")
 	}
-	if roundingMode, err = normalizeRoundingMode(roundingMode); err != nil {
+	if roundingMode, err = money.NormalizeRoundingMode(roundingMode); err != nil {
 		return err
 	}
 	roundingCurrencyRow, err := resolveCurrency(a.ctx, a.store.Queries, roundingCurrency)

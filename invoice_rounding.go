@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/money"
 )
 
 // RoundInvoice applies the current configured rounding rule to an existing
@@ -29,7 +30,7 @@ func (a *App) RoundInvoice(invoiceID int64) error {
 	if err != nil {
 		return fmt.Errorf("rounding currency: %w", err)
 	}
-	targetTotal, err := roundCentsByCurrency(invoice.GrandTotal, roundingCurrency.UnitsPerUsdMicros, roundingCurrency.CashRoundingUnit, settings.RoundingMode)
+	targetTotal, err := money.RoundCentsByCurrency(invoice.GrandTotal, roundingCurrency.UnitsPerUsdMicros, roundingCurrency.CashRoundingUnit, settings.RoundingMode)
 	if err != nil {
 		return fmt.Errorf("round invoice total: %w", err)
 	}
@@ -59,7 +60,7 @@ func (a *App) RoundInvoice(invoiceID int64) error {
 					return fmt.Errorf("payment currency: %w", currErr)
 				}
 				if paymentCurrency.CashRoundingUnit > 1 {
-					amount, err = roundCashEquivalentCents(amount, paymentCurrency.UnitsPerUsdMicros, paymentCurrency.CashRoundingUnit, settings.RoundingMode)
+					amount, err = money.RoundCashEquivalentCents(amount, paymentCurrency.UnitsPerUsdMicros, paymentCurrency.CashRoundingUnit, settings.RoundingMode)
 					if err != nil {
 						return fmt.Errorf("round cash payment: %w", err)
 					}
@@ -107,7 +108,7 @@ func (a *App) RoundInvoice(invoiceID int64) error {
 					return fmt.Errorf("payment entry currency: %w", currErr)
 				}
 				if entryCurrency.CashRoundingUnit > 1 {
-					amount, err = roundCashEquivalentCents(amount, entryCurrency.UnitsPerUsdMicros, entryCurrency.CashRoundingUnit, settings.RoundingMode)
+					amount, err = money.RoundCashEquivalentCents(amount, entryCurrency.UnitsPerUsdMicros, entryCurrency.CashRoundingUnit, settings.RoundingMode)
 					if err != nil {
 						return fmt.Errorf("round cash payment entry: %w", err)
 					}

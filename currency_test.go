@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/money"
 )
 
 // syncCurrency / syncPaymentMethod put a currency or a payment method on the
@@ -59,7 +60,7 @@ func TestSyncedCurrencyRoundTripsRateAndIsUsableForCashRounding(t *testing.T) {
 	// $10.00 (1000 cents) at 0.92 EUR/USD, rounded to the nearest 5 EUR:
 	// 1000 * 920000 / (100*1_000_000) = 9.2, rounds to 10 under half_up
 	// with a rounding unit of 5.
-	got, err := roundCurrencyUnitsFromCents(1000, currency.UnitsPerUsdMicros, currency.CashRoundingUnit, roundingHalfUp)
+	got, err := money.RoundCurrencyUnitsFromCents(1000, currency.UnitsPerUsdMicros, currency.CashRoundingUnit, money.RoundingHalfUp)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -128,11 +129,11 @@ func TestCheckoutAcceptsExactPaymentThroughANewlyAddedCurrency(t *testing.T) {
 
 	// One unit at $10.00 (1000 cents), no discount/tax -> grand total is
 	// 1000 cents rounded to EUR's nearest-5 cash unit, then converted back.
-	grandTotalCents, err := roundCentsByCurrency(1000, eurCurrency.UnitsPerUsdMicros, eurCurrency.CashRoundingUnit, settings.RoundingMode)
+	grandTotalCents, err := money.RoundCentsByCurrency(1000, eurCurrency.UnitsPerUsdMicros, eurCurrency.CashRoundingUnit, settings.RoundingMode)
 	if err != nil {
 		t.Fatal(err)
 	}
-	amountCents, err := roundCashEquivalentCents(grandTotalCents, eurCurrency.UnitsPerUsdMicros, eurCurrency.CashRoundingUnit, settings.RoundingMode)
+	amountCents, err := money.RoundCashEquivalentCents(grandTotalCents, eurCurrency.UnitsPerUsdMicros, eurCurrency.CashRoundingUnit, settings.RoundingMode)
 	if err != nil {
 		t.Fatal(err)
 	}

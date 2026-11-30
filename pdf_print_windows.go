@@ -4,12 +4,13 @@ package main
 
 import (
 	"fmt"
+	"kashi-pos/internal/receipt"
 	"syscall"
 	"time"
 	"unsafe"
 )
 
-func printReceiptToPrinter(data printReceiptData) error {
+func printReceiptToPrinter(data receipt.PrintReceiptData) error {
 	result := make(chan error, 1)
 	go func() { result <- printReceiptToPrinterBlocking(data) }()
 	select {
@@ -20,8 +21,8 @@ func printReceiptToPrinter(data printReceiptData) error {
 	}
 }
 
-func printReceiptToPrinterBlocking(data printReceiptData) error {
-	payload, err := buildESCPOSRasterReceipt(data)
+func printReceiptToPrinterBlocking(data receipt.PrintReceiptData) error {
+	payload, err := receipt.BuildESCPOSRasterReceipt(data)
 	if err != nil {
 		return err
 	}

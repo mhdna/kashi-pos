@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/receipt"
 )
 
 // The reported case: Centro's till pulled the referral program on 1.1.161,
@@ -39,14 +40,14 @@ func TestOldTillRefetchesReferralProgram(t *testing.T) {
 		t.Fatal("the clients cursor went too")
 	}
 	// What that pull brings: the program as central has it.
-	if err := applySyncedReferralProgram(ctx, q, syncedReferralProgram{Enabled: true, RewardPercent: 15, RewardTo: referralRewardBoth, FriendPercent: 15}); err != nil {
+	if err := applySyncedReferralProgram(ctx, q, syncedReferralProgram{Enabled: true, RewardPercent: 15, RewardTo: receipt.ReferralRewardBoth, FriendPercent: 15}); err != nil {
 		t.Fatal(err)
 	}
 	p, err := referralProgram(ctx, q)
-	if err != nil || p.RewardTo != referralRewardBoth || p.FriendPercent != 15 {
+	if err != nil || p.RewardTo != receipt.ReferralRewardBoth || p.FriendPercent != 15 {
 		t.Fatalf("program: %+v %v", p, err)
 	}
-	if _, note := referralReceiptNote(p, db.Client{ReferralCode: ownerCode, Name: "Rami"}, receiptTexts{}, false); note == "" || !strings.Contains(note, "you both get 15%") {
+	if _, note := referralReceiptNote(p, db.Client{ReferralCode: ownerCode, Name: "Rami"}, receipt.ReceiptTexts{}, false); note == "" || !strings.Contains(note, "you both get 15%") {
 		t.Fatalf("note: %q", note)
 	}
 }

@@ -5,14 +5,15 @@ package main
 import (
 	"context"
 	"fmt"
+	"kashi-pos/internal/receipt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"time"
 )
 
-func printReceiptToPrinter(data printReceiptData) error {
-	payload, err := buildESCPOSRasterReceipt(data)
+func printReceiptToPrinter(data receipt.PrintReceiptData) error {
+	payload, err := receipt.BuildESCPOSRasterReceipt(data)
 	if err != nil {
 		return err
 	}

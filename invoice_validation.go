@@ -10,6 +10,8 @@ import (
 	"strings"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/money"
+	"kashi-pos/internal/receipt"
 )
 
 type pricedInvoiceProduct struct {
@@ -130,7 +132,7 @@ func (a *App) resolveClientID(id int64) (int64, error) {
 	return walkIn.ID, nil
 }
 
-func (a *App) validateAndPriceItems(q *db.Queries, inventoryID int64, items []salesInvoiceItem, roundingMode string, customPricingEnabled bool, listPricing activePricing, perUnitPricingEnabled ...bool) ([]pricedInvoiceProduct, int64, int64, []invoiceItem, error) {
+func (a *App) validateAndPriceItems(q *db.Queries, inventoryID int64, items []salesInvoiceItem, roundingMode string, customPricingEnabled bool, listPricing activePricing, perUnitPricingEnabled ...bool) ([]pricedInvoiceProduct, int64, int64, []receipt.InvoiceItem, error) {
 	products := make([]pricedInvoiceProduct, 0, len(items))
 	var subtotal int64
 	discountToggleChecked, dealToggleChecked := false, false
@@ -398,7 +400,7 @@ func (a *App) validateAndPriceItems(q *db.Queries, inventoryID int64, items []sa
 	// deal only ever takes off, so the totals can't grow past the checks above.
 	products = applyDeals(products, listPricing.deals, roundingMode)
 	var discountedSubtotal int64
-	receiptItems := make([]invoiceItem, 0, len(products))
+	receiptItems := make([]receipt.InvoiceItem, 0, len(products))
 	for _, p := range products {
 		discountedSubtotal += p.lineTotal
 		receiptItems = append(receiptItems, receiptItemFor(p))
@@ -421,8 +423,8 @@ func (p pricedInvoiceProduct) displayName() string {
 // receiptItemFor is a priced line as the receipt prints it. A deal line
 // carries its saving as an amount (a bundle's share is rarely a whole
 // percent) and says so when a unit is free: "Shirt (FREE)".
-func receiptItemFor(p pricedInvoiceProduct) invoiceItem {
-	item := invoiceItem{
+func receiptItemFor(p pricedInvoiceProduct) receipt.InvoiceItem {
+	item := receipt.InvoiceItem{
 		Name: nameWithSaleOption(p.displayName(), p.saleOption), Code: p.product.Code, Barcode: p.product.Barcode,
 		Category: p.product.Description, Color: p.product.Color, Size: p.product.Size,
 		Price: float64(p.unitPrice) / 100, Discount: float64(p.discount), Qty: float64(p.qty),
@@ -458,7 +460,7 @@ func priceInvoiceProduct(product db.Product, qty int64, roundingMode string) (pr
 	if product.Discount > 0 && gross > math.MaxInt64/product.Discount {
 		return pricedInvoiceProduct{}, fmt.Errorf("line discount is too large for product %s", product.Code)
 	}
-	lineDiscount := roundRatio(gross*product.Discount, 100, roundingMode)
+	lineDiscount := money.RoundRatio(gross*product.Discount, 100, roundingMode)
 	return pricedInvoiceProduct{
 		product:   product,
 		qty:       qty,

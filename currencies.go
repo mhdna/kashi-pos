@@ -8,6 +8,8 @@ import (
 	"strings"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/money"
+	"kashi-pos/internal/receipt"
 )
 
 // resolveCurrency looks up a currency row by code, falling back to the
@@ -29,8 +31,8 @@ func resolveCurrency(ctx context.Context, q *db.Queries, code string) (db.Curren
 // toReceiptCurrency projects a currencies row into the small struct receipt
 // printing code needs, keeping receipt_print.go/escpos_*.go free of any
 // direct DB dependency.
-func toReceiptCurrency(c db.Currency) receiptCurrency {
-	return receiptCurrency{
+func toReceiptCurrency(c db.Currency) receipt.ReceiptCurrency {
+	return receipt.ReceiptCurrency{
 		Code:              c.Code,
 		Symbol:            c.Symbol,
 		UnitsPerUsdMicros: c.UnitsPerUsdMicros,
@@ -59,7 +61,7 @@ func currencyToMap(c db.Currency) map[string]any {
 		"symbol":           c.Symbol,
 		"isDefault":        c.IsDefault,
 		"isActive":         c.IsActive,
-		"unitsPerUsd":      float64(c.UnitsPerUsdMicros) / unitsPerUsdMicroScale,
+		"unitsPerUsd":      float64(c.UnitsPerUsdMicros) / money.UnitsPerUsdMicroScale,
 		"cashRoundingUnit": c.CashRoundingUnit,
 	}
 }

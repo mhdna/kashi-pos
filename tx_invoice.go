@@ -11,6 +11,8 @@ import (
 	"time"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/money"
+	"kashi-pos/internal/receipt"
 )
 
 type salesInvoiceItem struct {
@@ -86,13 +88,13 @@ type SalesInvoiceParams struct {
 type SalesInvoiceResult struct {
 	InvoiceID   int64
 	InvoiceCode string
-	Items       []invoiceItem
+	Items       []receipt.InvoiceItem
 	GrandTotal  int64
 	TaxCents    int64
 	Payments    []checkoutPayment
 	Notes       string
 	// For the receipt: Items are priced before it.
-	InvoiceDiscount invoiceDiscount
+	InvoiceDiscount receipt.InvoiceDiscount
 }
 
 // invoiceTotals is the priced result of an item list before persistence.
@@ -104,12 +106,12 @@ type invoiceTotals struct {
 	DiscountedSubtotal int64
 	TaxCents           int64
 	GrandTotal         int64
-	ReceiptItems       []invoiceItem
+	ReceiptItems       []receipt.InvoiceItem
 	// The terms of the deals the lines name, copied onto the invoice.
 	Deals []dealTerms
 	// The sale's invoice discount (invoice_discounts.go): DiscountedSubtotal
 	// and the lines already have it off.
-	InvoiceDiscount invoiceDiscount
+	InvoiceDiscount receipt.InvoiceDiscount
 }
 
 // clientID is the buyer (0 for none), for their referral reward; picked are
@@ -148,13 +150,13 @@ func (a *App) priceInvoiceTotals(q *db.Queries, inventoryID int64, items []sales
 		if err := a.applyInvoiceDiscount(q, &alt, roundingMode, clientID, picked, true); err != nil {
 			return totals, err
 		}
-		if alt.InvoiceDiscount.replacesItemDiscounts && alt.DiscountedSubtotal < totals.DiscountedSubtotal {
+		if alt.InvoiceDiscount.ReplacesItemDiscounts && alt.DiscountedSubtotal < totals.DiscountedSubtotal {
 			totals = alt
 			subtotal, receiptItems = bsub, breceipt
 		}
 	}
 	products, discountedSubtotal = totals.Products, totals.DiscountedSubtotal
-	taxCents, err := roundFloatToCents(float64(discountedSubtotal)/100*settings.TaxRate, roundingMode)
+	taxCents, err := money.RoundFloatToCents(float64(discountedSubtotal)/100*settings.TaxRate, roundingMode)
 	if err != nil {
 		return totals, fmt.Errorf("tax: %w", err)
 	}
@@ -166,7 +168,7 @@ func (a *App) priceInvoiceTotals(q *db.Queries, inventoryID int64, items []sales
 	if err != nil {
 		return totals, fmt.Errorf("rounding currency: %w", err)
 	}
-	grandTotal, err = roundCentsByCurrency(grandTotal, roundingCurrency.UnitsPerUsdMicros, roundingCurrency.CashRoundingUnit, roundingMode)
+	grandTotal, err = money.RoundCentsByCurrency(grandTotal, roundingCurrency.UnitsPerUsdMicros, roundingCurrency.CashRoundingUnit, roundingMode)
 	if err != nil {
 		return totals, fmt.Errorf("round invoice total: %w", err)
 	}
@@ -223,7 +225,7 @@ func (a *App) loadPricingContext() (pricingContext, error) {
 	if math.IsNaN(settings.TaxRate) || math.IsInf(settings.TaxRate, 0) || settings.TaxRate < 0 || settings.TaxRate > 1 {
 		return pricing, fmt.Errorf("invalid tax rate")
 	}
-	roundingMode, err := normalizeRoundingMode(settings.RoundingMode)
+	roundingMode, err := money.NormalizeRoundingMode(settings.RoundingMode)
 	if err != nil {
 		return pricing, err
 	}
@@ -604,7 +606,7 @@ func settleCashEntryCents(entries []cashEntry, unitsPerUsdMicros, cashRoundingUn
 		out[i] = entry.Cents
 		switch {
 		case entry.Cents > 0:
-			units, err := roundCurrencyUnitsFromCents(entry.Cents, unitsPerUsdMicros, cashRoundingUnit, mode)
+			units, err := money.RoundCurrencyUnitsFromCents(entry.Cents, unitsPerUsdMicros, cashRoundingUnit, mode)
 			if err != nil {
 				return nil, err
 			}
@@ -612,12 +614,12 @@ func settleCashEntryCents(entries []cashEntry, unitsPerUsdMicros, cashRoundingUn
 			// the cents first can land a note on the wrong side of the grid
 			// under round down/up (LL 140,000 -> 155¢ -> LL 130,000).
 			if entry.Units > 0 {
-				if cents, err := roundCentsFromCurrencyUnits(entry.Units, unitsPerUsdMicros, mode); err == nil && cents == entry.Cents {
-					units = roundRatio(entry.Units, cashRoundingUnit, mode) * cashRoundingUnit
+				if cents, err := money.RoundCentsFromCurrencyUnits(entry.Units, unitsPerUsdMicros, mode); err == nil && cents == entry.Cents {
+					units = money.RoundRatio(entry.Units, cashRoundingUnit, mode) * cashRoundingUnit
 				}
 			}
 			signedUnits[i] = units
-			if out[i], err = roundCentsFromCurrencyUnits(units, unitsPerUsdMicros, mode); err != nil {
+			if out[i], err = money.RoundCentsFromCurrencyUnits(units, unitsPerUsdMicros, mode); err != nil {
 				return nil, err
 			}
 		case entry.Cents < 0:
@@ -625,7 +627,7 @@ func settleCashEntryCents(entries []cashEntry, unitsPerUsdMicros, cashRoundingUn
 				netted = false
 				continue
 			}
-			cents, err := roundCentsFromCurrencyUnits(entry.Units, unitsPerUsdMicros, mode)
+			cents, err := money.RoundCentsFromCurrencyUnits(entry.Units, unitsPerUsdMicros, mode)
 			if err != nil || cents != -entry.Cents {
 				netted = false
 				continue
@@ -660,7 +662,7 @@ func settleCashEntryCents(entries []cashEntry, unitsPerUsdMicros, cashRoundingUn
 // signedCentsFromCurrencyUnits is roundCentsFromCurrencyUnits for an amount
 // that may be negative (change given back), rounding its size.
 func signedCentsFromCurrencyUnits(units, unitsPerUsdMicros int64, mode string) (int64, error) {
-	cents, err := roundCentsFromCurrencyUnits(absInt64(units), unitsPerUsdMicros, mode)
+	cents, err := money.RoundCentsFromCurrencyUnits(money.AbsInt64(units), unitsPerUsdMicros, mode)
 	if units < 0 {
 		cents = -cents
 	}
@@ -837,8 +839,8 @@ func validatePayments(ctx context.Context, q *db.Queries, payments []checkoutPay
 // checkout" state can never diverge from what checkout will actually accept.
 func evaluatePaymentSufficiency(paid, total, maxOverpaymentCents int64, roundingCurrency db.Currency, roundingMode string, hasForeignCashPayment bool) (ok bool, roundedEquivalent bool, err error) {
 	if hasForeignCashPayment && paid != total {
-		paidRounded, paidErr := roundCurrencyUnitsFromCents(absInt64(paid), roundingCurrency.UnitsPerUsdMicros, roundingCurrency.CashRoundingUnit, roundingMode)
-		totalRounded, totalErr := roundCurrencyUnitsFromCents(absInt64(total), roundingCurrency.UnitsPerUsdMicros, roundingCurrency.CashRoundingUnit, roundingMode)
+		paidRounded, paidErr := money.RoundCurrencyUnitsFromCents(money.AbsInt64(paid), roundingCurrency.UnitsPerUsdMicros, roundingCurrency.CashRoundingUnit, roundingMode)
+		totalRounded, totalErr := money.RoundCurrencyUnitsFromCents(money.AbsInt64(total), roundingCurrency.UnitsPerUsdMicros, roundingCurrency.CashRoundingUnit, roundingMode)
 		roundedEquivalent = paidErr == nil && totalErr == nil && paidRounded == totalRounded
 	}
 	if paid < total && !roundedEquivalent {

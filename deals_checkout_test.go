@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/receipt"
 )
 
 // dealShop is a till with shirts A ($100), B ($80) and C ($50) on "Buy 2 get
@@ -127,7 +128,7 @@ func TestCheckoutWithDeal(t *testing.T) {
 		t.Fatalf("invoice deals = %+v, %v", deals, err)
 	}
 
-	var freeReceipt invoiceItem
+	var freeReceipt receipt.InvoiceItem
 	for _, item := range sale.Items {
 		if item.Free {
 			freeReceipt = item
@@ -136,7 +137,7 @@ func TestCheckoutWithDeal(t *testing.T) {
 	if freeReceipt.Name != "Item C (FREE)" || freeReceipt.DealDiscount != 50 {
 		t.Fatalf("receipt free line = %+v", freeReceipt)
 	}
-	if _, _, net := itemAmounts(freeReceipt); net != 0 {
+	if _, _, net := receipt.ItemAmounts(freeReceipt); net != 0 {
 		t.Fatalf("receipt free line nets %v", net)
 	}
 

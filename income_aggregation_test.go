@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/money"
 )
 
 // TestBalanceAggregationAgreesWithInvoiceTotalsAcrossMixedPayments is the
@@ -45,7 +46,7 @@ func TestBalanceAggregationAgreesWithInvoiceTotalsAcrossMixedPayments(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	dueLbpUnits, err := roundCurrencyUnitsFromCents(quote.GrandTotalCents, lbpCurrency.UnitsPerUsdMicros, lbpCurrency.CashRoundingUnit, quote.RoundingMode)
+	dueLbpUnits, err := money.RoundCurrencyUnitsFromCents(quote.GrandTotalCents, lbpCurrency.UnitsPerUsdMicros, lbpCurrency.CashRoundingUnit, quote.RoundingMode)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,7 +67,7 @@ func TestBalanceAggregationAgreesWithInvoiceTotalsAcrossMixedPayments(t *testing
 	}
 	visaShare := quote3.GrandTotalCents / 3
 	remainderCents := quote3.GrandTotalCents - visaShare
-	remainderLbpUnits, err := roundCurrencyUnitsFromCents(remainderCents, lbpCurrency.UnitsPerUsdMicros, lbpCurrency.CashRoundingUnit, quote3.RoundingMode)
+	remainderLbpUnits, err := money.RoundCurrencyUnitsFromCents(remainderCents, lbpCurrency.UnitsPerUsdMicros, lbpCurrency.CashRoundingUnit, quote3.RoundingMode)
 	if err != nil {
 		t.Fatal(err)
 	}

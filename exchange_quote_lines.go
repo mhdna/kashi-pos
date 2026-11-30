@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/money"
 )
 
 // What an exchange comes to, worked out once for the screen (quoteExchange)
@@ -42,7 +43,7 @@ func computeExchangeTotals(ctx context.Context, q *db.Queries, source db.Invoice
 	if err != nil {
 		return t, fmt.Errorf("rounding currency: %w", err)
 	}
-	total, err := roundCentsByCurrency(t.net+t.tax, roundingCurrency.UnitsPerUsdMicros, roundingCurrency.CashRoundingUnit, roundingMode)
+	total, err := money.RoundCentsByCurrency(t.net+t.tax, roundingCurrency.UnitsPerUsdMicros, roundingCurrency.CashRoundingUnit, roundingMode)
 	if err != nil {
 		return t, fmt.Errorf("round exchange total: %w", err)
 	}
