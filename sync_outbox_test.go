@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"kashi-pos/db/migrations"
 	db "kashi-pos/db/sqlc"
 
 	_ "modernc.org/sqlite"
@@ -20,7 +21,7 @@ func setUpTestInvoiceApp(t *testing.T, centralAPIURL string) (*App, *db.Store, d
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { database.Close() })
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 	store := db.NewStore(database)

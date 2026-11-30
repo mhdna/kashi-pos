@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"kashi-pos/db/migrations"
 	db "kashi-pos/db/sqlc"
 
 	_ "modernc.org/sqlite"
@@ -20,7 +21,7 @@ func TestChangeInvoiceSettlementPreservesPaidValueAcrossCurrencies(t *testing.T)
 		t.Fatal(err)
 	}
 	defer database.Close()
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 
@@ -116,7 +117,7 @@ func TestChangeInvoiceSettlementPreservesOverpayment(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer database.Close()
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 
@@ -160,7 +161,7 @@ func TestChangeInvoiceSettlementAmountMovesOnlyRequestedValue(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer database.Close()
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 
@@ -274,7 +275,7 @@ func TestSettleInvoicePaymentsPreservesGrandTotalAcrossCurrencies(t *testing.T) 
 		t.Fatal(err)
 	}
 	defer database.Close()
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 
@@ -374,7 +375,7 @@ func TestSettleInvoicePaymentsRejectsMismatchedTotal(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer database.Close()
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 
@@ -427,7 +428,7 @@ func TestSettleInvoicePaymentsRejectsNonSalesInvoice(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer database.Close()
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 
@@ -465,7 +466,7 @@ func TestSettleInvoicePaymentsSupportsOnAccount(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer database.Close()
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 

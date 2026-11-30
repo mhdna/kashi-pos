@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"kashi-pos/db/migrations"
 	db "kashi-pos/db/sqlc"
 
 	_ "modernc.org/sqlite"
@@ -18,7 +19,7 @@ func TestCloseStaleOpenShiftsHonorsSettingAndKeepsTodayOpen(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer database.Close()
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 
@@ -99,7 +100,7 @@ func TestCloseStaleOpenShiftsDeletesEmptyStaleShift(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer database.Close()
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 

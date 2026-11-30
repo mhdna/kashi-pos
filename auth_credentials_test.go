@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"kashi-pos/db/migrations"
 	db "kashi-pos/db/sqlc"
 
 	_ "modernc.org/sqlite"
@@ -12,7 +13,7 @@ import (
 func TestAuthCredentialsChangeAndVerify(t *testing.T) {
 	ctx := context.Background()
 	database := openTestDatabase(t)
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 	app := &App{ctx: ctx, store: db.NewStore(database), conn: database}

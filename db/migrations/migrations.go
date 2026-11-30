@@ -1,14 +1,13 @@
-package main
+package migrations
 
 import (
 	"context"
 	"database/sql"
 	"embed"
 	"fmt"
-	"io"
 	"io/fs"
+	"kashi-pos/internal/fileutil"
 	"log"
-	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -20,25 +19,25 @@ import (
 // migrationFiles is kept next to the reviewed SQL files. Runtime databases are
 // never replaced with this seed; these files are only used to upgrade them.
 //
-//go:embed db/migrations/*.up.sql
+//go:embed *.up.sql
 var migrationFiles embed.FS
 
 const migrationTable = "schema_migrations"
 
-type migration struct {
-	version int
-	name    string
-	sql     string
+type Migration struct {
+	Version int
+	Name    string
+	SQL     string
 }
 
-func loadMigrations() ([]migration, error) {
-	entries, err := fs.Glob(migrationFiles, "db/migrations/*.up.sql")
+func LoadMigrations() ([]Migration, error) {
+	entries, err := fs.Glob(migrationFiles, "*.up.sql")
 	if err != nil {
 		return nil, fmt.Errorf("list migrations: %w", err)
 	}
 	sort.Strings(entries)
 
-	migrations := make([]migration, 0, len(entries))
+	migrations := make([]Migration, 0, len(entries))
 	for _, name := range entries {
 		base := filepath.Base(name)
 		parts := strings.SplitN(base, "_", 2)
@@ -53,16 +52,16 @@ func loadMigrations() ([]migration, error) {
 		if err != nil {
 			return nil, fmt.Errorf("read migration %s: %w", base, err)
 		}
-		if len(migrations) > 0 && migrations[len(migrations)-1].version == version {
-			return nil, fmt.Errorf("migrations %s and %s share version %d", migrations[len(migrations)-1].name, base, version)
+		if len(migrations) > 0 && migrations[len(migrations)-1].Version == version {
+			return nil, fmt.Errorf("migrations %s and %s share version %d", migrations[len(migrations)-1].Name, base, version)
 		}
-		migrations = append(migrations, migration{version: version, name: base, sql: string(contents)})
+		migrations = append(migrations, Migration{Version: version, Name: base, SQL: string(contents)})
 	}
 	return migrations, nil
 }
 
-func applyMigrations(ctx context.Context, conn *sql.DB, databasePath string, databaseExisted bool) error {
-	migrations, err := loadMigrations()
+func ApplyMigrations(ctx context.Context, conn *sql.DB, databasePath string, databaseExisted bool) error {
+	migrations, err := LoadMigrations()
 	if err != nil {
 		return err
 	}
@@ -99,7 +98,7 @@ func applyMigrations(ctx context.Context, conn *sql.DB, databasePath string, dat
 	if err != nil {
 		return err
 	}
-	if current >= latestMigrationVersion(migrations) {
+	if current >= LatestMigrationVersion(migrations) {
 		if err := ensureReceiptBrandingColumns(ctx, conn); err != nil {
 			return err
 		}
@@ -130,50 +129,50 @@ func applyMigrations(ctx context.Context, conn *sql.DB, databasePath string, dat
 		return ensureLookupIndexes(ctx, conn)
 	}
 	for _, m := range migrations {
-		if m.version <= current {
+		if m.Version <= current {
 			continue
 		}
-		if m.version == 18 {
+		if m.Version == 18 {
 			needsRepair, err := invoiceIndexNeedsRepair(ctx, conn)
 			if err != nil {
 				return err
 			}
 			if !needsRepair {
-				if _, err := conn.ExecContext(ctx, "INSERT INTO schema_migrations(version, name) VALUES (?, ?)", m.version, m.name); err != nil {
-					return fmt.Errorf("record already-satisfied migration %d: %w", m.version, err)
+				if _, err := conn.ExecContext(ctx, "INSERT INTO schema_migrations(version, name) VALUES (?, ?)", m.Version, m.Name); err != nil {
+					return fmt.Errorf("record already-satisfied migration %d: %w", m.Version, err)
 				}
-				log.Printf("database migration already satisfied: version=%d name=%s", m.version, m.name)
+				log.Printf("database migration already satisfied: version=%d name=%s", m.Version, m.Name)
 				continue
 			}
 		}
-		if m.version == 30 {
+		if m.Version == 30 {
 			if err := ensureShiftClosingColumns(ctx, conn); err != nil {
 				return err
 			}
-			if _, err := conn.ExecContext(ctx, "INSERT INTO schema_migrations(version, name) VALUES (?, ?)", m.version, m.name); err != nil {
-				return fmt.Errorf("record shift-closing migration %d: %w", m.version, err)
+			if _, err := conn.ExecContext(ctx, "INSERT INTO schema_migrations(version, name) VALUES (?, ?)", m.Version, m.Name); err != nil {
+				return fmt.Errorf("record shift-closing migration %d: %w", m.Version, err)
 			}
-			log.Printf("database migration applied: version=%d name=%s", m.version, m.name)
+			log.Printf("database migration applied: version=%d name=%s", m.Version, m.Name)
 			continue
 		}
-		if m.version == 53 {
+		if m.Version == 53 {
 			// Only seed auto_close_stale_shifts=1 for a brand-new database -
 			// an existing install upgrading through this migration keeps
 			// whatever behavior it already had.
 			if !databaseExisted {
 				if err := applyOneMigration(ctx, conn, m); err != nil {
-					return fmt.Errorf("migration %s failed: %w", m.name, err)
+					return fmt.Errorf("migration %s failed: %w", m.Name, err)
 				}
-			} else if _, err := conn.ExecContext(ctx, "INSERT INTO schema_migrations(version, name) VALUES (?, ?)", m.version, m.name); err != nil {
-				return fmt.Errorf("record fresh-install-only migration %d: %w", m.version, err)
+			} else if _, err := conn.ExecContext(ctx, "INSERT INTO schema_migrations(version, name) VALUES (?, ?)", m.Version, m.Name); err != nil {
+				return fmt.Errorf("record fresh-install-only migration %d: %w", m.Version, err)
 			}
-			log.Printf("database migration applied: version=%d name=%s", m.version, m.name)
+			log.Printf("database migration applied: version=%d name=%s", m.Version, m.Name)
 			continue
 		}
 		if err := applyOneMigration(ctx, conn, m); err != nil {
-			return fmt.Errorf("migration %s failed: %w", m.name, err)
+			return fmt.Errorf("migration %s failed: %w", m.Name, err)
 		}
-		log.Printf("database migration applied: version=%d name=%s", m.version, m.name)
+		log.Printf("database migration applied: version=%d name=%s", m.Version, m.Name)
 	}
 	if err := ensureReceiptBrandingColumns(ctx, conn); err != nil {
 		return err
@@ -422,7 +421,7 @@ func ensureReceiptBrandingColumns(ctx context.Context, conn *sql.DB) error {
 	return nil
 }
 
-func schemaNeedsUpgrade(ctx context.Context, conn *sql.DB, migrations []migration) (bool, error) {
+func schemaNeedsUpgrade(ctx context.Context, conn *sql.DB, migrations []Migration) (bool, error) {
 	var migrationTableExists int
 	if err := conn.QueryRowContext(ctx, "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations'").Scan(&migrationTableExists); err != nil {
 		return false, fmt.Errorf("inspect migration metadata: %w", err)
@@ -432,7 +431,7 @@ func schemaNeedsUpgrade(ctx context.Context, conn *sql.DB, migrations []migratio
 		if err != nil {
 			return false, err
 		}
-		return current < latestMigrationVersion(migrations), nil
+		return current < LatestMigrationVersion(migrations), nil
 	}
 	var hasRoles int
 	if err := conn.QueryRowContext(ctx, "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'roles'").Scan(&hasRoles); err != nil {
@@ -453,7 +452,7 @@ func schemaNeedsUpgrade(ctx context.Context, conn *sql.DB, migrations []migratio
 
 // Older releases did not record versions. Existing databases correspond to
 // the schema represented by migrations 1-16, plus optional later fixes.
-func bootstrapMigrationMetadata(ctx context.Context, conn *sql.DB, migrations []migration) error {
+func bootstrapMigrationMetadata(ctx context.Context, conn *sql.DB, migrations []Migration) error {
 	var count int
 	if err := conn.QueryRowContext(ctx, "SELECT count(*) FROM schema_migrations").Scan(&count); err != nil {
 		return fmt.Errorf("inspect schema migration table: %w", err)
@@ -485,16 +484,16 @@ func bootstrapMigrationMetadata(ctx context.Context, conn *sql.DB, migrations []
 	if !indexNeedsRepair {
 		baseline = 18
 	}
-	maxVersion := latestMigrationVersion(migrations)
+	maxVersion := LatestMigrationVersion(migrations)
 	if baseline > maxVersion {
 		baseline = maxVersion
 	}
 	for _, m := range migrations {
-		if m.version > baseline {
+		if m.Version > baseline {
 			break
 		}
-		if _, err := conn.ExecContext(ctx, "INSERT INTO schema_migrations(version, name) VALUES (?, ?)", m.version, m.name); err != nil {
-			return fmt.Errorf("record baseline migration %d: %w", m.version, err)
+		if _, err := conn.ExecContext(ctx, "INSERT INTO schema_migrations(version, name) VALUES (?, ?)", m.Version, m.Name); err != nil {
+			return fmt.Errorf("record baseline migration %d: %w", m.Version, err)
 		}
 	}
 	log.Printf("database migration baseline recorded: version=%d", baseline)
@@ -520,18 +519,18 @@ func currentMigrationVersion(ctx context.Context, conn *sql.DB) (int, error) {
 	return int(version.Int64), nil
 }
 
-func latestMigrationVersion(migrations []migration) int {
+func LatestMigrationVersion(migrations []Migration) int {
 	if len(migrations) == 0 {
 		return 0
 	}
-	return migrations[len(migrations)-1].version
+	return migrations[len(migrations)-1].Version
 }
 
-func applyOneMigration(ctx context.Context, conn *sql.DB, m migration) error {
+func applyOneMigration(ctx context.Context, conn *sql.DB, m Migration) error {
 	// Migration 27 rebuilds products to remove the old UNIQUE(code) constraint.
 	// SQLite cannot change PRAGMA foreign_keys inside a transaction, so pin a
 	// connection and disable enforcement before beginning that migration.
-	if m.version == 27 {
+	if m.Version == 27 {
 		return applyProductVariantMigration(ctx, conn, m)
 	}
 	tx, err := conn.BeginTx(ctx, nil)
@@ -539,16 +538,16 @@ func applyOneMigration(ctx context.Context, conn *sql.DB, m migration) error {
 		return fmt.Errorf("begin transaction: %w", err)
 	}
 	defer tx.Rollback()
-	if _, err := tx.ExecContext(ctx, m.sql); err != nil {
+	if _, err := tx.ExecContext(ctx, m.SQL); err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(ctx, "INSERT INTO schema_migrations(version, name) VALUES (?, ?)", m.version, m.name); err != nil {
+	if _, err := tx.ExecContext(ctx, "INSERT INTO schema_migrations(version, name) VALUES (?, ?)", m.Version, m.Name); err != nil {
 		return fmt.Errorf("record migration: %w", err)
 	}
 	return tx.Commit()
 }
 
-func applyProductVariantMigration(ctx context.Context, conn *sql.DB, m migration) error {
+func applyProductVariantMigration(ctx context.Context, conn *sql.DB, m Migration) error {
 	dbConn, err := conn.Conn(ctx)
 	if err != nil {
 		return fmt.Errorf("get migration connection: %w", err)
@@ -565,10 +564,10 @@ func applyProductVariantMigration(ctx context.Context, conn *sql.DB, m migration
 		return fmt.Errorf("begin product migration: %w", err)
 	}
 	defer tx.Rollback()
-	if _, err := tx.ExecContext(ctx, m.sql); err != nil {
+	if _, err := tx.ExecContext(ctx, m.SQL); err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(ctx, "INSERT INTO schema_migrations(version, name) VALUES (?, ?)", m.version, m.name); err != nil {
+	if _, err := tx.ExecContext(ctx, "INSERT INTO schema_migrations(version, name) VALUES (?, ?)", m.Version, m.Name); err != nil {
 		return fmt.Errorf("record migration: %w", err)
 	}
 	return tx.Commit()
@@ -576,7 +575,7 @@ func applyProductVariantMigration(ctx context.Context, conn *sql.DB, m migration
 
 func backupDatabase(databasePath string) (string, error) {
 	backupPath := fmt.Sprintf("%s.backup-%s", databasePath, time.Now().UTC().Format("20060102-150405"))
-	if err := copyFile(databasePath, backupPath); err != nil {
+	if err := fileutil.CopyFile(databasePath, backupPath); err != nil {
 		return "", fmt.Errorf("backup database before migration: %w", err)
 	}
 	log.Printf("database backup created: %s", backupPath)
@@ -596,25 +595,8 @@ func setMigrationBackup(path string) {
 	migrationBackupMu.Unlock()
 }
 
-func currentMigrationBackup() string {
+func CurrentMigrationBackup() string {
 	migrationBackupMu.Lock()
 	defer migrationBackupMu.Unlock()
 	return migrationBackupPath
-}
-
-func copyFile(source, destination string) error {
-	in, err := os.Open(source)
-	if err != nil {
-		return err
-	}
-	defer in.Close()
-	out, err := os.OpenFile(destination, os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0600)
-	if err != nil {
-		return err
-	}
-	defer out.Close()
-	if _, err := io.Copy(out, in); err != nil {
-		return err
-	}
-	return out.Sync()
 }

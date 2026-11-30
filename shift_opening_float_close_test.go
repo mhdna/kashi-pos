@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"kashi-pos/db/migrations"
 	db "kashi-pos/db/sqlc"
 
 	_ "modernc.org/sqlite"
@@ -18,7 +19,7 @@ import (
 func TestCloseShiftOpeningFloatCountToggle(t *testing.T) {
 	ctx := context.Background()
 	database := openTestDatabase(t)
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 	store := db.NewStore(database)
@@ -164,7 +165,7 @@ func TestCloseShiftOpeningFloatCountToggle(t *testing.T) {
 func TestCloseShiftNegativeExpectedLBP(t *testing.T) {
 	ctx := context.Background()
 	database := openTestDatabase(t)
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 	store := db.NewStore(database)
@@ -238,7 +239,7 @@ func TestCloseShiftNegativeExpectedLBP(t *testing.T) {
 func TestOpeningFloatFeatureDisabled(t *testing.T) {
 	ctx := context.Background()
 	database := openTestDatabase(t)
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 	store := db.NewStore(database)
@@ -304,7 +305,7 @@ func TestOpeningFloatFeatureDisabled(t *testing.T) {
 func TestCloseShiftExpectedSubtractsExpensesAndLoans(t *testing.T) {
 	ctx := context.Background()
 	database := openTestDatabase(t)
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 	store := db.NewStore(database)

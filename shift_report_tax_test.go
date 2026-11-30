@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"kashi-pos/db/migrations"
 	db "kashi-pos/db/sqlc"
 	"kashi-pos/internal/money"
 	"kashi-pos/internal/receipt"
@@ -16,7 +17,7 @@ func shiftReportSummaryForTotals(t *testing.T, taxRate float64, roundingMode str
 	t.Helper()
 	ctx := context.Background()
 	database := openTestDatabase(t)
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 	store := db.NewStore(database)

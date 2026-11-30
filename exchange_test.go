@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"kashi-pos/db/migrations"
 	db "kashi-pos/db/sqlc"
 	"kashi-pos/internal/money"
 
@@ -22,7 +23,7 @@ func TestExchangeLoadsInvoiceAndPreventsDuplicateReturn(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer database.Close()
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 
@@ -229,7 +230,7 @@ func TestCreateExchangeInvoicePersistsSalesperson(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer database.Close()
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 
@@ -295,7 +296,7 @@ func newExchangeReplacementPricingFixture(t *testing.T) (app *App, sourceID int6
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { database.Close() })
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 	store := db.NewStore(database)

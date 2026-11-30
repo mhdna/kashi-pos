@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"kashi-pos/db/migrations"
 	db "kashi-pos/db/sqlc"
 	"kashi-pos/internal/receipt"
 )
@@ -31,7 +32,7 @@ func newNegativeCountFixture(t *testing.T) *negativeCountFixture {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = database.Close() })
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 	store := db.NewStore(database)

@@ -20,6 +20,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 	_ "modernc.org/sqlite"
 
+	"kashi-pos/db/migrations"
 	db "kashi-pos/db/sqlc"
 	"kashi-pos/internal/money"
 )
@@ -314,7 +315,7 @@ func (a *App) openDatabase(path string, createIfMissing bool) error {
 		_ = conn.Close()
 		return fmt.Errorf("ping database: %w", err)
 	}
-	if err := applyMigrations(a.ctx, conn, path, databaseExisted); err != nil {
+	if err := migrations.ApplyMigrations(a.ctx, conn, path, databaseExisted); err != nil {
 		_ = conn.Close()
 		return fmt.Errorf("migrate database: %w", err)
 	}

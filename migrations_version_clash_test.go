@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"database/sql"
+	"kashi-pos/db/migrations"
 	"path/filepath"
 	"testing"
 
@@ -12,16 +13,16 @@ import (
 // Two migration files with one number break every till that has run either:
 // the second can't record its version. Every number must be used once.
 func TestMigrationVersionsAreUnique(t *testing.T) {
-	migrations, err := loadMigrations()
+	allMigrations, err := migrations.LoadMigrations()
 	if err != nil {
 		t.Fatal(err)
 	}
 	seen := map[int]string{}
-	for _, m := range migrations {
-		if other, ok := seen[m.version]; ok {
-			t.Fatalf("%s and %s share version %d", other, m.name, m.version)
+	for _, m := range allMigrations {
+		if other, ok := seen[m.Version]; ok {
+			t.Fatalf("%s and %s share version %d", other, m.Name, m.Version)
 		}
-		seen[m.version] = m.name
+		seen[m.Version] = m.Name
 	}
 }
 
@@ -47,7 +48,7 @@ func tableExists(t *testing.T, conn *sql.DB, table string) bool {
 // failed on 000149_invoice_discount_replaces_item_discounts ("UNIQUE
 // constraint failed: schema_migrations.version"). Also a till on v1.1.187,
 // whose 149 is the discount column, upgrading to a build with the openings.
-// undoMigrationsAfter150 takes out what later migrations added, so a database
+// undoMigrationsAfter150 takes out what later allMigrations added, so a database
 // built at today's version looks like one from before them (such a till never
 // ran them) and they can run again.
 func undoMigrationsAfter150(conn *sql.DB) error {
@@ -95,13 +96,13 @@ func TestMigrationsHealTheVersion149Clash(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer conn.Close()
-			if err := applyMigrations(ctx, conn, "", false); err != nil {
+			if err := migrations.ApplyMigrations(ctx, conn, "", false); err != nil {
 				t.Fatal(err)
 			}
 			if err := broken(conn); err != nil {
 				t.Fatal(err)
 			}
-			if err := applyMigrations(ctx, conn, "", false); err != nil {
+			if err := migrations.ApplyMigrations(ctx, conn, "", false); err != nil {
 				t.Fatalf("the till must open: %v", err)
 			}
 			if !columnExists(t, conn, "invoice_discounts", "replaces_item_discounts") {
@@ -111,7 +112,7 @@ func TestMigrationsHealTheVersion149Clash(t *testing.T) {
 				t.Fatal("exchange_openings missing")
 			}
 			// Opening it again changes nothing and still works.
-			if err := applyMigrations(ctx, conn, "", false); err != nil {
+			if err := migrations.ApplyMigrations(ctx, conn, "", false); err != nil {
 				t.Fatal(err)
 			}
 		})
