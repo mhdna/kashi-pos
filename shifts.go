@@ -13,6 +13,9 @@ import (
 	"time"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/money"
+	"kashi-pos/internal/printing"
+	"kashi-pos/internal/receipt"
 )
 
 const autoCloseStaleShiftsFlag = "auto_close_stale_shifts"
@@ -377,7 +380,7 @@ func (a *App) CloseShiftByID(id, closingPersonID, countedLBP, countedVisa, count
 
 	var lbpRate int64
 	if lbp, rateErr := a.store.GetCurrencyByCode(a.ctx, "LBP"); rateErr == nil {
-		lbpRate = lbp.UnitsPerUsdMicros / unitsPerUsdMicroScale
+		lbpRate = lbp.UnitsPerUsdMicros / money.UnitsPerUsdMicroScale
 	}
 
 	shiftRef := fmt.Sprintf("shift-%d", id)
@@ -465,7 +468,7 @@ func (a *App) CloseShiftByID(id, closingPersonID, countedLBP, countedVisa, count
 		}
 		return result, nil
 	}
-	if err := printReceiptToPrinter(printData); err != nil {
+	if err := printing.PrintReceiptToPrinter(printData); err != nil {
 		result["receiptError"] = err.Error()
 		if isDevMode {
 			mintReceiptUpload()
@@ -704,7 +707,7 @@ func (a *App) PrintCurrentCloseShiftSample() (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := printReceiptToPrinter(printData); err != nil {
+	if err := printing.PrintReceiptToPrinter(printData); err != nil {
 		return nil, fmt.Errorf("print close shift sample: %w", err)
 	}
 	return map[string]any{"receiptPrinted": true}, nil
@@ -744,7 +747,7 @@ func (a *App) PrintClosedShiftReceipt(shiftID int64) (map[string]any, error) {
 	if !receiptEnabled {
 		return map[string]any{"receiptPrinted": false}, nil
 	}
-	if err := printReceiptToPrinter(printData); err != nil {
+	if err := printing.PrintReceiptToPrinter(printData); err != nil {
 		return nil, fmt.Errorf("print close shift receipt: %w", err)
 	}
 	return map[string]any{"receiptPrinted": true}, nil
@@ -802,7 +805,7 @@ func (a *App) computeExpectedShiftTotals(shiftID int64) (expectedUSD, expectedLB
 	// counted cash can't go negative. When countOpeningCashOnCloseFlag is
 	// off the cashier counts only the shift's own cash, so the float is
 	// left out of expected to match.
-	openingFloatLBPCents, err := roundCentsFromCurrencyUnits(shift.OpeningFloatLbp, lbpCurrency.UnitsPerUsdMicros, settings.RoundingMode)
+	openingFloatLBPCents, err := money.RoundCentsFromCurrencyUnits(shift.OpeningFloatLbp, lbpCurrency.UnitsPerUsdMicros, settings.RoundingMode)
 	if err != nil {
 		return 0, 0, 0, 0, fmt.Errorf("opening float LBP: %w", err)
 	}
@@ -820,7 +823,7 @@ func (a *App) computeExpectedShiftTotals(shiftID int64) (expectedUSD, expectedLB
 	if lbpCents < 0 {
 		lbpSign, lbpCents = -1, -lbpCents
 	}
-	expectedLBP, err = roundCurrencyUnitsFromCents(lbpCents, lbpCurrency.UnitsPerUsdMicros, lbpCurrency.CashRoundingUnit, settings.RoundingMode)
+	expectedLBP, err = money.RoundCurrencyUnitsFromCents(lbpCents, lbpCurrency.UnitsPerUsdMicros, lbpCurrency.CashRoundingUnit, settings.RoundingMode)
 	if err != nil {
 		return 0, 0, 0, 0, fmt.Errorf("expected LBP: %w", err)
 	}
@@ -847,7 +850,7 @@ func (a *App) computeExpectedShiftTotals(shiftID int64) (expectedUSD, expectedLB
 // including any paid from an account outside those buckets.
 type shiftSpendTotals struct {
 	USD, LBP, Visa, Whish int64
-	Lines                 []shiftSpendLine
+	Lines                 []receipt.ShiftSpendLine
 }
 
 func (a *App) shiftSpend(shiftID int64) (shiftSpendTotals, error) {
@@ -863,15 +866,15 @@ func (a *App) shiftSpend(shiftID int64) (shiftSpendTotals, error) {
 	}
 
 	type outflow struct {
-		line      shiftSpendLine
+		line      receipt.ShiftSpendLine
 		accountID int64
 	}
 	var outflows []outflow
 	for _, e := range expenses {
-		outflows = append(outflows, outflow{shiftSpendLine{"expense", fallbackReceiptValue(e.Description, fallbackReceiptValue(e.Category, "Expense")), e.Amount, e.CurrencyCode}, e.CashboxAccountID})
+		outflows = append(outflows, outflow{receipt.ShiftSpendLine{Kind: "expense", Label: receipt.FallbackReceiptValue(e.Description, receipt.FallbackReceiptValue(e.Category, "Expense")), Amount: e.Amount, CurrencyCode: e.CurrencyCode}, e.CashboxAccountID})
 	}
 	for _, l := range loans {
-		outflows = append(outflows, outflow{shiftSpendLine{"loan", fallbackReceiptValue(l.Description, fallbackReceiptValue(l.Category, "Loan")), l.Amount, l.CurrencyCode}, l.CashboxAccountID})
+		outflows = append(outflows, outflow{receipt.ShiftSpendLine{Kind: "loan", Label: receipt.FallbackReceiptValue(l.Description, receipt.FallbackReceiptValue(l.Category, "Loan")), Amount: l.Amount, CurrencyCode: l.CurrencyCode}, l.CashboxAccountID})
 	}
 
 	accounts := make(map[int64]string)
@@ -905,7 +908,7 @@ func (a *App) shiftSpend(shiftID int64) (shiftSpendTotals, error) {
 
 // shiftSpendUSDCents converts every expense and loan line to USD cents at
 // the currency's current rate, for the receipt's net total.
-func (a *App) shiftSpendUSDCents(lines []shiftSpendLine, roundingMode string) (int64, error) {
+func (a *App) shiftSpendUSDCents(lines []receipt.ShiftSpendLine, roundingMode string) (int64, error) {
 	var total int64
 	rates := make(map[string]int64)
 	for _, line := range lines {
@@ -928,7 +931,7 @@ func (a *App) shiftSpendUSDCents(lines []shiftSpendLine, roundingMode string) (i
 		if amount < 0 {
 			sign, amount = -1, -amount
 		}
-		cents, err := roundCentsFromCurrencyUnits(amount/100, rate, roundingMode)
+		cents, err := money.RoundCentsFromCurrencyUnits(amount/100, rate, roundingMode)
 		if err != nil {
 			return 0, fmt.Errorf("spend in %s: %w", code, err)
 		}
@@ -942,19 +945,19 @@ func (a *App) shiftSpendUSDCents(lines []shiftSpendLine, roundingMode string) (i
 // a starting suggestion for the close-shift dialog - the actual drawer
 // might hold a different mix of bills for the same total, so the cashier
 // must still recount and can freely edit every denomination.
-func suggestUSDBillBreakdown(cents int64) []shiftDenominationCount {
+func suggestUSDBillBreakdown(cents int64) []receipt.ShiftDenominationCount {
 	dollars := cents / 100
 	if dollars <= 0 {
 		return nil
 	}
-	breakdown := make([]shiftDenominationCount, 0, len(usdBillDenominations))
+	breakdown := make([]receipt.ShiftDenominationCount, 0, len(usdBillDenominations))
 	remaining := dollars
 	for _, denom := range usdBillDenominations {
 		count := remaining / denom
 		if count <= 0 {
 			continue
 		}
-		breakdown = append(breakdown, shiftDenominationCount{Denomination: denom, Count: count})
+		breakdown = append(breakdown, receipt.ShiftDenominationCount{Denomination: denom, Count: count})
 		remaining -= count * denom
 	}
 	return breakdown
@@ -987,40 +990,40 @@ func (a *App) GetShiftExpectedTotals(shiftID int64) (map[string]any, error) {
 
 func (a *App) buildShiftClosePrintData(
 	shiftID, closingPersonID, countedUSD, countedLBP, countedVisa, countedWhish int64,
-	usdBillCounts []shiftDenominationCount,
+	usdBillCounts []receipt.ShiftDenominationCount,
 	closedAt string,
 	requireOpen bool,
-) (printReceiptData, bool, error) {
+) (receipt.PrintReceiptData, bool, error) {
 	shift, err := a.store.GetShiftByID(a.ctx, shiftID)
 	if err != nil {
-		return printReceiptData{}, false, fmt.Errorf("shift: %w", err)
+		return receipt.PrintReceiptData{}, false, fmt.Errorf("shift: %w", err)
 	}
 	if requireOpen && shift.IsClosed != 0 {
-		return printReceiptData{}, false, fmt.Errorf("shift is already closed")
+		return receipt.PrintReceiptData{}, false, fmt.Errorf("shift is already closed")
 	}
 	closingPersonName := "Unknown"
 	if closingPersonID > 0 {
 		closingPerson, err := a.store.GetSalespersonByID(a.ctx, closingPersonID)
 		if err != nil {
-			return printReceiptData{}, false, fmt.Errorf("closing person: %w", err)
+			return receipt.PrintReceiptData{}, false, fmt.Errorf("closing person: %w", err)
 		}
 		closingPersonName = closingPerson.FullName
 	}
 	settings, err := a.store.GetSettings(a.ctx)
 	if err != nil {
-		return printReceiptData{}, false, fmt.Errorf("settings: %w", err)
+		return receipt.PrintReceiptData{}, false, fmt.Errorf("settings: %w", err)
 	}
 	summary, err := a.store.GetShiftReportSummary(a.ctx, shiftID)
 	if err != nil {
-		return printReceiptData{}, false, fmt.Errorf("shift report summary: %w", err)
+		return receipt.PrintReceiptData{}, false, fmt.Errorf("shift report summary: %w", err)
 	}
 	paymentRows, err := a.incomeAccountTotals(shiftID)
 	if err != nil {
-		return printReceiptData{}, false, fmt.Errorf("shift payment totals: %w", err)
+		return receipt.PrintReceiptData{}, false, fmt.Errorf("shift payment totals: %w", err)
 	}
 
-	payments := make([]receiptPayment, 0, len(paymentRows))
-	currencyCache := make(map[string]receiptCurrency)
+	payments := make([]receipt.ReceiptPayment, 0, len(paymentRows))
+	currencyCache := make(map[string]receipt.ReceiptCurrency)
 	var totalPayments, onAccount, countedCoupon int64
 	for _, row := range paymentRows {
 		total := databaseInt64(row.Total)
@@ -1039,7 +1042,7 @@ func (a *App) buildShiftClosePrintData(
 			}
 			currencyCache[row.CurrencyCode] = rowCurrency
 		}
-		payments = append(payments, receiptPayment{
+		payments = append(payments, receipt.ReceiptPayment{
 			AccountID:    row.ID,
 			AccountName:  row.Name,
 			CurrencyCode: strings.ToUpper(strings.TrimSpace(row.CurrencyCode)),
@@ -1055,21 +1058,21 @@ func (a *App) buildShiftClosePrintData(
 	// and is out of scope for the currency generalization.
 	lbpCurrency, err := resolveCurrency(a.ctx, a.store.Queries, "LBP")
 	if err != nil {
-		return printReceiptData{}, false, fmt.Errorf("LBP currency: %w", err)
+		return receipt.PrintReceiptData{}, false, fmt.Errorf("LBP currency: %w", err)
 	}
-	rate := lbpCurrency.UnitsPerUsdMicros / unitsPerUsdMicroScale
+	rate := lbpCurrency.UnitsPerUsdMicros / money.UnitsPerUsdMicroScale
 
 	expectedUSD, expectedLBP, expectedVisa, expectedWhish, err := a.computeExpectedShiftTotals(shiftID)
 	if err != nil {
-		return printReceiptData{}, false, err
+		return receipt.PrintReceiptData{}, false, err
 	}
 	spend, err := a.shiftSpend(shiftID)
 	if err != nil {
-		return printReceiptData{}, false, err
+		return receipt.PrintReceiptData{}, false, err
 	}
 	spendUSD, err := a.shiftSpendUSDCents(spend.Lines, settings.RoundingMode)
 	if err != nil {
-		return printReceiptData{}, false, err
+		return receipt.PrintReceiptData{}, false, err
 	}
 	countedTotal, err := reconcileShiftCountedTotal(
 		totalPayments,
@@ -1080,7 +1083,7 @@ func (a *App) buildShiftClosePrintData(
 		lbpCurrency, settings.RoundingMode,
 	)
 	if err != nil {
-		return printReceiptData{}, false, err
+		return receipt.PrintReceiptData{}, false, err
 	}
 	// When the opening float isn't counted at close, keep it off the printed
 	// reconciliation too - the expected totals already exclude it (see
@@ -1091,7 +1094,7 @@ func (a *App) buildShiftClosePrintData(
 		reportOpeningFloatUSD, reportOpeningFloatLBP = 0, 0
 	}
 
-	report := &shiftReportData{
+	report := &receipt.ShiftReportData{
 		ShiftID:         shift.ID,
 		Cashier:         closingPersonName,
 		Register:        strings.TrimSpace(settings.CounterNumber),
@@ -1139,7 +1142,7 @@ func (a *App) buildShiftClosePrintData(
 		marketName = "Market"
 	}
 
-	return printReceiptData{
+	return receipt.PrintReceiptData{
 		StoreName:     marketName,
 		Branch:        settings.BranchName,
 		Phone:         settings.MarketPhone,
@@ -1170,7 +1173,7 @@ func reconcileShiftCountedTotal(
 	if absLBPDifference < 0 {
 		absLBPDifference = -absLBPDifference
 	}
-	lbpDifferenceCents, err := roundCentsFromCurrencyUnits(absLBPDifference, lbpCurrency.UnitsPerUsdMicros, roundingMode)
+	lbpDifferenceCents, err := money.RoundCentsFromCurrencyUnits(absLBPDifference, lbpCurrency.UnitsPerUsdMicros, roundingMode)
 	if err != nil {
 		return 0, fmt.Errorf("counted LBP difference: %w", err)
 	}
@@ -1186,7 +1189,7 @@ func reconcileShiftCountedTotal(
 
 var usdBillDenominations = []int64{100, 50, 20, 10, 5, 1}
 
-func parseUSDBillCounts(raw string) ([]shiftDenominationCount, int64, string, error) {
+func parseUSDBillCounts(raw string) ([]receipt.ShiftDenominationCount, int64, string, error) {
 	var counts map[string]int64
 	if err := json.Unmarshal([]byte(raw), &counts); err != nil {
 		return nil, 0, "", fmt.Errorf("invalid USD bill counts")
@@ -1205,7 +1208,7 @@ func parseUSDBillCounts(raw string) ([]shiftDenominationCount, int64, string, er
 	}
 
 	normalized := make(map[string]int64, len(usdBillDenominations))
-	breakdown := make([]shiftDenominationCount, 0, len(usdBillDenominations))
+	breakdown := make([]receipt.ShiftDenominationCount, 0, len(usdBillDenominations))
 	var totalCents int64
 	for _, denomination := range usdBillDenominations {
 		key := strconv.FormatInt(denomination, 10)
@@ -1222,7 +1225,7 @@ func parseUSDBillCounts(raw string) ([]shiftDenominationCount, int64, string, er
 			return nil, 0, "", fmt.Errorf("counted USD total is too large")
 		}
 		totalCents += value
-		breakdown = append(breakdown, shiftDenominationCount{
+		breakdown = append(breakdown, receipt.ShiftDenominationCount{
 			Denomination: denomination,
 			Count:        count,
 		})

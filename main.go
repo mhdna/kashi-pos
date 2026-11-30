@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"embed"
+	"kashi-pos/internal/desktop"
 	"os"
 
 	"github.com/wailsapp/wails/v2"
@@ -39,7 +40,7 @@ func main() {
 
 	loadDotEnv()
 
-	if err := configureWebView(); err != nil {
+	if err := desktop.ConfigureWebView(); err != nil {
 		println("Error configuring WebView:", err.Error())
 	}
 
@@ -61,7 +62,7 @@ func main() {
 		BackgroundColour: &options.RGBA{R: 255, G: 255, B: 255, A: 255},
 		Windows: &windows.Options{
 			WebviewGpuIsDisabled: true,
-			WebviewUserDataPath:  webviewUserDataPath(),
+			WebviewUserDataPath:  desktop.WebviewUserDataPath(),
 		},
 		// A second launch (a double-click while the splash is still up, or the
 		// Desktop and Start Menu shortcuts both used) would otherwise run a
@@ -83,7 +84,9 @@ func main() {
 			hideSplash()
 			// Off the startup path: nothing on screen depends on these.
 			go enterKiosk()
-			go registerAutostart()
+			if !isDevMode {
+				go desktop.RegisterAutostart()
+			}
 		},
 		OnShutdown: app.shutdown,
 		Bind: []interface{}{

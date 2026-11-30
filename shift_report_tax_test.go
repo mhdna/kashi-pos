@@ -5,7 +5,10 @@ import (
 	"strings"
 	"testing"
 
+	"kashi-pos/db/migrations"
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/money"
+	"kashi-pos/internal/receipt"
 )
 
 // shiftWithInvoices builds a closed-over shift holding sales invoices with the
@@ -14,7 +17,7 @@ func shiftReportSummaryForTotals(t *testing.T, taxRate float64, roundingMode str
 	t.Helper()
 	ctx := context.Background()
 	database := openTestDatabase(t)
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 	store := db.NewStore(database)
@@ -102,7 +105,7 @@ func TestShiftReportTaxAndRoundingSplitGrandTotalDifference(t *testing.T) {
 func TestShiftReportTaxMatchesCheckoutRounding(t *testing.T) {
 	for _, mode := range []string{"half_up", "down", "up"} {
 		for _, discounted := range []int64{70, 290, 2070, 1234, 9999, 4607610} {
-			want, err := roundFloatToCents(float64(discounted)/100*0.05, mode)
+			want, err := money.RoundFloatToCents(float64(discounted)/100*0.05, mode)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -116,16 +119,16 @@ func TestShiftReportTaxMatchesCheckoutRounding(t *testing.T) {
 
 // receiptLines renders the ESC/POS text receipt and returns it as plain text
 // so the totals block can be asserted on.
-func receiptLines(t *testing.T, data printReceiptData) string {
+func receiptLines(t *testing.T, data receipt.PrintReceiptData) string {
 	t.Helper()
-	return string(buildESCPosReceipt(data))
+	return string(receipt.BuildESCPosReceipt(data))
 }
 
 // At a 0% tax rate the receipt used to print a "Tax" line holding nothing but
 // the cash-grid snap on the grand total.
 func TestReceiptOmitsZeroTax(t *testing.T) {
-	text := receiptLines(t, printReceiptData{
-		Items:           []invoiceItem{{Name: "Shirt", Qty: 1, Price: 50.00, Discount: 0}},
+	text := receiptLines(t, receipt.PrintReceiptData{
+		Items:           []receipt.InvoiceItem{{Name: "Shirt", Qty: 1, Price: 50.00, Discount: 0}},
 		GrandTotalCents: 5012, // snapped up 12 cents by the LBP cash grid
 		TaxCents:        0,
 		ReceiptWidth:    80,
@@ -141,8 +144,8 @@ func TestReceiptOmitsZeroTax(t *testing.T) {
 // Tax is never printed, even at a real rate, and it isn't folded into the
 // rounding line either: the snap stays on its own line.
 func TestReceiptHidesNonZeroTaxAndKeepsRounding(t *testing.T) {
-	text := receiptLines(t, printReceiptData{
-		Items:           []invoiceItem{{Name: "Shirt", Qty: 1, Price: 50.00, Discount: 0}},
+	text := receiptLines(t, receipt.PrintReceiptData{
+		Items:           []receipt.InvoiceItem{{Name: "Shirt", Qty: 1, Price: 50.00, Discount: 0}},
 		GrandTotalCents: 5600, // 5000 + 550 tax + 50 snap
 		TaxCents:        550,
 		ReceiptWidth:    80,
@@ -158,8 +161,8 @@ func TestReceiptHidesNonZeroTaxAndKeepsRounding(t *testing.T) {
 // Neither line appears when the total lands exactly on the cash grid at a 0%
 // rate - the common case, which should print Subtotal/Discount and nothing else.
 func TestReceiptOmitsBothLinesWhenExact(t *testing.T) {
-	text := receiptLines(t, printReceiptData{
-		Items:           []invoiceItem{{Name: "Shirt", Qty: 1, Price: 50.00, Discount: 0}},
+	text := receiptLines(t, receipt.PrintReceiptData{
+		Items:           []receipt.InvoiceItem{{Name: "Shirt", Qty: 1, Price: 50.00, Discount: 0}},
 		GrandTotalCents: 5000,
 		TaxCents:        0,
 		ReceiptWidth:    80,

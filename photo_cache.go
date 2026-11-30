@@ -8,6 +8,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"kashi-pos/internal/desktop"
 	"os"
 	"path/filepath"
 	"time"
@@ -74,7 +75,7 @@ func openPhotoCache(path string) (*photoCache, error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return nil, err
 	}
-	hidePath(filepath.Dir(path))
+	desktop.HidePath(filepath.Dir(path))
 	conn, err := sql.Open("sqlite", path+"?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_pragma=synchronous(NORMAL)")
 	if err != nil {
 		return nil, err

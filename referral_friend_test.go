@@ -11,6 +11,7 @@ import (
 	"time"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/receipt"
 )
 
 const ownerCode = "K7M4QH"
@@ -88,7 +89,7 @@ func TestNewCustomerGetsReferralDiscount(t *testing.T) {
 		t.Fatal("test code invalid")
 	}
 	newShopClient(t, shop, "Rami", "70111111", ownerCode)
-	setFriendProgram(t, shop, referralRewardBoth, 10, 0)
+	setFriendProgram(t, shop, receipt.ReferralRewardBoth, 10, 0)
 
 	nadia := newShopClient(t, shop, "Nadia", "70222222", "")
 	sale, quote, err := sellWithCode(t, shop, nadia, ownerCode, nil, "JACKET")
@@ -125,7 +126,7 @@ func TestNewCustomerGetsReferralDiscount(t *testing.T) {
 
 	// Owner only (as before): the new customer pays in full. (A code is good
 	// once: a fresh owner's.)
-	setFriendProgram(t, shop, referralRewardOwner, 10, 0)
+	setFriendProgram(t, shop, receipt.ReferralRewardOwner, 10, 0)
 	newShopClient(t, shop, "Hadi", "70999001", "7EDXTH")
 	sami := newShopClient(t, shop, "Sami", "70333333", "")
 	if sale, _, err := sellWithCode(t, shop, sami, "7EDXTH", nil, "JACKET"); err != nil || sale.InvoiceDiscount.Cents != 0 {
@@ -133,7 +134,7 @@ func TestNewCustomerGetsReferralDiscount(t *testing.T) {
 	}
 
 	// Under the program's minimum spend: none.
-	setFriendProgram(t, shop, referralRewardFriend, 10, 20000)
+	setFriendProgram(t, shop, receipt.ReferralRewardFriend, 10, 20000)
 	newShopClient(t, shop, "Hiba", "70999002", "HQ4XJD")
 	lina := newShopClient(t, shop, "Lina", "70444444", "")
 	if _, q, _ := sellWithCode(t, shop, lina, "HQ4XJD", nil, "JACKET"); q.InvoiceDiscountCents != 0 {
@@ -146,7 +147,7 @@ func TestNewCustomerGetsReferralDiscount(t *testing.T) {
 func TestReferralDiscountNeedsTheSaleCode(t *testing.T) {
 	shop := setUpDealShop(t)
 	newShopClient(t, shop, "Rami", "70111111", ownerCode)
-	setFriendProgram(t, shop, referralRewardFriend, 10, 0)
+	setFriendProgram(t, shop, receipt.ReferralRewardFriend, 10, 0)
 	buyer := newShopClient(t, shop, "Nour", "70555555", "")
 	items, _ := json.Marshal([]salesInvoiceItem{{Barcode: "bc-JACKET", Qty: 1}})
 	payments, _ := json.Marshal([]checkoutPayment{{AccountID: shop.cashbox.ID, AmountCents: 10000}})
@@ -165,7 +166,7 @@ func TestReferralDiscountNeedsTheSaleCode(t *testing.T) {
 func TestReferralDiscountWithDeals(t *testing.T) {
 	shop := setUpDealShop(t)
 	newShopClient(t, shop, "Rami", "70111111", ownerCode)
-	setFriendProgram(t, shop, referralRewardBoth, 10, 0)
+	setFriendProgram(t, shop, receipt.ReferralRewardBoth, 10, 0)
 	addDiscount(t, shop, syncedInvoiceDiscount{UID: "t150", Name: "20% above $150", MinTotal: 15000, Kind: invoiceDiscountPercent, Percent: 20})
 
 	a := newShopClient(t, shop, "A", "70600001", "")
@@ -191,7 +192,7 @@ func TestReferralDiscountRandomized(t *testing.T) {
 	addDiscount(t, shop, syncedInvoiceDiscount{UID: "t100", Name: "15% above $100", MinTotal: 10000, Kind: invoiceDiscountPercent, Percent: 15})
 	addDiscount(t, shop, syncedInvoiceDiscount{UID: "stu", Name: "Students 15%", Kind: invoiceDiscountPercent, Percent: 15, CashierPicks: true})
 	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
-	modes := []string{referralRewardOwner, referralRewardFriend, referralRewardBoth}
+	modes := []string{receipt.ReferralRewardOwner, receipt.ReferralRewardFriend, receipt.ReferralRewardBoth}
 	codes := []string{"A", "B", "C", "JACKET", "SOCKS"}
 	ctx := context.Background()
 	for run := 0; run < 150; run++ {
@@ -241,8 +242,8 @@ func TestReferralDiscountRandomized(t *testing.T) {
 func TestReferralCodeGoodOnce(t *testing.T) {
 	shop := setUpDealShop(t)
 	newShopClient(t, shop, "Rami", "70111111", ownerCode)
-	setFriendProgram(t, shop, referralRewardBoth, 15, 0)
-	texts := receiptTexts{}
+	setFriendProgram(t, shop, receipt.ReferralRewardBoth, 15, 0)
+	texts := receipt.ReceiptTexts{}
 	ctx := context.Background()
 	owner, _ := shop.store.GetClientByReferralCode(ctx, ownerCode)
 	program, err := referralProgram(ctx, shop.store.Queries)
@@ -288,17 +289,17 @@ func TestReferralCodeGoodOnce(t *testing.T) {
 // owner only; in English and Arabic.
 func TestReferralNoteFollowsTheProgram(t *testing.T) {
 	cases := map[string][2]string{
-		referralRewardBoth:   {"you both get 15% off the whole invoice", "بتاخدوا انتو التنين حسم 15%"},
-		referralRewardFriend: {"they get 15% off their first invoice", "بياخد حسم 15% على أول فاتورة"},
-		referralRewardOwner:  {"you get 15% off your next visit", "بتاخد انت حسم 15% على زيارتك الجاية"},
+		receipt.ReferralRewardBoth:   {"you both get 15% off the whole invoice", "بتاخدوا انتو التنين حسم 15%"},
+		receipt.ReferralRewardFriend: {"they get 15% off their first invoice", "بياخد حسم 15% على أول فاتورة"},
+		receipt.ReferralRewardOwner:  {"you get 15% off your next visit", "بتاخد انت حسم 15% على زيارتك الجاية"},
 	}
 	for to, want := range cases {
-		texts := receiptTexts{ReferralRewardTo: to}
-		en := texts.referralNote(15)
+		texts := receipt.ReceiptTexts{ReferralRewardTo: to}
+		en := texts.ReferralNoteText(15)
 		if !strings.Contains(en, want[0]) {
 			t.Fatalf("%s english: %q", to, en)
 		}
-		if ar := texts.arabicWords("referral_note", en); !strings.Contains(ar, want[1]) {
+		if ar := texts.ArabicWords("referral_note", en); !strings.Contains(ar, want[1]) {
 			t.Fatalf("%s arabic: %q", to, ar)
 		}
 	}
@@ -316,8 +317,8 @@ func darkShareOf(img image.Image, top, bottom int) float64 {
 	return float64(dark) / float64(max(1, (bottom-top)*b.Dx()))
 }
 
-func lineMarks(marks []receiptMark, key string) []receiptMark {
-	var out []receiptMark
+func lineMarks(marks []receipt.ReceiptMark, key string) []receipt.ReceiptMark {
+	var out []receipt.ReceiptMark
 	for _, m := range marks {
 		if m.Kind == "line" && m.Part == key {
 			out = append(out, m)
@@ -329,10 +330,10 @@ func lineMarks(marks []receiptMark, key string) []receiptMark {
 // The reported case: only the referral code itself prints on black, not
 // the words before it or the note; any other line can be dark or not.
 func TestDarkLines(t *testing.T) {
-	render := func(elements map[string]receiptElement) (image.Image, []receiptMark) {
-		data := receiptPreviewData(designBase(), receiptModeReferral)
-		data.Texts = normalizeReceiptTexts(receiptTexts{Elements: elements})
-		data.ReferralNote = data.Texts.referralNote(sampleReferralPercent)
+	render := func(elements map[string]receipt.ReceiptElement) (image.Image, []receipt.ReceiptMark) {
+		data := receipt.ReceiptPreviewData(receipt.DesignBase(), receipt.ReceiptModeReferral)
+		data.Texts = receipt.NormalizeReceiptTexts(receipt.ReceiptTexts{Elements: elements})
+		data.ReferralNote = data.Texts.ReferralNoteText(receipt.SampleReferralPercent)
 		_, img, marks := drawnTexts(t, data, "classic", "A")
 		return img, marks
 	}
@@ -367,14 +368,14 @@ func TestDarkLines(t *testing.T) {
 	}
 	// The code's box switched off.
 	off := false
-	img, marks = render(map[string]receiptElement{"referral_title": {Dark: &off}})
+	img, marks = render(map[string]receipt.ReceiptElement{"referral_title": {Dark: &off}})
 	title = lineMarks(marks, "referral_title")[0]
 	if s := darkShareOf(img, title.Top, title.Bottom); s > 0.3 {
 		t.Fatalf("the code is still on black (%.0f%%)", s*100)
 	}
 	// Any line: the note and the thank-you line on black, as one band each.
 	on := true
-	img, marks = render(map[string]receiptElement{"thanks": {Dark: &on}, "referral_note": {Dark: &on}})
+	img, marks = render(map[string]receipt.ReceiptElement{"thanks": {Dark: &on}, "referral_note": {Dark: &on}})
 	for _, key := range []string{"thanks", "referral_note"} {
 		m := lineMarks(marks, key)[0]
 		if s := darkShareOf(img, m.Top, m.Bottom); s < 0.5 {
@@ -389,7 +390,7 @@ func TestDarkLines(t *testing.T) {
 // (central here is unreachable), prints it, and sends it up with the client.
 func TestNewCustomerCodeOnFirstReceipt(t *testing.T) {
 	shop := setUpDealShop(t)
-	setFriendProgram(t, shop, referralRewardBoth, 15, 0)
+	setFriendProgram(t, shop, receipt.ReferralRewardBoth, 15, 0)
 	ctx := context.Background()
 	maya := newShopClient(t, shop, "Maya", "70777001", "")
 	if _, _, err := sellWithCode(t, shop, maya, "", nil, "JACKET"); err != nil {
@@ -399,7 +400,7 @@ func TestNewCustomerCodeOnFirstReceipt(t *testing.T) {
 	if !validReferralCode(after.ReferralCode) {
 		t.Fatalf("no valid code after the first sale: %q", after.ReferralCode)
 	}
-	if code, note := shop.app.receiptReferral(maya.ID, receiptTexts{}); code != after.ReferralCode || note == "" {
+	if code, note := shop.app.receiptReferral(maya.ID, receipt.ReceiptTexts{}); code != after.ReferralCode || note == "" {
 		t.Fatalf("the first receipt: code %q note %q", code, note)
 	}
 	var payload string

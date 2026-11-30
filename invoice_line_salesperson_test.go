@@ -6,10 +6,11 @@ import (
 	"time"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/money"
 )
 
 func TestInvoiceLineSalespersonPersistsAndOverridesReportAttribution(t *testing.T) {
-	app, cashbox, client, _ := setupQuoteTestApp(t, 0, roundingHalfUp, "USD")
+	app, cashbox, client, _ := setupQuoteTestApp(t, 0, money.RoundingHalfUp, "USD")
 	linePerson, err := app.store.CreateSalesperson(app.ctx, "Line Person")
 	if err != nil {
 		t.Fatal(err)

@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"kashi-pos/internal/money"
 	"math"
 	"strings"
 )
@@ -283,7 +284,7 @@ func (a *App) quoteExchange(itemsJSON string, originalInvoiceID int64) (Exchange
 	if err != nil {
 		return quote, pricedExchange{}, fmt.Errorf("settings: %w", err)
 	}
-	roundingMode, err := normalizeRoundingMode(settings.RoundingMode)
+	roundingMode, err := money.NormalizeRoundingMode(settings.RoundingMode)
 	if err != nil {
 		return quote, pricedExchange{}, err
 	}
@@ -364,7 +365,7 @@ func (a *App) QuoteExchangePaymentStatus(itemsJSON, paymentsJSON string, origina
 	if err != nil {
 		return status, fmt.Errorf("settings: %w", err)
 	}
-	roundingMode, err := normalizeRoundingMode(settings.RoundingMode)
+	roundingMode, err := money.NormalizeRoundingMode(settings.RoundingMode)
 	if err != nil {
 		return status, err
 	}
@@ -437,7 +438,7 @@ func (a *App) QuoteSettlementPaymentStatus(invoiceID int64, paymentsJSON string)
 	if err != nil {
 		return status, fmt.Errorf("settings: %w", err)
 	}
-	roundingMode, err := normalizeRoundingMode(settings.RoundingMode)
+	roundingMode, err := money.NormalizeRoundingMode(settings.RoundingMode)
 	if err != nil {
 		return status, err
 	}
@@ -504,7 +505,7 @@ func (a *App) ConvertCashEntryToCents(currencyCode string, amount float64) (int6
 	if err != nil {
 		return 0, fmt.Errorf("settings: %w", err)
 	}
-	roundingMode, err := normalizeRoundingMode(settings.RoundingMode)
+	roundingMode, err := money.NormalizeRoundingMode(settings.RoundingMode)
 	if err != nil {
 		return 0, err
 	}
@@ -514,10 +515,10 @@ func (a *App) ConvertCashEntryToCents(currencyCode string, amount float64) (int6
 	}
 	if currency.CashRoundingUnit > 1 {
 		units := int64(math.Round(amount))
-		return roundCentsFromCurrencyUnits(units, currency.UnitsPerUsdMicros, roundingMode)
+		return money.RoundCentsFromCurrencyUnits(units, currency.UnitsPerUsdMicros, roundingMode)
 	}
-	usdAmount := amount * unitsPerUsdMicroScale / float64(currency.UnitsPerUsdMicros)
-	return roundFloatToCents(usdAmount, roundingMode)
+	usdAmount := amount * money.UnitsPerUsdMicroScale / float64(currency.UnitsPerUsdMicros)
+	return money.RoundFloatToCents(usdAmount, roundingMode)
 }
 
 // paymentSumOverflows reports whether paid+amount leaves int64, either way:

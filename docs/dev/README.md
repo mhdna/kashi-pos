@@ -75,7 +75,7 @@ Bug history is in [`../FIXED_BUGS.md`](../FIXED_BUGS.md).
     `@layer`s, so a page's `!important` can't override a kit `!important`.
 28. **The empty-cart overlay is blurred on purpose**, even on old tills
     (`backdrop-filter`, CPU-drawn because GPU rasterisation is off in
-    `webview_windows.go`). Don't add other blurs or heavy shadows.
+    `internal/desktop/webview_windows.go`). Don't add other blurs or heavy shadows.
 29. **The "Ready to scan" panel and the idle-built calculator are on the
     `ready-state` branch**, not on `master`.
 30. **The cart draft is saved ~0.4 s late, on purpose** (`lib/draftSaver.ts`);

@@ -9,7 +9,9 @@ import (
 	"strings"
 	"testing"
 
+	"kashi-pos/db/migrations"
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/receipt"
 )
 
 type negativeCountFixture struct {
@@ -30,7 +32,7 @@ func newNegativeCountFixture(t *testing.T) *negativeCountFixture {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = database.Close() })
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 	store := db.NewStore(database)
@@ -117,8 +119,8 @@ func (f *negativeCountFixture) expected(t *testing.T) (usd, lbp, visa, whish int
 	counts := totals["usdBillCounts"].(map[string]int64)
 	parts := make([]string, 0, len(counts))
 	for _, d := range usdBillDenominations {
-		key := formatInt(d)
-		parts = append(parts, `"`+key+`":`+formatInt(counts[key]))
+		key := receipt.FormatInt(d)
+		parts = append(parts, `"`+key+`":`+receipt.FormatInt(counts[key]))
 	}
 	return totals["expectedUsd"].(int64), totals["expectedLbp"].(int64),
 		totals["expectedVisa"].(int64), totals["expectedWhish"].(int64), "{" + strings.Join(parts, ",") + "}"

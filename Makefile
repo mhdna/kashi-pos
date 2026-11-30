@@ -14,25 +14,32 @@ generate:
 KASHI_UI ?= ../kashi/ui
 receipt-previews:
 	rm -rf .receipt-previews && mkdir -p .receipt-previews
-	KASHI_RECEIPT_PREVIEW_OUT=$(CURDIR)/.receipt-previews go test -count=1 -run TestGenerateReceiptPreviews .
+	KASHI_RECEIPT_PREVIEW_OUT=$(CURDIR)/.receipt-previews go test -count=1 -run TestGenerateReceiptPreviews ./internal/receipt
 	mkdir -p $(KASHI_UI)/public/receipt-previews $(KASHI_UI)/src/data
 	rm -f $(KASHI_UI)/public/receipt-previews/*.png
 	cp .receipt-previews/*.png $(KASHI_UI)/public/receipt-previews/
 	cp .receipt-previews/catalog.json $(KASHI_UI)/src/data/receiptThemes.json
 	rm -rf .receipt-previews
 
-# The receipt renderer for central: the files in scripts/receipt-render-files.txt
-# (they build alone, TestReceiptRendererBuildsAlone) and their fonts and icons,
-# as package receiptrender in central, which draws the Receipt Designer's live
-# receipt with them. Rerun after any receipt change, then commit in central.
+# The receipt renderer for central: package internal/receipt (it may only use
+# internal/money, TestReceiptRendererBuildsAlone) with its fonts and icons, as
+# package receiptrender in central, and internal/money as receiptrender/money.
+# Central draws the Receipt Designer's live receipt with them. Rerun after any
+# receipt change, then commit in central.
 KASHI_DIR ?= ../kashi
+COPIED_NOTE = // Code copied from kashi-pos by make receipt-renderer. DO NOT EDIT; change it there.
 receipt-renderer:
-	rm -rf $(KASHI_DIR)/receiptrender && mkdir -p $(KASHI_DIR)/receiptrender/assets $(KASHI_DIR)/receiptrender/pdf-icons
-	for f in $$(cat scripts/receipt-render-files.txt); do \
-		{ echo "// Code copied from kashi-pos by make receipt-renderer. DO NOT EDIT; change it there."; echo; sed 's/^package main$$/package receiptrender/' $$f; } > $(KASHI_DIR)/receiptrender/$$f; \
+	# Central keeps tests of its own in receiptrender: replace everything else.
+	mkdir -p $(KASHI_DIR)/receiptrender/money
+	find $(KASHI_DIR)/receiptrender -type f ! -name '*_test.go' -delete
+	for f in $$(ls internal/receipt/*.go | grep -v _test.go); do \
+		{ echo "$(COPIED_NOTE)"; echo; sed -e 's/^package receipt$$/package receiptrender/' \
+			-e 's#"kashi-pos/internal/money"#"github.com/mhdna/kashi/receiptrender/money"#' $$f; } > $(KASHI_DIR)/receiptrender/$$(basename $$f); \
 	done
-	cp -R assets/fonts $(KASHI_DIR)/receiptrender/assets/
-	cp pdf-icons/*.png $(KASHI_DIR)/receiptrender/pdf-icons/
+	for f in $$(ls internal/money/*.go | grep -v _test.go); do \
+		{ echo "$(COPIED_NOTE)"; echo; cat $$f; } > $(KASHI_DIR)/receiptrender/money/$$(basename $$f); \
+	done
+	cp -R internal/receipt/assets internal/receipt/pdf-icons $(KASHI_DIR)/receiptrender/
 	git rev-parse --short HEAD > $(KASHI_DIR)/receiptrender/KASHI_POS_VERSION
 
 fmt:

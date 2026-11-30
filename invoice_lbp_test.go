@@ -6,7 +6,9 @@ import (
 	"path/filepath"
 	"testing"
 
+	"kashi-pos/db/migrations"
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/money"
 )
 
 // Checkout stamps the LBP total the receipt prints, and the backfill
@@ -18,7 +20,7 @@ func TestStampInvoiceLBPTotal(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer database.Close()
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 	store := db.NewStore(database)
@@ -56,12 +58,12 @@ func TestStampInvoiceLBPTotal(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want, err := roundCurrencyUnitsFromCents(111, lbp.UnitsPerUsdMicros, lbp.CashRoundingUnit, "half_up")
+	want, err := money.RoundCurrencyUnitsFromCents(111, lbp.UnitsPerUsdMicros, lbp.CashRoundingUnit, "half_up")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if total == nil || *total != want || *rate != lbp.UnitsPerUsdMicros/unitsPerUsdMicroScale {
-		t.Fatalf("stamped %v at %v, want %d at %d", total, rate, want, lbp.UnitsPerUsdMicros/unitsPerUsdMicroScale)
+	if total == nil || *total != want || *rate != lbp.UnitsPerUsdMicros/money.UnitsPerUsdMicroScale {
+		t.Fatalf("stamped %v at %v, want %d at %d", total, rate, want, lbp.UnitsPerUsdMicros/money.UnitsPerUsdMicroScale)
 	}
 
 	stored, err := store.GetInvoiceByID(ctx, invoice.ID)

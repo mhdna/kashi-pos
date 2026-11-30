@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"kashi-pos/internal/desktop"
 	"log"
 	"os"
 	"os/exec"
@@ -172,7 +173,7 @@ const startupApprovedKey = `Software\Microsoft\Windows\CurrentVersion\Explorer\S
 
 func userStartupPlaces() []startupPlace {
 	return []startupPlace{
-		{root: registry.CURRENT_USER, run: autostartKeyPath, approved: startupApprovedKey + "Run"},
+		{root: registry.CURRENT_USER, run: desktop.AutostartKeyPath, approved: startupApprovedKey + "Run"},
 		{root: registry.CURRENT_USER, folder: filepath.Join(os.Getenv("APPDATA"), `Microsoft\Windows\Start Menu\Programs\Startup`), approved: startupApprovedKey + "StartupFolder"},
 	}
 }
@@ -181,7 +182,7 @@ func userStartupPlaces() []startupPlace {
 // needs an administrator.
 func machineStartupPlaces() []startupPlace {
 	return []startupPlace{
-		{root: registry.LOCAL_MACHINE, run: autostartKeyPath, approved: startupApprovedKey + "Run"},
+		{root: registry.LOCAL_MACHINE, run: desktop.AutostartKeyPath, approved: startupApprovedKey + "Run"},
 		{root: registry.LOCAL_MACHINE, run: `Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run`, approved: startupApprovedKey + "Run32"},
 		{root: registry.LOCAL_MACHINE, folder: filepath.Join(os.Getenv("ProgramData"), `Microsoft\Windows\Start Menu\Programs\StartUp`), approved: startupApprovedKey + "StartupFolder"},
 	}
@@ -207,7 +208,7 @@ func switchOffStartup(places []startupPlace) ([]string, error) {
 			continue
 		}
 		for name, command := range entries {
-			if keepStartupEntry(name, command, autostartValueName) {
+			if keepStartupEntry(name, command, desktop.AutostartValueName) {
 				continue
 			}
 			if v, _, err := approved.GetBinaryValue(name); err == nil && startupApprovedOff(v) {

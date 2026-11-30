@@ -11,6 +11,7 @@ import (
 	"time"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/receipt"
 )
 
 // branchSettingsPayload mirrors branchSettingsRequest in central's
@@ -228,7 +229,7 @@ func (a *App) pushSettings(ctx context.Context, client *centralClient) error {
 		return fmt.Errorf("load settings: %w", err)
 	}
 
-	receiptThemeID, receiptLayoutID := normalizeReceiptLook(s.ReceiptTheme, s.ReceiptLayout)
+	receiptThemeID, receiptLayoutID := receipt.NormalizeReceiptLook(s.ReceiptTheme, s.ReceiptLayout)
 	socialPlatforms := json.RawMessage(s.SocialPlatforms)
 	if len(socialPlatforms) == 0 {
 		socialPlatforms = json.RawMessage("[]")

@@ -10,6 +10,7 @@ import (
 	"sync"
 	"testing"
 
+	"kashi-pos/db/migrations"
 	db "kashi-pos/db/sqlc"
 )
 
@@ -22,7 +23,7 @@ func TestReportInvoiceSalespersonsOnce(t *testing.T) {
 	}
 	database.SetMaxOpenConns(1)
 	t.Cleanup(func() { database.Close() })
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := database.Exec(`PRAGMA foreign_keys = OFF`); err != nil {

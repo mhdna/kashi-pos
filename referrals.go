@@ -13,6 +13,7 @@ import (
 	"time"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/receipt"
 )
 
 // Referrals (central's referrals.go decides everything; this is the till's
@@ -84,8 +85,8 @@ type syncedReferralProgram struct {
 
 func applySyncedReferralProgram(ctx context.Context, q *db.Queries, p syncedReferralProgram) error {
 	to := p.RewardTo
-	if to != referralRewardFriend && to != referralRewardBoth {
-		to = referralRewardOwner
+	if to != receipt.ReferralRewardFriend && to != receipt.ReferralRewardBoth {
+		to = receipt.ReferralRewardOwner
 	}
 	return q.UpsertReferralProgram(ctx, db.UpsertReferralProgramParams{
 		Enabled: boolToInt64(p.Enabled), RewardPercent: p.RewardPercent, MinFriendSpend: p.MinFriendSpend,
@@ -96,7 +97,7 @@ func applySyncedReferralProgram(ctx context.Context, q *db.Queries, p syncedRefe
 // referralRewardsFriend says whether the new customer gets the program's
 // friend percent off the sale they use a code on.
 func referralRewardsFriend(p db.ReferralProgram) bool {
-	return p.Enabled != 0 && p.FriendPercent > 0 && (p.RewardTo == referralRewardFriend || p.RewardTo == referralRewardBoth)
+	return p.Enabled != 0 && p.FriendPercent > 0 && (p.RewardTo == receipt.ReferralRewardFriend || p.RewardTo == receipt.ReferralRewardBoth)
 }
 
 // referralPickPrefix marks the sale's referral code in its picked deals
@@ -353,16 +354,16 @@ func (a *App) GetReferralInfo(clientID int64) (ReferralInfo, error) {
 // used (used: a code is good once, so it stops printing).
 // The wording is the branch's (receipt_texts.go), and the branch can leave
 // the block out.
-func referralReceiptNote(program db.ReferralProgram, client db.Client, texts receiptTexts, used bool) (code, note string) {
-	if program.Enabled == 0 || program.RewardPercent <= 0 || client.ReferralCode == "" || isWalkInClient(client) || texts.hidden(receiptSectionReferral) || used {
+func referralReceiptNote(program db.ReferralProgram, client db.Client, texts receipt.ReceiptTexts, used bool) (code, note string) {
+	if program.Enabled == 0 || program.RewardPercent <= 0 || client.ReferralCode == "" || isWalkInClient(client) || texts.Hidden(receipt.ReceiptSectionReferral) || used {
 		return "", ""
 	}
 	texts.ReferralRewardTo = program.RewardTo
 	percent := program.RewardPercent
-	if program.RewardTo == referralRewardFriend && program.FriendPercent > 0 {
+	if program.RewardTo == receipt.ReferralRewardFriend && program.FriendPercent > 0 {
 		percent = program.FriendPercent
 	}
-	return client.ReferralCode, texts.referralNote(percent)
+	return client.ReferralCode, texts.ReferralNoteText(percent)
 }
 
 // referralCodeUsed says whether a client's code was used: a referral central

@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/money"
 )
 
 type exchangeLine struct {
@@ -280,7 +281,7 @@ func (a *App) validateAndPriceExchange(q *db.Queries, sourceID int64, request ex
 			originalLine, alreadyReturned, requestedQty := part.line, part.alreadyReturned, part.qty
 			// What was paid for one unit. A deal line's units all paid the same
 			// (applyDeals splits them), and a free unit paid nothing.
-			unitTotal := originalLine.UnitPrice - roundRatio(originalLine.UnitPrice*originalLine.Discount, 100, roundingMode)
+			unitTotal := originalLine.UnitPrice - money.RoundRatio(originalLine.UnitPrice*originalLine.Discount, 100, roundingMode)
 			var deal dealExchangeLine
 			if originalLine.DealUid != "" {
 				deal = dealExchangeLine{dealUID: originalLine.DealUid, unitDeal: keyOfLine(originalLine).unitDeal, reward: isReward(originalLine)}

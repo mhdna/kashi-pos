@@ -16,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"kashi-pos/db/migrations"
 	db "kashi-pos/db/sqlc"
 
 	_ "modernc.org/sqlite"
@@ -357,7 +358,7 @@ func newPhotoTestApp(t *testing.T, kashiURL, code string) *photoTestApp {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { database.Close() })
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := database.Exec(`INSERT INTO settings (

@@ -97,7 +97,7 @@ zone (central's `branches.timezone`), not the PC's. The app sets Go's
 is a wrong PC clock or the webview's own date formatting (it uses the PC's
 zone), so those show a warning instead.
 
-## Migrations (`migrations.go`, `db/migrations`)
+## Migrations (`db/migrations`, with its code in `migrations.go` there)
 
 - Migrations are embedded and tracked **by version number only**, not by
   content. Editing a migration that already ran somewhere does nothing there.

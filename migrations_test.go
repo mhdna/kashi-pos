@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"kashi-pos/db/migrations"
 	"path/filepath"
 	"testing"
 
@@ -12,14 +13,14 @@ import (
 
 func TestApplyMigrationsFreshDatabase(t *testing.T) {
 	conn := openTestDatabase(t)
-	if err := applyMigrations(context.Background(), conn, "", false); err != nil {
-		t.Fatalf("apply migrations: %v", err)
+	if err := migrations.ApplyMigrations(context.Background(), conn, "", false); err != nil {
+		t.Fatalf("apply allMigrations: %v", err)
 	}
-	migrations, err := loadMigrations()
+	allMigrations, err := migrations.LoadMigrations()
 	if err != nil {
 		t.Fatal(err)
 	}
-	assertMigrationVersion(t, conn, latestMigrationVersion(migrations))
+	assertMigrationVersion(t, conn, migrations.LatestMigrationVersion(allMigrations))
 	assertTableExists(t, conn, "settings")
 	assertTableExists(t, conn, "feature_flags")
 	assertTableExists(t, conn, "schema_migrations")
@@ -40,16 +41,16 @@ func TestApplyMigrationsUpgradesLegacyDatabase(t *testing.T) {
 	}
 	defer conn.Close()
 
-	migrations, err := loadMigrations()
+	allMigrations, err := migrations.LoadMigrations()
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, migration := range migrations {
-		if migration.version > 16 {
+	for _, migration := range allMigrations {
+		if migration.Version > 16 {
 			break
 		}
-		if _, err := conn.Exec(migration.sql); err != nil {
-			t.Fatalf("create legacy schema at %s: %v", migration.name, err)
+		if _, err := conn.Exec(migration.SQL); err != nil {
+			t.Fatalf("create legacy schema at %s: %v", migration.Name, err)
 		}
 	}
 	if err := conn.Close(); err != nil {
@@ -61,10 +62,10 @@ func TestApplyMigrationsUpgradesLegacyDatabase(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer conn.Close()
-	if err := applyMigrations(context.Background(), conn, databasePath, true); err != nil {
+	if err := migrations.ApplyMigrations(context.Background(), conn, databasePath, true); err != nil {
 		t.Fatalf("upgrade legacy database: %v", err)
 	}
-	assertMigrationVersion(t, conn, latestMigrationVersion(migrations))
+	assertMigrationVersion(t, conn, migrations.LatestMigrationVersion(allMigrations))
 	assertTableExists(t, conn, "schema_migrations")
 	assertTableExists(t, conn, "invoice_payment_entries")
 	assertTableExists(t, conn, "quick_access_items")
@@ -85,7 +86,7 @@ func TestApplyMigrationsUpgradesLegacyDatabase(t *testing.T) {
 
 func TestProductAttributesMigrationBackfillsExistingCatalogMetadata(t *testing.T) {
 	conn := openTestDatabase(t)
-	migrations, err := loadMigrations()
+	allMigrations, err := migrations.LoadMigrations()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,12 +94,12 @@ func TestProductAttributesMigrationBackfillsExistingCatalogMetadata(t *testing.T
 	// before the one under test, so brand/family/kind/season/product_year
 	// exist as legacy columns to backfill from.
 	const cutoff = 37
-	for _, migration := range migrations {
-		if migration.version > cutoff {
+	for _, migration := range allMigrations {
+		if migration.Version > cutoff {
 			break
 		}
-		if _, err := conn.Exec(migration.sql); err != nil {
-			t.Fatalf("apply migration %d: %v", migration.version, err)
+		if _, err := conn.Exec(migration.SQL); err != nil {
+			t.Fatalf("apply migration %d: %v", migration.Version, err)
 		}
 	}
 	if _, err := conn.Exec(`CREATE TABLE schema_migrations (
@@ -108,11 +109,11 @@ func TestProductAttributesMigrationBackfillsExistingCatalogMetadata(t *testing.T
 	)`); err != nil {
 		t.Fatal(err)
 	}
-	for _, migration := range migrations {
-		if migration.version > cutoff {
+	for _, migration := range allMigrations {
+		if migration.Version > cutoff {
 			break
 		}
-		if _, err := conn.Exec("INSERT INTO schema_migrations(version, name) VALUES (?, ?)", migration.version, migration.name); err != nil {
+		if _, err := conn.Exec("INSERT INTO schema_migrations(version, name) VALUES (?, ?)", migration.Version, migration.Name); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -124,7 +125,7 @@ func TestProductAttributesMigrationBackfillsExistingCatalogMetadata(t *testing.T
 		t.Fatal(err)
 	}
 
-	if err := applyMigrations(context.Background(), conn, "", false); err != nil {
+	if err := migrations.ApplyMigrations(context.Background(), conn, "", false); err != nil {
 		t.Fatalf("apply product attributes migration: %v", err)
 	}
 
@@ -156,16 +157,16 @@ func TestProductAttributesMigrationBackfillsExistingCatalogMetadata(t *testing.T
 
 func TestInvoicePaymentEntriesMigrationRepairsMissingTable(t *testing.T) {
 	conn := openTestDatabase(t)
-	migrations, err := loadMigrations()
+	allMigrations, err := migrations.LoadMigrations()
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, migration := range migrations {
-		if migration.version > 20 {
+	for _, migration := range allMigrations {
+		if migration.Version > 20 {
 			break
 		}
-		if _, err := conn.Exec(migration.sql); err != nil {
-			t.Fatalf("apply migration %d: %v", migration.version, err)
+		if _, err := conn.Exec(migration.SQL); err != nil {
+			t.Fatalf("apply migration %d: %v", migration.Version, err)
 		}
 	}
 	if _, err := conn.Exec(`CREATE TABLE schema_migrations (
@@ -175,21 +176,21 @@ func TestInvoicePaymentEntriesMigrationRepairsMissingTable(t *testing.T) {
 	)`); err != nil {
 		t.Fatal(err)
 	}
-	for _, migration := range migrations {
-		if migration.version > 20 {
+	for _, migration := range allMigrations {
+		if migration.Version > 20 {
 			break
 		}
-		if _, err := conn.Exec("INSERT INTO schema_migrations(version, name) VALUES (?, ?)", migration.version, migration.name); err != nil {
+		if _, err := conn.Exec("INSERT INTO schema_migrations(version, name) VALUES (?, ?)", migration.Version, migration.Name); err != nil {
 			t.Fatal(err)
 		}
 	}
 	if _, err := conn.Exec("DROP TABLE invoice_payment_entries"); err != nil {
 		t.Fatal(err)
 	}
-	if err := applyMigrations(context.Background(), conn, "", false); err != nil {
+	if err := migrations.ApplyMigrations(context.Background(), conn, "", false); err != nil {
 		t.Fatalf("repair missing payment-entry table: %v", err)
 	}
-	assertMigrationVersion(t, conn, latestMigrationVersion(migrations))
+	assertMigrationVersion(t, conn, migrations.LatestMigrationVersion(allMigrations))
 	assertTableExists(t, conn, "invoice_payment_entries")
 	assertIndexExists(t, conn, "idx_clients_phone", "clients")
 	assertIndexExists(t, conn, "idx_products_barcode", "products")
@@ -197,19 +198,19 @@ func TestInvoicePaymentEntriesMigrationRepairsMissingTable(t *testing.T) {
 
 func TestBranchInvoiceNumberingMigrationPreservesHighestYearlyIndex(t *testing.T) {
 	conn := openTestDatabase(t)
-	migrations, err := loadMigrations()
+	allMigrations, err := migrations.LoadMigrations()
 	if err != nil {
 		t.Fatal(err)
 	}
-	var numberingMigration migration
-	for _, migration := range migrations {
-		if migration.version < 20 {
-			if _, err := conn.Exec(migration.sql); err != nil {
-				t.Fatalf("apply migration %d: %v", migration.version, err)
+	var numberingMigration migrations.Migration
+	for _, migration := range allMigrations {
+		if migration.Version < 20 {
+			if _, err := conn.Exec(migration.SQL); err != nil {
+				t.Fatalf("apply migration %d: %v", migration.Version, err)
 			}
 			continue
 		}
-		if migration.version == 20 {
+		if migration.Version == 20 {
 			numberingMigration = migration
 			break
 		}
@@ -218,7 +219,7 @@ func TestBranchInvoiceNumberingMigrationPreservesHighestYearlyIndex(t *testing.T
 		VALUES (2026, 1, 4, 'sales'), (2026, 2, 7, 'sales'), (2026, 1, 3, 'return')`); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := conn.Exec(numberingMigration.sql); err != nil {
+	if _, err := conn.Exec(numberingMigration.SQL); err != nil {
 		t.Fatal(err)
 	}
 
@@ -303,8 +304,8 @@ func assertFeatureFlagEnabled(t *testing.T, conn *sql.DB, key string, want bool)
 
 func TestLookupIndexesAreRepairedForCurrentDatabase(t *testing.T) {
 	conn := openTestDatabase(t)
-	if err := applyMigrations(context.Background(), conn, "", false); err != nil {
-		t.Fatalf("apply migrations: %v", err)
+	if err := migrations.ApplyMigrations(context.Background(), conn, "", false); err != nil {
+		t.Fatalf("apply allMigrations: %v", err)
 	}
 	if _, err := conn.Exec("DROP INDEX idx_clients_phone; DROP INDEX idx_products_barcode"); err != nil {
 		t.Fatalf("drop lookup indexes: %v", err)
@@ -330,7 +331,7 @@ func TestLookupIndexesAreRepairedForCurrentDatabase(t *testing.T) {
 	if _, err := conn.Exec("DELETE FROM schema_migrations WHERE version = 32"); err != nil {
 		t.Fatalf("rewind per-unit discount migration metadata: %v", err)
 	}
-	if err := applyMigrations(context.Background(), conn, "", false); err != nil {
+	if err := migrations.ApplyMigrations(context.Background(), conn, "", false); err != nil {
 		t.Fatalf("repair lookup indexes: %v", err)
 	}
 	assertIndexExists(t, conn, "idx_clients_phone", "clients")
@@ -342,16 +343,16 @@ func TestLookupIndexesAreRepairedForCurrentDatabase(t *testing.T) {
 // 52 (currency_rates), 54 (shift_expected_counts), and 57 (line salesperson)
 // as applied - because an
 // earlier draft of that migration's SQL ran against this database before
-// the migration content was finalized, and migrations are tracked by
+// the migration content was finalized, and allMigrations are tracked by
 // version number only, not by content hash - while the columns those
-// migrations are supposed to add were never actually present. Without a
+// allMigrations are supposed to add were never actually present. Without a
 // self-heal, every currency lookup fails with "no such column:
 // units_per_usd_micros" forever, since applyMigrations sees current >=
 // latest and never retries version 52's SQL.
 func TestSelfHealsColumnsMissingDespiteRecordedMigrationVersion(t *testing.T) {
 	conn := openTestDatabase(t)
-	if err := applyMigrations(context.Background(), conn, "", false); err != nil {
-		t.Fatalf("apply migrations: %v", err)
+	if err := migrations.ApplyMigrations(context.Background(), conn, "", false); err != nil {
+		t.Fatalf("apply allMigrations: %v", err)
 	}
 	if _, err := conn.Exec("ALTER TABLE currencies DROP COLUMN units_per_usd_micros"); err != nil {
 		t.Fatalf("simulate missing currency column: %v", err)
@@ -368,7 +369,7 @@ func TestSelfHealsColumnsMissingDespiteRecordedMigrationVersion(t *testing.T) {
 	// schema_migrations is untouched - versions 52/54 are still recorded as
 	// applied, exactly as they'd be if only their SQL was ever different.
 
-	if err := applyMigrations(context.Background(), conn, "", true); err != nil {
+	if err := migrations.ApplyMigrations(context.Background(), conn, "", true); err != nil {
 		t.Fatalf("self-heal migration: %v", err)
 	}
 

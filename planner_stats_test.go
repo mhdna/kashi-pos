@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"testing"
 
+	"kashi-pos/db/migrations"
 	db "kashi-pos/db/sqlc"
 )
 
@@ -14,7 +15,7 @@ import (
 func TestRefreshPlannerStatsUpdatesStaleCounts(t *testing.T) {
 	ctx := context.Background()
 	database := openTestDatabase(t)
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 	store := db.NewStore(database)

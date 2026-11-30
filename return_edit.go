@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/money"
 )
 
 // Editing a return or exchange after the fact, from central (command
@@ -95,7 +96,7 @@ func (a *App) editReturnInvoice(ctx context.Context, p editReturnInvoicePayload)
 	if err != nil {
 		return 0, fmt.Errorf("settings: %w", err)
 	}
-	roundingMode, err := normalizeRoundingMode(settings.RoundingMode)
+	roundingMode, err := money.NormalizeRoundingMode(settings.RoundingMode)
 	if err != nil {
 		return 0, err
 	}
@@ -190,7 +191,7 @@ func (a *App) editReturnInvoice(ctx context.Context, p editReturnInvoicePayload)
 		var largest int64 = -1
 		for _, pay := range payments {
 			amounts[pay.CashboxID] += pay.Amount
-			if abs := absInt64(pay.Amount); abs > largest {
+			if abs := money.AbsInt64(pay.Amount); abs > largest {
 				largest, account = abs, pay.CashboxID
 			}
 		}

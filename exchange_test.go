@@ -9,7 +9,9 @@ import (
 	"testing"
 	"time"
 
+	"kashi-pos/db/migrations"
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/money"
 
 	_ "modernc.org/sqlite"
 )
@@ -21,7 +23,7 @@ func TestExchangeLoadsInvoiceAndPreventsDuplicateReturn(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer database.Close()
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 
@@ -228,7 +230,7 @@ func TestCreateExchangeInvoicePersistsSalesperson(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer database.Close()
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 
@@ -294,7 +296,7 @@ func newExchangeReplacementPricingFixture(t *testing.T) (app *App, sourceID int6
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { database.Close() })
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 	store := db.NewStore(database)
@@ -520,11 +522,11 @@ func TestAdminReturnRequestAllowsReturnOnly(t *testing.T) {
 }
 
 func TestSignedAdjustmentTax(t *testing.T) {
-	positive, err := signedAdjustmentTax(1200, 0.1, roundingHalfUp)
+	positive, err := signedAdjustmentTax(1200, 0.1, money.RoundingHalfUp)
 	if err != nil || positive != 120 {
 		t.Fatalf("positive tax=%d err=%v", positive, err)
 	}
-	negative, err := signedAdjustmentTax(-1200, 0.1, roundingHalfUp)
+	negative, err := signedAdjustmentTax(-1200, 0.1, money.RoundingHalfUp)
 	if err != nil || negative != -120 {
 		t.Fatalf("negative tax=%d err=%v", negative, err)
 	}

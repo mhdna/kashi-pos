@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/receipt"
 
 	"github.com/nyaruka/phonenumbers"
 )
@@ -212,7 +213,7 @@ func isWalkInClient(c db.Client) bool { return isWalkInPhone(c.Phone) }
 // seeded walk-in pseudo-client reads "Anonymous", never its stored "Walk-in".
 func clientDisplayName(c db.Client) string {
 	if isWalkInClient(c) || strings.TrimSpace(c.Name) == "" {
-		return anonymousClientLabel
+		return receipt.AnonymousClientLabel
 	}
 	return c.Name
 }
@@ -221,7 +222,7 @@ func clientDisplayName(c db.Client) string {
 // sale with no real client prints "Walk-in" (the screens say "Anonymous").
 func receiptCustomerName(c db.Client, found bool) string {
 	if !found || isWalkInClient(c) || strings.TrimSpace(c.Name) == "" {
-		return receiptWalkInLabel
+		return receipt.ReceiptWalkInLabel
 	}
 	return c.Name
 }
@@ -230,12 +231,12 @@ func receiptCustomerName(c db.Client, found bool) string {
 // starts from GetInvoiceDetails (whose clientName is the on-screen label).
 func receiptCustomerFromDetails(details map[string]any) string {
 	if walkIn, _ := details["clientIsWalkIn"].(bool); walkIn {
-		return receiptWalkInLabel
+		return receipt.ReceiptWalkInLabel
 	}
 	if name, _ := details["clientName"].(string); strings.TrimSpace(name) != "" {
 		return name
 	}
-	return receiptWalkInLabel
+	return receipt.ReceiptWalkInLabel
 }
 
 // lebaneseMobilePrefixes are the 8-digit mobile ranges (Alfa/Touch). The

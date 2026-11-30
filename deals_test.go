@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/money"
 )
 
 func TestDealUnitDiscounts(t *testing.T) {
@@ -45,7 +46,7 @@ func TestDealUnitDiscounts(t *testing.T) {
 		{"2 is not 3 or more", volume, []int64{1000, 2000}, []int64{0, 0}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got := tc.terms.unitDiscounts(tc.prices, nil, roundingHalfUp)
+			got := tc.terms.unitDiscounts(tc.prices, nil, money.RoundingHalfUp)
 			if !reflect.DeepEqual(got, tc.want) {
 				t.Fatalf("unitDiscounts(%v) = %v, want %v", tc.prices, got, tc.want)
 			}
@@ -65,7 +66,7 @@ func TestApplyDealsSplitsLines(t *testing.T) {
 		line("BAG", 3000, 1, ""),
 		line("SOCK", 500, 1, "b2g1"),
 		line("CAP", 700, 2, "b2g1"),
-	}, deals, roundingHalfUp)
+	}, deals, money.RoundingHalfUp)
 
 	type row struct {
 		code             string
@@ -90,7 +91,7 @@ func TestApplyDealsSplitsLines(t *testing.T) {
 	// Six units: the two cheapest, a sock and a cap, so the caps split.
 	out = applyDeals([]pricedInvoiceProduct{
 		line("SHIRT", 1000, 3, "b2g1"), line("SOCK", 500, 1, "b2g1"), line("CAP", 700, 2, "b2g1"),
-	}, deals, roundingHalfUp)
+	}, deals, money.RoundingHalfUp)
 	got = nil
 	for _, p := range out {
 		got = append(got, row{p.product.Code, p.qty, p.dealDiscount, p.lineTotal, p.isFree()})
@@ -110,7 +111,7 @@ func TestApplyDealsSplitsLines(t *testing.T) {
 func TestApplyDealsUnknownDeal(t *testing.T) {
 	out := applyDeals([]pricedInvoiceProduct{
 		{unitPrice: 100, qty: 3, lineTotal: 300, dealUID: "gone"},
-	}, map[string]dealTerms{}, roundingHalfUp)
+	}, map[string]dealTerms{}, money.RoundingHalfUp)
 	if len(out) != 1 || out[0].dealUID != "" || out[0].lineTotal != 300 {
 		t.Fatalf("got %+v", out)
 	}
@@ -160,7 +161,7 @@ func TestDealTermsIsRewardUnit(t *testing.T) {
 		if tc.terms == b2g1else20 {
 			fallback = sql.NullInt64{Int64: 30, Valid: true}
 		}
-		if got := tc.terms.isRewardUnit(tc.price, tc.deal, fallback, roundingHalfUp); got != tc.want {
+		if got := tc.terms.isRewardUnit(tc.price, tc.deal, fallback, money.RoundingHalfUp); got != tc.want {
 			t.Errorf("%s: isRewardUnit = %v, want %v", tc.name, got, tc.want)
 		}
 	}
@@ -172,12 +173,12 @@ func TestDealClawbackUsesEachUnitsFallback(t *testing.T) {
 	terms := dealTerms{Kind: dealBuyGet, BuyQty: 2, GetQty: 1, Percent: 100, FallbackPercent: 20}
 	thirty := sql.NullInt64{Int64: 30, Valid: true}
 	kept := dealGroupState{terms: terms, kept: []dealUnit{{price: 1500, deal: 450, fallback: thirty}}}
-	if got := kept.clawback(roundingHalfUp); got != 0 {
+	if got := kept.clawback(money.RoundingHalfUp); got != 0 {
 		t.Fatalf("clawback = %d, want 0: the unit earned its own 30%%", got)
 	}
 	// The same unit at the deal's own fallback earned only 20%.
 	own := dealGroupState{terms: terms, kept: []dealUnit{{price: 1500, deal: 450}}}
-	if got := own.clawback(roundingHalfUp); got != 150 {
+	if got := own.clawback(money.RoundingHalfUp); got != 150 {
 		t.Fatalf("clawback = %d, want 150", got)
 	}
 }

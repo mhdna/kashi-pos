@@ -5,6 +5,7 @@ import (
 	"database/sql"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/money"
 )
 
 // invoiceLBPTotal is the LBP total the till shows and prints for an invoice
@@ -17,14 +18,14 @@ func invoiceLBPTotal(ctx context.Context, q *db.Queries, totalCents int64, round
 	if err != nil || lbp.UnitsPerUsdMicros <= 0 || lbp.CashRoundingUnit <= 0 {
 		return 0, 0, false
 	}
-	units, err := roundCurrencyUnitsFromCents(absInt64(totalCents), lbp.UnitsPerUsdMicros, lbp.CashRoundingUnit, roundingMode)
+	units, err := money.RoundCurrencyUnitsFromCents(money.AbsInt64(totalCents), lbp.UnitsPerUsdMicros, lbp.CashRoundingUnit, roundingMode)
 	if err != nil {
 		return 0, 0, false
 	}
 	if totalCents < 0 {
 		units = -units
 	}
-	return units, lbp.UnitsPerUsdMicros / unitsPerUsdMicroScale, true
+	return units, lbp.UnitsPerUsdMicros / money.UnitsPerUsdMicroScale, true
 }
 
 // stampInvoiceLBPTotal records invoiceLBPTotal on the invoice at checkout
@@ -63,7 +64,7 @@ func paymentLBPUnits(cents, rate int64) (units int64, ok bool) {
 	if rate <= 0 {
 		return 0, false
 	}
-	exact := absInt64(cents) * rate // LBP x 100
+	exact := money.AbsInt64(cents) * rate // LBP x 100
 	units = (exact + 50_000) / 100_000 * 1_000
 	if cents < 0 {
 		units = -units

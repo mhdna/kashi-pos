@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"kashi-pos/db/migrations"
 	db "kashi-pos/db/sqlc"
 
 	_ "modernc.org/sqlite"
@@ -25,7 +26,7 @@ func exchangeOpeningFixture(t *testing.T, daysAgo int) (app *App, database *sql.
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { database.Close() })
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 	store := db.NewStore(database)

@@ -7,7 +7,9 @@ import (
 	"testing"
 	"time"
 
+	"kashi-pos/db/migrations"
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/receipt"
 
 	_ "modernc.org/sqlite"
 )
@@ -19,7 +21,7 @@ func TestIncomeViewsUseLiveInvoicePaymentsAfterDeletion(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer database.Close()
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 
@@ -81,7 +83,7 @@ func TestIncomeViewsUseLiveInvoicePaymentsAfterDeletion(t *testing.T) {
 func TestIncomeViewsUseIdenticalMixedCurrencyAccountTotals(t *testing.T) {
 	ctx := context.Background()
 	database := openTestDatabase(t)
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 	store := db.NewStore(database)
@@ -205,7 +207,7 @@ func TestIncomeViewsUseIdenticalMixedCurrencyAccountTotals(t *testing.T) {
 func TestNetSalesExcludesCalculateOnCheckoutCouponPayments(t *testing.T) {
 	ctx := context.Background()
 	database := openTestDatabase(t)
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 	store := db.NewStore(database)
@@ -268,7 +270,7 @@ func TestNetSalesExcludesCalculateOnCheckoutCouponPayments(t *testing.T) {
 func TestBalancePageIncomeExcludesCalculateOnCheckoutCouponPayments(t *testing.T) {
 	ctx := context.Background()
 	database := openTestDatabase(t)
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 	store := db.NewStore(database)
@@ -375,7 +377,7 @@ func incomeRowsByAccount(rows []map[string]any, amountKey string) map[string]int
 	return result
 }
 
-func receiptPaymentsToRows(payments []receiptPayment) []map[string]any {
+func receiptPaymentsToRows(payments []receipt.ReceiptPayment) []map[string]any {
 	rows := make([]map[string]any, len(payments))
 	for i, payment := range payments {
 		rows[i] = map[string]any{"accountName": payment.AccountName, "total": payment.AmountCents}
@@ -390,7 +392,7 @@ func TestIncomeTraceShowsSignedWhishChange(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer database.Close()
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 	store := db.NewStore(database)

@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/money"
 )
 
 // Deals (000128, central's 000201) price several units together: "Buy 2 get 1
@@ -195,7 +196,7 @@ func percentOf(price, percent int64, roundingMode string) int64 {
 	if percent >= 100 {
 		return price
 	}
-	return roundRatio(price*percent, 100, roundingMode)
+	return money.RoundRatio(price*percent, 100, roundingMode)
 }
 
 // applyDeals prices the deal lines of a cart. Lines naming a deal the till

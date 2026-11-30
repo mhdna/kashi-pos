@@ -9,6 +9,8 @@ import (
 	"time"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/money"
+	"kashi-pos/internal/receipt"
 )
 
 func (a *App) ListInventories() ([]map[string]any, error) {
@@ -154,7 +156,7 @@ func (a *App) openingFloatCentsForShift(shift db.Shift) (usdCents, lbpCents int6
 	if err != nil {
 		return 0, 0, fmt.Errorf("settings: %w", err)
 	}
-	lbpCents, err = roundCentsFromCurrencyUnits(shift.OpeningFloatLbp, lbpCurrency.UnitsPerUsdMicros, settings.RoundingMode)
+	lbpCents, err = money.RoundCentsFromCurrencyUnits(shift.OpeningFloatLbp, lbpCurrency.UnitsPerUsdMicros, settings.RoundingMode)
 	if err != nil {
 		return 0, 0, fmt.Errorf("opening float LBP: %w", err)
 	}
@@ -390,7 +392,7 @@ func (a *App) checkShiftBalanceReplacement(shiftID, fromCashboxID, toCashboxID, 
 		check.SignedAmount = amountCents
 		return check, nil
 	}
-	sourceMagnitude := absInt64(sourceTotal)
+	sourceMagnitude := money.AbsInt64(sourceTotal)
 	// The swap dialog autofills the amount by rounding the source balance to
 	// the source currency's physical cash unit (e.g. nearest 10,000 LBP) and
 	// converting that back to cents, which can land one cash step above the
@@ -440,7 +442,7 @@ func (a *App) sourceCashRoundingToleranceCents(currencyCode string) (int64, erro
 	if err != nil {
 		return 0, fmt.Errorf("settings: %w", err)
 	}
-	return roundCentsFromCurrencyUnits(currency.CashRoundingUnit, currency.UnitsPerUsdMicros, settings.RoundingMode)
+	return money.RoundCentsFromCurrencyUnits(currency.CashRoundingUnit, currency.UnitsPerUsdMicros, settings.RoundingMode)
 }
 
 func isNonCashBalanceAccount(name string) bool {
@@ -713,7 +715,7 @@ func (a *App) listInvoicesPage(cursorID int64, itemsPerPage int, filters Invoice
 
 	result := make([]map[string]any, len(invoices))
 	for i, inv := range invoices {
-		clientName := anonymousClientLabel
+		clientName := receipt.AnonymousClientLabel
 		if inv.ClientID > 0 {
 			if name, ok := clientNames[inv.ClientID]; ok {
 				clientName = name

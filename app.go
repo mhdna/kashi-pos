@@ -20,7 +20,9 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 	_ "modernc.org/sqlite"
 
+	"kashi-pos/db/migrations"
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/money"
 )
 
 var supportedSocialPlatforms = []string{"facebook", "tiktok", "instagram", "threads", "youtube"}
@@ -313,7 +315,7 @@ func (a *App) openDatabase(path string, createIfMissing bool) error {
 		_ = conn.Close()
 		return fmt.Errorf("ping database: %w", err)
 	}
-	if err := applyMigrations(a.ctx, conn, path, databaseExisted); err != nil {
+	if err := migrations.ApplyMigrations(a.ctx, conn, path, databaseExisted); err != nil {
 		_ = conn.Close()
 		return fmt.Errorf("migrate database: %w", err)
 	}
@@ -1324,7 +1326,7 @@ func (a *App) UpdateSettings(branchName, branchCode, apiKey, printerID, printerS
 	if math.IsNaN(taxRate) || math.IsInf(taxRate, 0) || taxRate < 0 || taxRate > 1 {
 		return fmt.Errorf("tax rate must be between 0 and 1")
 	}
-	if roundingMode, err = normalizeRoundingMode(roundingMode); err != nil {
+	if roundingMode, err = money.NormalizeRoundingMode(roundingMode); err != nil {
 		return err
 	}
 	roundingCurrencyRow, err := resolveCurrency(a.ctx, a.store.Queries, roundingCurrency)

@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"kashi-pos/internal/money"
 	"strings"
 	"testing"
 )
@@ -10,7 +11,7 @@ import (
 // list and the receipt call it, instead of "Unknown item". Any other product
 // keeps its own name whatever the cart sends.
 func TestUnknownItemNameShowsOnTheInvoiceAndReceipt(t *testing.T) {
-	app, cashbox, client, _ := setupQuoteTestApp(t, 0, roundingHalfUp, "USD")
+	app, cashbox, client, _ := setupQuoteTestApp(t, 0, money.RoundingHalfUp, "USD")
 	if _, err := app.GetUnknownProduct(); err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +98,7 @@ func TestUnknownItemNameShowsOnTheInvoiceAndReceipt(t *testing.T) {
 }
 
 func TestUnknownItemNameIsLimited(t *testing.T) {
-	app, cashbox, client, _ := setupQuoteTestApp(t, 0, roundingHalfUp, "USD")
+	app, cashbox, client, _ := setupQuoteTestApp(t, 0, money.RoundingHalfUp, "USD")
 	if _, err := app.GetUnknownProduct(); err != nil {
 		t.Fatal(err)
 	}

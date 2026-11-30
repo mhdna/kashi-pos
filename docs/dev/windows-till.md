@@ -57,7 +57,7 @@ until "I accept" is ticked; a copy is installed beside the exe. Keep the file
 plain ASCII (NSIS shows it as-is). Tills that only get updates from central
 never run the installer, so they never see a changed EULA.
 
-## Starting with Windows (`autostart_windows.go`)
+## Starting with Windows (`internal/desktop/autostart_windows.go`)
 
 The app writes its own entry under `HKCU\...\CurrentVersion\Run` on **every
 launch** (not the installer), so tills that only ever got updates from central
@@ -65,7 +65,7 @@ have it too, and a moved install fixes itself. Turning it off in Task
 Manager's Startup tab still works: that choice is kept in a separate
 `StartupApproved` key the app never touches.
 
-## WebView2 profile (`webview_windows.go`)
+## WebView2 profile (`internal/desktop/webview_windows.go`)
 
 The webview's profile lives in `%LOCALAPPDATA%`, not the default
 `%APPDATA%\GB-Cloud.exe`. The default folder caused "Microsoft Edge can't read
@@ -73,7 +73,7 @@ and write to its data directory" when an elevated run (the installer's "Run
 GB Cloud" checkbox) created it first. The folder is test-written before use; if
 that fails a temp folder is used, since losing the webview cache is harmless.
 
-## WebView2 flags (`webview_windows.go`, `webview_args.go`)
+## WebView2 flags (`internal/desktop/webview_windows.go`, `internal/desktop/webview_args.go`)
 
 WebView2 starts with `--disable-smooth-scrolling --disable-gpu-rasterization
 --disable-gpu-vsync`. Nobody recorded why, and turning GPU rasterisation off

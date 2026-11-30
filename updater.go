@@ -19,6 +19,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"kashi-pos/db/migrations"
+	"kashi-pos/internal/fileutil"
 	"kashi-pos/internal/updatekey"
 
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
@@ -662,7 +664,7 @@ func (a *App) beginHandoff(h updateHandoff, source string) error {
 	if err != nil {
 		return err
 	}
-	if err := copyFile(source, newExePath(exe)); err != nil {
+	if err := fileutil.CopyFile(source, newExePath(exe)); err != nil {
 		next := a.setUpdateState(func(st *updaterState) {
 			st.State = updateBlocked
 			st.Detail = "GB Cloud can't write to its install folder. Reinstall it once with the latest installer; updates install by themselves after that. (" + err.Error() + ")"
@@ -675,7 +677,7 @@ func (a *App) beginHandoff(h updateHandoff, source string) error {
 		return err
 	}
 	helper := filepath.Join(os.TempDir(), fmt.Sprintf("kashicloud-update-helper-%d.exe", os.Getpid()))
-	if err := copyFile(exe, helper); err != nil {
+	if err := fileutil.CopyFile(exe, helper); err != nil {
 		os.Remove(newExePath(exe))
 		return fmt.Errorf("prepare update helper: %w", err)
 	}
@@ -912,7 +914,7 @@ func restoreDatabaseBackup(backup, dbPath string) error {
 	}
 	tmp := dbPath + ".restore"
 	_ = os.Remove(tmp)
-	if err := copyFile(backup, tmp); err != nil {
+	if err := fileutil.CopyFile(backup, tmp); err != nil {
 		_ = os.Remove(tmp)
 		return err
 	}
@@ -934,7 +936,7 @@ func (a *App) markTrialUnhealthy(startupErr error) {
 	if err != nil {
 		return
 	}
-	backup := currentMigrationBackup()
+	backup := migrations.CurrentMigrationBackup()
 	dbPath := ""
 	if backup != "" {
 		dbPath = a.dbPath

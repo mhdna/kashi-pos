@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"kashi-pos/internal/money"
 	"math/rand"
 	"sort"
 	"strings"
@@ -222,7 +223,7 @@ func syncedReturnMismatch(shop dealShop, quote ExchangeQuote) string {
 		if item.Quantity > 0 && (item.ChargedBack != 0 || item.SwapCredit != 0 || item.DealDiscount != 0 || item.InvoiceDiscount != 0) {
 			return fmt.Sprintf("a new item is sent a returned line's parts: %+v", item)
 		}
-		percentOff := roundRatio(item.UnitPrice*int64(item.Discount), 100, "half_up") * item.Quantity
+		percentOff := money.RoundRatio(item.UnitPrice*int64(item.Discount), 100, "half_up") * item.Quantity
 		want := item.UnitPrice*item.Quantity - percentOff - item.DealDiscount - item.InvoiceDiscount - item.SwapCredit + item.ChargedBack
 		if item.LineTotal != want {
 			return fmt.Sprintf("Central can't tell why line %s is %d: its parts make %d (%+v)", item.Barcode, item.LineTotal, want, item)

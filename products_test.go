@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"kashi-pos/db/migrations"
 	db "kashi-pos/db/sqlc"
 
 	_ "modernc.org/sqlite"
@@ -300,7 +301,7 @@ func newProductTestApp(t *testing.T) (*App, *sql.DB) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := applyMigrations(context.Background(), database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(context.Background(), database, "", false); err != nil {
 		database.Close()
 		t.Fatal(err)
 	}
@@ -313,7 +314,7 @@ func newProductBenchmarkApp(b *testing.B) (*App, *sql.DB) {
 	if err != nil {
 		b.Fatal(err)
 	}
-	if err := applyMigrations(context.Background(), database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(context.Background(), database, "", false); err != nil {
 		database.Close()
 		b.Fatal(err)
 	}

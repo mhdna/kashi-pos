@@ -15,6 +15,7 @@ import (
 	"sync"
 	"testing"
 
+	"kashi-pos/db/migrations"
 	db "kashi-pos/db/sqlc"
 )
 
@@ -114,7 +115,7 @@ func newTestApp(t *testing.T) *App {
 	t.Helper()
 	ctx := context.Background()
 	database := openTestDatabase(t)
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 	return &App{ctx: ctx, store: db.NewStore(database), conn: database}

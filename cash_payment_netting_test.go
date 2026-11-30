@@ -8,17 +8,18 @@ import (
 	"testing"
 
 	db "kashi-pos/db/sqlc"
+	"kashi-pos/internal/money"
 )
 
 // LBP as Centro has it: 90,000 LL to the dollar, notes in 10,000s.
 const (
-	testLBPMicros = 90_000 * unitsPerUsdMicroScale
+	testLBPMicros = 90_000 * money.UnitsPerUsdMicroScale
 	testLBPGrid   = 10_000
 )
 
 func lbpCents(t *testing.T, units int64) int64 {
 	t.Helper()
-	cents, err := roundCentsFromCurrencyUnits(units, testLBPMicros, roundingHalfUp)
+	cents, err := money.RoundCentsFromCurrencyUnits(units, testLBPMicros, money.RoundingHalfUp)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,7 +45,7 @@ func TestSettleCashEntryCentsNetsChangeInLBP(t *testing.T) {
 	if entries[0].Cents+entries[1].Cents != 155 {
 		t.Fatalf("setup: the entries' own cents add to %d, want the 155 the bug recorded", entries[0].Cents+entries[1].Cents)
 	}
-	got, err := settleCashEntryCents(entries, testLBPMicros, testLBPGrid, roundingHalfUp)
+	got, err := settleCashEntryCents(entries, testLBPMicros, testLBPGrid, money.RoundingHalfUp)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +74,7 @@ func TestSettleCashEntryCentsEdges(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := settleCashEntryCents(tc.entries, testLBPMicros, testLBPGrid, roundingHalfUp)
+			got, err := settleCashEntryCents(tc.entries, testLBPMicros, testLBPGrid, money.RoundingHalfUp)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -94,7 +95,7 @@ func TestSettleCashEntryCentsEdges(t *testing.T) {
 // cent of its own amount, and no entry changes sign.
 func TestSettleCashEntryCentsRandomized(t *testing.T) {
 	rng := rand.New(rand.NewSource(20261113))
-	for _, mode := range []string{roundingHalfUp, roundingDown, roundingUp} {
+	for _, mode := range []string{money.RoundingHalfUp, money.RoundingDown, money.RoundingUp} {
 		for n := 0; n < 400; n++ {
 			count := 1 + rng.Intn(5)
 			entries := make([]cashEntry, count)
@@ -102,12 +103,12 @@ func TestSettleCashEntryCentsRandomized(t *testing.T) {
 			for i := range entries {
 				if i == 0 || rng.Intn(2) == 0 {
 					units := int64(1+rng.Intn(200)) * testLBPGrid
-					cents, _ := roundCentsFromCurrencyUnits(units, testLBPMicros, mode)
+					cents, _ := money.RoundCentsFromCurrencyUnits(units, testLBPMicros, mode)
 					entries[i] = cashEntry{Cents: cents, Units: units}
 					kept += units
 				} else {
 					units := int64(1+rng.Intn(40)) * 5_000
-					cents, _ := roundCentsFromCurrencyUnits(units, testLBPMicros, mode)
+					cents, _ := money.RoundCentsFromCurrencyUnits(units, testLBPMicros, mode)
 					entries[i] = cashEntry{Cents: -cents, Units: units}
 					kept -= units
 				}
@@ -121,7 +122,7 @@ func TestSettleCashEntryCentsRandomized(t *testing.T) {
 				t.Fatalf("%s %+v: entries %v add to %d, want %d (LL %d kept)", mode, entries, got, sumCents(got), want, kept)
 			}
 			for i, e := range entries {
-				own, _ := roundCentsFromCurrencyUnits(e.Units, testLBPMicros, mode)
+				own, _ := money.RoundCentsFromCurrencyUnits(e.Units, testLBPMicros, mode)
 				if e.Cents < 0 {
 					own = -own
 				}
@@ -172,7 +173,7 @@ func setUpLBPShop(t *testing.T, mode string) lbpShop {
 // its LL, and its cents in the till's rounding mode.
 func (s lbpShop) cents(t *testing.T, units int64) int64 {
 	t.Helper()
-	cents, err := roundCentsFromCurrencyUnits(units, testLBPMicros, s.mode)
+	cents, err := money.RoundCentsFromCurrencyUnits(units, testLBPMicros, s.mode)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -233,7 +234,7 @@ func (s lbpShop) checkout(t *testing.T, items string, payments []checkoutPayment
 }
 
 func TestCheckoutRecordsLBPKeptAfterChange(t *testing.T) {
-	shop := setUpLBPShop(t, roundingHalfUp)
+	shop := setUpLBPShop(t, money.RoundingHalfUp)
 	items := `[{"code":"SKU-4160","qty":1}]`
 	total, net := shop.checkout(t, items, []checkoutPayment{
 		{AccountID: shop.usd.ID, AmountCents: 4000, EntryType: "payment"},
@@ -248,7 +249,7 @@ func TestCheckoutRecordsLBPKeptAfterChange(t *testing.T) {
 // A till still on the old calculator sends change without its LL: checkout
 // takes the cents as they come, and the quote still says paid.
 func TestCheckoutChangeWithoutUnitsKeepsItsCents(t *testing.T) {
-	shop := setUpLBPShop(t, roundingHalfUp)
+	shop := setUpLBPShop(t, money.RoundingHalfUp)
 	items := `[{"code":"SKU-4160","qty":1}]`
 	raw, _ := json.Marshal([]checkoutPayment{
 		{AccountID: shop.usd.ID, AmountCents: 4000, EntryType: "payment"},
@@ -273,7 +274,7 @@ func TestCheckoutChangeWithoutUnitsKeepsItsCents(t *testing.T) {
 // and the LL recorded is the cents of the LL kept.
 func TestCheckoutLBPPaymentsAddUpRandomized(t *testing.T) {
 	rng := rand.New(rand.NewSource(1113))
-	for _, mode := range []string{roundingHalfUp, roundingDown, roundingUp} {
+	for _, mode := range []string{money.RoundingHalfUp, money.RoundingDown, money.RoundingUp} {
 		shop := setUpLBPShop(t, mode)
 		for n := 0; n < 120; n++ {
 			items := `[{"code":"SKU-4160","qty":` + itoa(1+rng.Intn(6)) + `}]`
@@ -285,7 +286,7 @@ func TestCheckoutLBPPaymentsAddUpRandomized(t *testing.T) {
 			dollars := int64(rng.Intn(int(total/100) + 1))
 			// The LL left to pay is on the grid, so rounding its cents to the
 			// nearest note gets it back exactly whatever the till's mode.
-			owedUnits, err := roundCurrencyUnitsFromCents(total-dollars*100, testLBPMicros, testLBPGrid, roundingHalfUp)
+			owedUnits, err := money.RoundCurrencyUnitsFromCents(total-dollars*100, testLBPMicros, testLBPGrid, money.RoundingHalfUp)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -314,7 +315,7 @@ func TestCheckoutLBPPaymentsAddUpRandomized(t *testing.T) {
 				continue
 			}
 			_, net := shop.checkout(t, items, payments)
-			wantLBP, _ := roundCentsFromCurrencyUnits(owedUnits, testLBPMicros, mode)
+			wantLBP, _ := money.RoundCentsFromCurrencyUnits(owedUnits, testLBPMicros, mode)
 			if net[shop.lbp.ID] != wantLBP {
 				t.Fatalf("%s %+v: LL recorded %d¢, want %d¢ for LL %d kept", mode, payments, net[shop.lbp.ID], wantLBP, owedUnits)
 			}
@@ -346,23 +347,23 @@ func TestCashPaymentNettingGolden(t *testing.T) {
 	var golden []goldenCashNetting
 	add := func(name, mode string, unitsPerUsd, grid int64, entries []cashEntry) {
 		t.Helper()
-		cents, err := settleCashEntryCents(entries, unitsPerUsd*unitsPerUsdMicroScale, grid, mode)
+		cents, err := settleCashEntryCents(entries, unitsPerUsd*money.UnitsPerUsdMicroScale, grid, mode)
 		if err != nil {
 			t.Fatal(err)
 		}
 		golden = append(golden, goldenCashNetting{name, mode, unitsPerUsd, grid, entries, cents})
 	}
-	add("SA/CT/2026/03167: LL 200,000 less LL 60,000", roundingHalfUp, 90_000, 10_000, []cashEntry{{222, 200_000}, {-67, 60_000}})
-	add("payment off the grid", roundingHalfUp, 90_000, 10_000, []cashEntry{{161, 145_000}})
-	add("payment without its LL", roundingHalfUp, 90_000, 10_000, []cashEntry{{161, 0}})
-	add("change without its LL", roundingHalfUp, 90_000, 10_000, []cashEntry{{222, 200_000}, {-67, 0}})
-	add("change whose LL doesn't give its cents", roundingHalfUp, 90_000, 10_000, []cashEntry{{222, 200_000}, {-70, 60_000}})
-	add("round down: LL 140,000", roundingDown, 90_000, 10_000, []cashEntry{{155, 140_000}})
-	add("round up: LL 140,000", roundingUp, 90_000, 10_000, []cashEntry{{156, 140_000}})
-	add("89,500 a dollar in 5,000s", roundingHalfUp, 89_500, 5_000, []cashEntry{{1117, 1_000_000}, {-6, 5_000}, {-6, 5_000}})
+	add("SA/CT/2026/03167: LL 200,000 less LL 60,000", money.RoundingHalfUp, 90_000, 10_000, []cashEntry{{222, 200_000}, {-67, 60_000}})
+	add("payment off the grid", money.RoundingHalfUp, 90_000, 10_000, []cashEntry{{161, 145_000}})
+	add("payment without its LL", money.RoundingHalfUp, 90_000, 10_000, []cashEntry{{161, 0}})
+	add("change without its LL", money.RoundingHalfUp, 90_000, 10_000, []cashEntry{{222, 200_000}, {-67, 0}})
+	add("change whose LL doesn't give its cents", money.RoundingHalfUp, 90_000, 10_000, []cashEntry{{222, 200_000}, {-70, 60_000}})
+	add("round down: LL 140,000", money.RoundingDown, 90_000, 10_000, []cashEntry{{155, 140_000}})
+	add("round up: LL 140,000", money.RoundingUp, 90_000, 10_000, []cashEntry{{156, 140_000}})
+	add("89,500 a dollar in 5,000s", money.RoundingHalfUp, 89_500, 5_000, []cashEntry{{1117, 1_000_000}, {-6, 5_000}, {-6, 5_000}})
 
 	rng := rand.New(rand.NewSource(7))
-	for _, mode := range []string{roundingHalfUp, roundingDown, roundingUp} {
+	for _, mode := range []string{money.RoundingHalfUp, money.RoundingDown, money.RoundingUp} {
 		for n := 0; n < 60; n++ {
 			rate, grid := int64(90_000), int64(10_000)
 			if n%3 == 0 {
@@ -371,7 +372,7 @@ func TestCashPaymentNettingGolden(t *testing.T) {
 			var entries []cashEntry
 			for i := 0; i < 1+rng.Intn(5); i++ {
 				units := int64(1+rng.Intn(150)) * 5_000
-				cents, _ := roundCentsFromCurrencyUnits(units, rate*unitsPerUsdMicroScale, mode)
+				cents, _ := money.RoundCentsFromCurrencyUnits(units, rate*money.UnitsPerUsdMicroScale, mode)
 				if i > 0 && rng.Intn(2) == 0 {
 					cents = -cents
 				}

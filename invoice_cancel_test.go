@@ -8,19 +8,20 @@ import (
 	"strings"
 	"testing"
 
+	"kashi-pos/db/migrations"
 	db "kashi-pos/db/sqlc"
 
 	_ "modernc.org/sqlite"
 )
 
 type cancelFixture struct {
-	ctx         context.Context
-	database    *sql.DB
-	store       *db.Store
-	app         *App
-	productID   int64
-	saleID      int64
-	saleRef     string
+	ctx       context.Context
+	database  *sql.DB
+	store     *db.Store
+	app       *App
+	productID int64
+	saleID    int64
+	saleRef   string
 }
 
 // newCancelFixture is TestExecuteRemoteReturnInvoiceCommand's setup: a synced
@@ -33,7 +34,7 @@ func newCancelFixture(t *testing.T) cancelFixture {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { database.Close() })
-	if err := applyMigrations(ctx, database, "", false); err != nil {
+	if err := migrations.ApplyMigrations(ctx, database, "", false); err != nil {
 		t.Fatal(err)
 	}
 	store := db.NewStore(database)
