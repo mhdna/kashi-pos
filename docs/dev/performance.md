@@ -56,7 +56,7 @@ If `index-*.js` or `home-*.js` grows by tens of kB, find out why before merging.
 
 ## Rendering
 
-### WebView2 flags (`webview_windows.go`, `webview_args.go`)
+### WebView2 flags (`internal/desktop/webview_windows.go`, `internal/desktop/webview_args.go`)
 
 WebView2 starts with `--disable-smooth-scrolling --disable-gpu-rasterization
 --disable-gpu-vsync`. No commit message says why. The consequence: **everything

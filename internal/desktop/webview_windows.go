@@ -1,6 +1,6 @@
 //go:build windows
 
-package main
+package desktop
 
 import (
 	"log"
@@ -11,7 +11,7 @@ import (
 // configureWebView sets the browser arguments WebView2 starts with: the
 // defaults, or GB_CLOUD_WEBVIEW_ARGS for comparing flags on one till (see
 // webview_args.go and docs/dev/windows-till.md).
-func configureWebView() error {
+func ConfigureWebView() error {
 	args, set := chooseWebViewArgs(os.LookupEnv)
 	if !set {
 		log.Printf("webview2: using the preset WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS")
@@ -33,7 +33,7 @@ func configureWebView() error {
 // it is handed over; if that fails, a per-user folder under the temp dir is
 // used so the till still starts -- losing the WebView2 cache is harmless, the
 // app's own data lives elsewhere.
-func webviewUserDataPath() string {
+func WebviewUserDataPath() string {
 	var candidates []string
 	if dir, err := os.UserCacheDir(); err == nil { // %LOCALAPPDATA%
 		candidates = append(candidates, filepath.Join(dir, "GB Cloud", "WebView2"))

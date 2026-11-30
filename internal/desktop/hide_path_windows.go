@@ -1,12 +1,12 @@
 //go:build windows
 
-package main
+package desktop
 
 import "syscall"
 
 // hidePath sets the Hidden attribute, so the photo cache folder doesn't
 // show in Explorer by default. Best effort.
-func hidePath(path string) {
+func HidePath(path string) {
 	p, err := syscall.UTF16PtrFromString(path)
 	if err != nil {
 		return

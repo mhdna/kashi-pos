@@ -1,4 +1,4 @@
-package main
+package desktop
 
 // defaultWebViewArgs are the extra browser arguments the Windows till has
 // always run WebView2 with.

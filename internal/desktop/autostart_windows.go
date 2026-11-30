@@ -1,6 +1,6 @@
 //go:build windows
 
-package main
+package desktop
 
 // Start GB Cloud when the till's user signs in to Windows.
 //
@@ -21,17 +21,15 @@ import (
 )
 
 const (
-	autostartKeyPath = `Software\Microsoft\Windows\CurrentVersion\Run`
+	AutostartKeyPath = `Software\Microsoft\Windows\CurrentVersion\Run`
 	// autostartValueName matches INFO_PRODUCTNAME, which the uninstaller
 	// (build/windows/installer/project.nsi) deletes the entry by.
-	autostartValueName = "GB Cloud"
+	AutostartValueName = "GB Cloud"
 )
 
-// registerAutostart points the Run entry at the running executable.
-func registerAutostart() {
-	if isDevMode {
-		return
-	}
+// registerAutostart points the Run entry at the running executable. The
+// caller skips it in dev mode.
+func RegisterAutostart() {
 	exe, err := os.Executable()
 	if err != nil {
 		log.Printf("autostart: find executable: %v", err)
@@ -42,16 +40,16 @@ func registerAutostart() {
 	}
 	command := `"` + exe + `"`
 
-	key, _, err := registry.CreateKey(registry.CURRENT_USER, autostartKeyPath, registry.QUERY_VALUE|registry.SET_VALUE)
+	key, _, err := registry.CreateKey(registry.CURRENT_USER, AutostartKeyPath, registry.QUERY_VALUE|registry.SET_VALUE)
 	if err != nil {
 		log.Printf("autostart: open Run key: %v", err)
 		return
 	}
 	defer key.Close()
-	if current, _, err := key.GetStringValue(autostartValueName); err == nil && current == command {
+	if current, _, err := key.GetStringValue(AutostartValueName); err == nil && current == command {
 		return
 	}
-	if err := key.SetStringValue(autostartValueName, command); err != nil {
+	if err := key.SetStringValue(AutostartValueName, command); err != nil {
 		log.Printf("autostart: write Run entry: %v", err)
 	}
 }
