@@ -1,6 +1,6 @@
 # Money, prices and selling
 
-Code: `money.go`, `currencies.go`, `pricing_overrides.go`, `tx_invoice.go`,
+Code: `internal/money/money.go`, `currencies.go`, `pricing_overrides.go`, `tx_invoice.go`,
 `invoice_quote.go`, `deals.go`, `invoice_discounts.go`, `oversell.go`,
 `tx_exchange.go`, `deal_exchange.go`, `invoice_lbp.go`.
 
@@ -356,15 +356,15 @@ sell at their typed price and show no chip. The cart sends the line's
 
 ## Receipt wording
 
-- Central's Receipt Designer sets `settings.receipt_texts` (JSON, `receipt_texts.go`):
+- Central's Receipt Designer sets `settings.receipt_texts` (JSON, `internal/receipt/receipt_texts.go`):
   the payment, exchange policy, referral and "Follow us on:" titles, the referral
   line (`{percent}` is the reward) and the thank-you line, plus the ==parts left
   out== (payments, policy, referral, socials, thanks). Empty is every default.
 - The designer can't run this renderer, so `make receipt-previews` draws every
   look in five ==modes== (sale, referral, client, exchange, return) and writes
-  where each part landed (`receipt_marks.go`) into the catalog. Central lays its
+  where each part landed (`internal/receipt/receipt_marks.go`) into the catalog. Central lays its
   editable text over those bands and closes a band when a part is left out.
-- Beyond those, ==every line is an element== (`receipt_design.go`): store name,
+- Beyond those, ==every line is an element== (`internal/receipt/receipt_design.go`): store name,
   branch, phone, invoice title per kind, website, the customer, salesperson and
   date labels, the column titles, every totals label, the payment, policy,
   referral, socials and thank-you lines. Each can take its own words, capitals
@@ -384,10 +384,10 @@ sell at their typed price and show no chip. The cart sends the line's
   (`groups`); a line's own setting wins. Each part can have a line above, its
   divider swapped or taken away (`below: "none"`) and a box, dotted, dashed,
   solid or double, 1 to 4 thick, square or rounded (`decor`,
-  `receipt_decor.go`). The parts under the totals print in `order`. Nothing set
+  `internal/receipt/receipt_decor.go`). The parts under the totals print in `order`. Nothing set
   is the look exactly as before.
 - ==Fonts==: any line that can change size, the column titles and TOTAL can
-  also take a `font` from `receiptFonts` (`receipt_fonts.go`): the looks' own
+  also take a `font` from `receiptFonts` (`internal/receipt/receipt_fonts.go`): the looks' own
   fonts plus 16 extra open-licence families (sans, serif, mono, display,
   script; Latin only, in `internal/receipt/assets/fonts/extra`). A part's `font` sets all its
   lines, a line's own wins, a banner's sets its title. Words on a row (column
@@ -402,11 +402,11 @@ sell at their typed price and show no chip. The cart sends the line's
   in Arabic digits (١٥٪); the shop's own policy has no default Arabic. Arabic
   lines take the look's alignment mirrored and an Arabic font (Vazirmatn
   unless the line's font is an Arabic one); rows put the amount on the left.
-  The drawing places one glyph per character, so `receipt_arabic.go` joins
+  The drawing places one glyph per character, so `internal/receipt/receipt_arabic.go` joins
   the letters (Presentation Forms-B, lam-alef) and orders the line right to
   left, Latin words and numbers inside kept left to right; vowel signs are
   left out. The text receipt stays English (its code page has no Arabic).
-- ==Banners== (`banners`, `receipt_banner.go`, up to 4) are display lettering
+- ==Banners== (`banners`, `internal/receipt/receipt_banner.go`, up to 4) are display lettering
   the till draws in black and white so they print crisp: ribbon, burst, stamp,
   frame, ornament or stars, a title and a line under it, in the looks' own
   fonts, shrunk to fit the paper. A ribbon keeps the height of its title at
