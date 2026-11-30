@@ -14,6 +14,7 @@ import (
 
 	db "kashi-pos/db/sqlc"
 	"kashi-pos/internal/money"
+	"kashi-pos/internal/printing"
 	"kashi-pos/internal/receipt"
 )
 
@@ -467,7 +468,7 @@ func (a *App) CloseShiftByID(id, closingPersonID, countedLBP, countedVisa, count
 		}
 		return result, nil
 	}
-	if err := printReceiptToPrinter(printData); err != nil {
+	if err := printing.PrintReceiptToPrinter(printData); err != nil {
 		result["receiptError"] = err.Error()
 		if isDevMode {
 			mintReceiptUpload()
@@ -706,7 +707,7 @@ func (a *App) PrintCurrentCloseShiftSample() (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := printReceiptToPrinter(printData); err != nil {
+	if err := printing.PrintReceiptToPrinter(printData); err != nil {
 		return nil, fmt.Errorf("print close shift sample: %w", err)
 	}
 	return map[string]any{"receiptPrinted": true}, nil
@@ -746,7 +747,7 @@ func (a *App) PrintClosedShiftReceipt(shiftID int64) (map[string]any, error) {
 	if !receiptEnabled {
 		return map[string]any{"receiptPrinted": false}, nil
 	}
-	if err := printReceiptToPrinter(printData); err != nil {
+	if err := printing.PrintReceiptToPrinter(printData); err != nil {
 		return nil, fmt.Errorf("print close shift receipt: %w", err)
 	}
 	return map[string]any{"receiptPrinted": true}, nil

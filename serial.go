@@ -1,6 +1,7 @@
 package main
 
 import (
+	"kashi-pos/internal/printing"
 	"time"
 
 	"go.bug.st/serial"
@@ -18,7 +19,7 @@ func (a *App) ListSerialPorts() ([]string, error) {
 }
 
 func (a *App) ListPrinters() ([]string, error) {
-	return listPrinters()
+	return printing.ListPrinters()
 }
 
 func (a *App) WriteToScreen(port string, message string) error {

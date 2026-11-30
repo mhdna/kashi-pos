@@ -1,6 +1,6 @@
 //go:build windows
 
-package main
+package printing
 
 import (
 	"os/exec"
@@ -8,7 +8,7 @@ import (
 	"syscall"
 )
 
-func listPrinters() ([]string, error) {
+func ListPrinters() ([]string, error) {
 	// HideWindow prevents Windows from creating a visible console for the
 	// short-lived PowerShell child process used to query the print spooler.
 	cmd := exec.Command("powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", "Get-Printer | Select-Object -ExpandProperty Name")

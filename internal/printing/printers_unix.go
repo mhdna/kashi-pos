@@ -1,13 +1,13 @@
 //go:build !windows
 
-package main
+package printing
 
 import (
 	"os/exec"
 	"strings"
 )
 
-func listPrinters() ([]string, error) {
+func ListPrinters() ([]string, error) {
 	out, err := exec.Command("lpstat", "-e").Output()
 	if err != nil {
 		return []string{}, nil

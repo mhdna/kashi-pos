@@ -1,6 +1,6 @@
 //go:build !windows
 
-package main
+package printing
 
 import (
 	"context"
@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-func printReceiptToPrinter(data receipt.PrintReceiptData) error {
+func PrintReceiptToPrinter(data receipt.PrintReceiptData) error {
 	payload, err := receipt.BuildESCPOSRasterReceipt(data)
 	if err != nil {
 		return err

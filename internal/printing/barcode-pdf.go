@@ -1,4 +1,4 @@
-package main
+package printing
 
 import (
 	"bytes"

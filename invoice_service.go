@@ -10,6 +10,7 @@ import (
 
 	db "kashi-pos/db/sqlc"
 	"kashi-pos/internal/money"
+	"kashi-pos/internal/printing"
 	"kashi-pos/internal/receipt"
 )
 
@@ -1002,7 +1003,7 @@ func (a *App) printReceipt(items []receipt.InvoiceItem, storeName, branch, phone
 	}
 	referralCode, referralNote := a.receiptReferral(clientID, texts)
 	theme, layout := a.receiptLook()
-	return printReceiptToPrinter(receipt.PrintReceiptData{
+	return printing.PrintReceiptToPrinter(receipt.PrintReceiptData{
 		Theme:            theme,
 		Layout:           layout,
 		Items:            items,

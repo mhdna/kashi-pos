@@ -1,6 +1,6 @@
 //go:build windows
 
-package main
+package printing
 
 import (
 	"fmt"
@@ -10,7 +10,7 @@ import (
 	"unsafe"
 )
 
-func printReceiptToPrinter(data receipt.PrintReceiptData) error {
+func PrintReceiptToPrinter(data receipt.PrintReceiptData) error {
 	result := make(chan error, 1)
 	go func() { result <- printReceiptToPrinterBlocking(data) }()
 	select {
