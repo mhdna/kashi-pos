@@ -22,6 +22,8 @@ vi.mock("@/composables/useSyncStatus", () => ({ useSyncStatus: () => ({ status: 
 vi.mock("@/stores/auth", () => ({ useAuthStore: () => ({ get isAdmin() { return isAdmin.value; } }) }));
 vi.mock("@/stores/resync", () => ({ useResyncStore: () => ({ running: false, progress: "" }) }));
 vi.mock("vue-router", () => ({ useRouter: () => ({ push }) }));
+const reminderRef = ref<any>(null);
+vi.mock("@/composables/usePaymentReminder", () => ({ usePaymentReminder: () => ({ reminder: reminderRef, refresh: vi.fn() }) }));
 
 import SyncIndicator from "./SyncIndicator.vue";
 import ConnectionIcons from "./ConnectionIcons.vue";
@@ -38,6 +40,7 @@ afterEach(() => {
   linkRef.value = baseLink();
   queueRef.value = { configured: true, pending: 0, failed: 0, confirmedElsewhere: 0 };
   isAdmin.value = true;
+  reminderRef.value = null;
   push.mockClear();
 });
 
@@ -54,6 +57,17 @@ describe("SyncIndicator", () => {
     wrapper = mount(SyncIndicator, { global: { plugins: [ui] }, attachTo: document.body });
     expect(wrapper.find('[data-test="sync-internet"]').exists()).toBe(false);
     expect(wrapper.find('[data-test="sync-live"]').exists()).toBe(false);
+  });
+
+  it("says Payment due instead of Synced while kashi's payment reminder is on", async () => {
+    reminderRef.value = { logo: "", badge: "", title: "VPS", subtitle: "", message: "", lockSeconds: 5 };
+    show();
+    await flushPromises();
+    expect(text("sync-word")).toBe("Payment due");
+    expect(wrapper!.find('[data-test="sync-indicator"]').classes()).toContain("sync-status--bad");
+    reminderRef.value = null;
+    await flushPromises();
+    expect(text("sync-word")).toBe("Synced");
   });
 
   it("healthy: Synced, both link icons green, no spinner or extra line", () => {

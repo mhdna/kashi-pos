@@ -7,6 +7,8 @@ import { useResyncStore } from "@/stores/resync";
 import { useSyncStatus } from "@/composables/useSyncStatus";
 import { useLinkStatus } from "@/composables/useLinkStatus";
 import { ACTIVITY_HOLD_MS, describeLink, shouldHoldBusy, type Summary } from "@/lib/linkStatus";
+import { usePaymentReminder } from "@/composables/usePaymentReminder";
+import { syncLightWithReminder } from "@/lib/paymentReminder";
 
 // The nav rail's connection light: what the till is doing (spinner, "Products
 // 3/21"), whether the internet and the live link to central are up (the live
@@ -18,8 +20,14 @@ const resync = useResyncStore();
 const { status: syncStatus } = useSyncStatus();
 const { link, now } = useLinkStatus();
 
+const { reminder } = usePaymentReminder();
+
 const summary = computed(() =>
-  describeLink(link.value, syncStatus.value, { running: resync.running, progress: resync.progress }, now.value),
+  syncLightWithReminder(
+    describeLink(link.value, syncStatus.value, { running: resync.running, progress: resync.progress }, now.value),
+    reminder.value,
+    { word: t("Payment due"), title: t("This branch's server hosting is unpaid. Sync still works.") },
+  ),
 );
 
 // What the light shows: the live summary, except that "Synced" waits a moment

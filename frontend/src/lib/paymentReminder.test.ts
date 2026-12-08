@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canClose, reminderFromSettings, safeLogo } from "./paymentReminder";
+import { canClose, reminderFromSettings, safeLogo, syncLightWithReminder } from "./paymentReminder";
 
 // What GetAppSettings sends for an enabled card (payment_reminder.go).
 const card = {
@@ -55,5 +55,27 @@ describe("canClose", () => {
     expect(canClose(3)).toBe(false);
     expect(canClose(1)).toBe(false);
     expect(canClose(0)).toBe(true);
+  });
+});
+
+describe("syncLightWithReminder", () => {
+  const words = { word: "Payment due", title: "Unpaid" };
+  const synced = { tone: "ok", icon: "mdi-cloud-check", word: "Synced", sub: "", title: "All synced", spinner: { on: false, pct: null } };
+  const on = reminderFromSettings(card);
+
+  it("turns Synced into Payment due while the reminder is on", () => {
+    expect(syncLightWithReminder(synced, on, words)).toMatchObject({ tone: "bad", icon: "mdi-cloud-alert-outline", word: "Payment due", title: "Unpaid" });
+  });
+
+  it("leaves the light alone while the reminder is off", () => {
+    expect(syncLightWithReminder(synced, null, words)).toBe(synced);
+  });
+
+  it("still shows work in progress and real sync problems as they are", () => {
+    const busy = { ...synced, tone: "busy", word: "Sending", spinner: { on: true, pct: null } };
+    const bad = { ...synced, tone: "bad", word: "Offline" };
+    const attention = { ...synced, tone: "attention", word: "Waiting" };
+    const spinningOk = { ...synced, spinner: { on: true, pct: 40 } };
+    for (const s of [busy, bad, attention, spinningOk]) expect(syncLightWithReminder(s, on, words)).toBe(s);
   });
 });
