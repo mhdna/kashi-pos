@@ -195,6 +195,19 @@ Enum settings that can't be a flag live in `settings` columns:
 `oversell_mode`, `shift_receipt_upload_mode`, `quick_access_mode`,
 `receipt_theme` / `receipt_layout`, `display_prefs`.
 
+### Payment reminder (`payment_reminder.go`, migration 154)
+
+`settings.payment_reminder` is a JSON card kashi pushes per branch
+(`payment_reminder` in `update_settings`) when the shop is behind on what it
+owes, for example its server hosting. `''` or `enabled: false` is off. While it
+is on, the till shows the card after every sale and exchange checkout
+(`PaymentReminderDialog.vue`), and the cashier can only close it after
+`lock_seconds` (default 10, at most 60; Escape doesn't close it). Every word and
+the logo (an inline `data:image/...` or an `https` picture, at most 300 KB) come
+from kashi, so the card can name whichever provider the money is for. With
+`print_delay_seconds` above 0 (at most 30), every receipt waits that long
+before printing. The checkout itself is never refused.
+
 Most switches can be pushed per branch from central's Branch Settings (see
 `~/Code/kashi` and the per-branch settings checklist). Adding one that central
 can push touches both repos: the flag and its setter, `GetAppSettings`, the

@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import { canClose, reminderFromSettings, safeLogo } from "./paymentReminder";
+
+// What GetAppSettings sends for an enabled card (payment_reminder.go).
+const card = {
+  enabled: true,
+  logo: "data:image/png;base64,AAAA",
+  badge: "CANCELLATION WARNING",
+  title: "VPS hosting",
+  subtitle: "2 months unpaid: $80",
+  message: "Past due since 01/11/2026",
+  lock_seconds: 15,
+  print_delay_seconds: 5,
+};
+
+describe("reminderFromSettings", () => {
+  it("reads the card kashi sent", () => {
+    expect(reminderFromSettings(card)).toEqual({
+      logo: "data:image/png;base64,AAAA",
+      badge: "CANCELLATION WARNING",
+      title: "VPS hosting",
+      subtitle: "2 months unpaid: $80",
+      message: "Past due since 01/11/2026",
+      lockSeconds: 15,
+    });
+  });
+
+  it("is off for anything that isn't an enabled card", () => {
+    for (const off of [undefined, null, "", "x", 1, {}, { ...card, enabled: false }, { ...card, enabled: "true" }]) {
+      expect(reminderFromSettings(off)).toBeNull();
+    }
+  });
+
+  it("keeps the lock between 1 and 60 seconds", () => {
+    expect(reminderFromSettings({ ...card, lock_seconds: 0 })?.lockSeconds).toBe(10);
+    expect(reminderFromSettings({ ...card, lock_seconds: -5 })?.lockSeconds).toBe(10);
+    expect(reminderFromSettings({ ...card, lock_seconds: "abc" })?.lockSeconds).toBe(10);
+    expect(reminderFromSettings({ ...card, lock_seconds: 1 })?.lockSeconds).toBe(1);
+    expect(reminderFromSettings({ ...card, lock_seconds: 500 })?.lockSeconds).toBe(60);
+  });
+});
+
+describe("safeLogo", () => {
+  it("takes inline images and https pictures only", () => {
+    expect(safeLogo("data:image/svg+xml;base64,PHN2Zz4=")).toBe("data:image/svg+xml;base64,PHN2Zz4=");
+    expect(safeLogo("https://example.com/logo.png")).toBe("https://example.com/logo.png");
+    expect(safeLogo("http://example.com/logo.png")).toBe("");
+    expect(safeLogo("javascript:alert(1)")).toBe("");
+    expect(safeLogo("data:text/html;base64,AAAA")).toBe("");
+  });
+});
+
+describe("canClose", () => {
+  it("only once the countdown is over", () => {
+    expect(canClose(3)).toBe(false);
+    expect(canClose(1)).toBe(false);
+    expect(canClose(0)).toBe(true);
+  });
+});

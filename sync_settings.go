@@ -103,6 +103,8 @@ type branchSettingsPayload struct {
 	ReceiptTheme  string `json:"receipt_theme"`
 	ReceiptLayout string `json:"receipt_layout"`
 	ReceiptTexts  string `json:"receipt_texts"`
+	// The after-checkout "please pay" card (payment_reminder.go), "" when off.
+	PaymentReminder string `json:"payment_reminder"`
 
 	// per-machine device identifiers -- reported for display only; the
 	// admin UI defaults these to "managed at the branch".
@@ -325,6 +327,7 @@ func (a *App) pushSettings(ctx context.Context, client *centralClient) error {
 		ReceiptTheme:     receiptThemeID,
 		ReceiptLayout:    receiptLayoutID,
 		ReceiptTexts:     s.ReceiptTexts,
+		PaymentReminder:  s.PaymentReminder,
 
 		PrinterID:      strings.TrimSpace(s.PrinterID),
 		ReceiptPrinter: strings.TrimSpace(s.ReceiptPrinter),

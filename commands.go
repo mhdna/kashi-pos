@@ -199,6 +199,9 @@ type updateSettingsCommandPayload struct {
 	// ReceiptTexts is the receipt's wording and hidden parts as JSON
 	// (receipt_texts.go); "" is every default.
 	ReceiptTexts *string `json:"receipt_texts"`
+	// PaymentReminder is the after-checkout "please pay" card as JSON
+	// (payment_reminder.go); "" turns it off.
+	PaymentReminder *string `json:"payment_reminder"`
 
 	// per-machine device identifiers
 	PrinterID      *string `json:"printer_id"`
@@ -385,6 +388,12 @@ func (a *App) executeUpdateSettingsCommand(ctx context.Context, payload json.Raw
 	if p.ReceiptTexts != nil {
 		if err := a.SetReceiptTexts(*p.ReceiptTexts); err != nil {
 			return fmt.Errorf("update receipt texts: %w", err)
+		}
+	}
+
+	if p.PaymentReminder != nil {
+		if err := a.SetPaymentReminder(*p.PaymentReminder); err != nil {
+			return fmt.Errorf("update payment reminder: %w", err)
 		}
 	}
 

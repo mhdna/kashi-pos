@@ -433,6 +433,7 @@
       </k-card-actions>
     </k-card>
   </k-dialog>
+  <PaymentReminderDialog ref="paymentReminderDialog" />
 </template>
 
 <script lang="ts" setup>
@@ -481,6 +482,8 @@ import { barcodeFocusBlocked } from "@/lib/barcodeFocus";
 import { useProductGridMode } from "@/composables/useProductGridMode";
 import UnknownPicturesDialog from "@/components/UnknownPicturesDialog.vue";
 import UnknownPicturesCorner from "@/components/UnknownPicturesCorner.vue";
+import PaymentReminderDialog from "@/components/PaymentReminderDialog.vue";
+import { reminderFromSettings, type PaymentReminder } from "@/lib/paymentReminder";
 import ExchangeSummary from "@/components/ExchangeSummary.vue";
 import { checkoutPrints, exchangeDoneMessage } from "@/lib/returnReceipt";
 import ExchangeReturnsDialog from "@/components/ExchangeReturnsDialog.vue";
@@ -1573,6 +1576,9 @@ let unknownPicturesAnswer: ((ready: boolean) => void) | null = null;
 // unknown item is in the cart, so the phone takes pictures while the sale is
 // still being rung up. On: only once the cashier pays.
 const unknownPicturesAtCheckout = ref(false);
+// Kashi's "please pay" card, shown after every checkout while it is on.
+const paymentReminder = ref<PaymentReminder | null>(null);
+const paymentReminderDialog = ref<InstanceType<typeof PaymentReminderDialog> | null>(null);
 const unknownCartUnits = computed(() => unknownUnits());
 const showUnknownCorner = computed(
   () => !unknownPicturesAtCheckout.value && pageMode.value !== "settlement" && unknownCartUnits.value.length > 0,
@@ -1727,6 +1733,7 @@ async function onCheckout() {
     snackbar.icon = "";
     snackbar.show = true;
     playSuccessSound();
+    paymentReminderDialog.value?.show(paymentReminder.value);
     clearInvoice();
     exchangeState.value = null;
     notifyIncomeChanged();
@@ -1916,6 +1923,7 @@ async function loadAppSettings() {
     dealToggleEnabled.value = Boolean(settings?.dealToggleEnabled);
     unknownProductBarcode.value = String(settings?.unknownProductBarcode || "UNKNOWN");
     unknownPicturesAtCheckout.value = Boolean(settings?.unknownPicturesAtCheckout);
+    paymentReminder.value = reminderFromSettings(settings?.paymentReminder);
     priceEditCodes.value = String(settings?.priceEditCodes ?? "")
       .split(",")
       .map((code) => code.trim().toLowerCase())

@@ -486,6 +486,8 @@ export function SetOversellMode(arg1:string):Promise<void>;
 
 export function SetPageUnlocked(arg1:string,arg2:boolean):Promise<void>;
 
+export function SetPaymentReminder(arg1:string):Promise<void>;
+
 export function SetPerUnitItemPricesEnabled(arg1:boolean):Promise<void>;
 
 export function SetPriceChangeManualOverrideEnabled(arg1:boolean):Promise<void>;

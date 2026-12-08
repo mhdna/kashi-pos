@@ -66,3 +66,10 @@ UPDATE settings SET receipt_theme = ?, receipt_layout = ?;
 -- name: SetReceiptTexts :exec
 -- Narrow like SetReceiptLook: only central's update_settings sets it.
 UPDATE settings SET receipt_texts = ?;
+
+-- name: GetPaymentReminder :one
+SELECT payment_reminder FROM settings LIMIT 1;
+
+-- name: SetPaymentReminder :exec
+-- Narrow like SetReceiptTexts: only central's update_settings sets it.
+UPDATE settings SET payment_reminder = ?;
