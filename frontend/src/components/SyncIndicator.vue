@@ -26,7 +26,12 @@ const summary = computed(() =>
   syncLightWithReminder(
     describeLink(link.value, syncStatus.value, { running: resync.running, progress: resync.progress }, now.value),
     reminder.value,
-    { word: t("Payment due"), title: t("This branch's server hosting is unpaid. Sync still works.") },
+    {
+      word: t("Payment due"),
+      title: t("This branch's server hosting is unpaid. Sync still works."),
+      label: t("Server hosting"),
+      value: t("Unpaid"),
+    },
   ),
 );
 

@@ -65,6 +65,13 @@ describe("SyncIndicator", () => {
     await flushPromises();
     expect(text("sync-word")).toBe("Payment due");
     expect(wrapper!.find('[data-test="sync-indicator"]').classes()).toContain("sync-status--bad");
+    await wrapper!.find('[data-test="sync-indicator"]').trigger("click");
+    await flushPromises();
+    const row = document.querySelector('[data-test="sync-row-payment"]');
+    expect(row?.textContent).toContain("Server hosting");
+    expect(row?.textContent).toContain("Unpaid");
+    expect(row?.className).toContain("sync-row--bad");
+    expect(document.querySelector('[data-test="sync-row-internet"]')?.textContent).toContain("Connected");
     reminderRef.value = null;
     await flushPromises();
     expect(text("sync-word")).toBe("Synced");

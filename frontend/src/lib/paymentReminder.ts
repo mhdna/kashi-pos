@@ -1,3 +1,5 @@
+import type { Row, Summary } from "@/lib/linkStatus";
+
 // The "please pay" card kashi can turn on for a branch (payment_reminder.go).
 // While it is on, the till shows it after every checkout and the cashier can
 // only close it once the lock runs out.
@@ -41,13 +43,17 @@ export function canClose(remaining: number): boolean {
 }
 
 // While the reminder is on, the nav rail's sync light says so instead of
-// "Synced". Sync itself carries on; a real sync problem or work in progress
-// still shows as it is.
-export function syncLightWithReminder<S extends { tone: string; icon: string; word: string; sub: string; title: string; spinner: { on: boolean } }>(
-  summary: S,
+// "Synced", and its dialog opens with a red "Server hosting: Unpaid" row.
+// Sync itself carries on; a real sync problem or work in progress still shows
+// as it is, and the connection rows stay true.
+export function syncLightWithReminder(
+  summary: Summary,
   reminder: PaymentReminder | null,
-  words: { word: string; title: string },
-): S {
-  if (!reminder || summary.tone !== "ok" || summary.spinner.on) return summary;
-  return { ...summary, tone: "bad", icon: "mdi-cloud-alert-outline", word: words.word, sub: "", title: words.title };
+  words: { word: string; title: string; label: string; value: string },
+): Summary {
+  if (!reminder) return summary;
+  const row: Row = { key: "payment", label: words.label, state: "bad", value: words.value, detail: reminder.subtitle || reminder.message };
+  const out = { ...summary, rows: [row, ...summary.rows] };
+  if (summary.tone !== "ok" || summary.spinner.on) return out;
+  return { ...out, tone: "bad", icon: "mdi-cloud-alert-outline", word: words.word, sub: "", title: words.title };
 }

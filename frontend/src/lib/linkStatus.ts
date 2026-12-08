@@ -42,7 +42,7 @@ export interface QueueInfo {
 }
 
 export interface Row {
-  key: "internet" | "kashi" | "live" | "now" | "received" | "sent" | "queue";
+  key: "internet" | "kashi" | "live" | "now" | "received" | "sent" | "queue" | "payment";
   label: string;
   state: RowState;
   value: string;

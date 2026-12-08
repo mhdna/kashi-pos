@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { Summary } from "./linkStatus";
 import { canClose, reminderFromSettings, safeLogo, syncLightWithReminder } from "./paymentReminder";
 
 // What GetAppSettings sends for an enabled card (payment_reminder.go).
@@ -59,23 +60,35 @@ describe("canClose", () => {
 });
 
 describe("syncLightWithReminder", () => {
-  const words = { word: "Payment due", title: "Unpaid" };
-  const synced = { tone: "ok", icon: "mdi-cloud-check", word: "Synced", sub: "", title: "All synced", spinner: { on: false, pct: null } };
+  const words = { word: "Payment due", title: "Unpaid", label: "Server hosting", value: "Unpaid" };
+  const rows = [{ key: "internet", label: "Internet", state: "ok", value: "Connected", detail: "" }] as Summary["rows"];
+  const synced = {
+    tone: "ok", icon: "mdi-cloud-check", word: "Synced", sub: "", title: "All synced", spinner: { on: false, pct: null },
+    internetIcon: "", internetTone: "ok", liveIcon: "", liveTone: "ok", rows,
+  } as Summary;
   const on = reminderFromSettings(card);
 
-  it("turns Synced into Payment due while the reminder is on", () => {
-    expect(syncLightWithReminder(synced, on, words)).toMatchObject({ tone: "bad", icon: "mdi-cloud-alert-outline", word: "Payment due", title: "Unpaid" });
+  it("turns Synced into Payment due and adds the red hosting row first", () => {
+    const out = syncLightWithReminder(synced, on, words);
+    expect(out).toMatchObject({ tone: "bad", icon: "mdi-cloud-alert-outline", word: "Payment due", title: "Unpaid" });
+    expect(out.rows.map((r) => r.key)).toEqual(["payment", "internet"]);
+    expect(out.rows[0]).toEqual({ key: "payment", label: "Server hosting", state: "bad", value: "Unpaid", detail: "2 months unpaid: $80" });
+    expect(out.rows[1]).toEqual(rows[0]);
   });
 
   it("leaves the light alone while the reminder is off", () => {
     expect(syncLightWithReminder(synced, null, words)).toBe(synced);
   });
 
-  it("still shows work in progress and real sync problems as they are", () => {
-    const busy = { ...synced, tone: "busy", word: "Sending", spinner: { on: true, pct: null } };
-    const bad = { ...synced, tone: "bad", word: "Offline" };
-    const attention = { ...synced, tone: "attention", word: "Waiting" };
-    const spinningOk = { ...synced, spinner: { on: true, pct: 40 } };
-    for (const s of [busy, bad, attention, spinningOk]) expect(syncLightWithReminder(s, on, words)).toBe(s);
+  it("still shows work in progress and real sync problems as they are, with the hosting row", () => {
+    const busy = { ...synced, tone: "busy", word: "Sending", spinner: { on: true, pct: null } } as Summary;
+    const bad = { ...synced, tone: "bad", word: "Offline" } as Summary;
+    const attention = { ...synced, tone: "attention", word: "Waiting" } as Summary;
+    const spinningOk = { ...synced, spinner: { on: true, pct: 40 } } as Summary;
+    for (const s of [busy, bad, attention, spinningOk]) {
+      const out = syncLightWithReminder(s, on, words);
+      expect({ ...out, rows: s.rows }).toEqual(s);
+      expect(out.rows[0].key).toBe("payment");
+    }
   });
 });
