@@ -88,7 +88,7 @@ describe("syncLightWithReminder", () => {
     for (const s of [busy, bad, attention, spinningOk]) {
       const out = syncLightWithReminder(s, on, words);
       expect({ ...out, rows: s.rows }).toEqual(s);
-      expect(out.rows[0].key).toBe("payment");
+      expect(out.rows[0]?.key).toBe("payment");
     }
   });
 });
