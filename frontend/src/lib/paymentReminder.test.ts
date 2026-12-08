@@ -32,9 +32,9 @@ describe("reminderFromSettings", () => {
   });
 
   it("keeps the lock between 1 and 60 seconds", () => {
-    expect(reminderFromSettings({ ...card, lock_seconds: 0 })?.lockSeconds).toBe(10);
-    expect(reminderFromSettings({ ...card, lock_seconds: -5 })?.lockSeconds).toBe(10);
-    expect(reminderFromSettings({ ...card, lock_seconds: "abc" })?.lockSeconds).toBe(10);
+    expect(reminderFromSettings({ ...card, lock_seconds: 0 })?.lockSeconds).toBe(5);
+    expect(reminderFromSettings({ ...card, lock_seconds: -5 })?.lockSeconds).toBe(5);
+    expect(reminderFromSettings({ ...card, lock_seconds: "abc" })?.lockSeconds).toBe(5);
     expect(reminderFromSettings({ ...card, lock_seconds: 1 })?.lockSeconds).toBe(1);
     expect(reminderFromSettings({ ...card, lock_seconds: 500 })?.lockSeconds).toBe(60);
   });

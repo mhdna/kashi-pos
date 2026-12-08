@@ -202,7 +202,7 @@ Enum settings that can't be a flag live in `settings` columns:
 owes, for example its server hosting. `''` or `enabled: false` is off. While it
 is on, the till shows the card after every sale and exchange checkout
 (`PaymentReminderDialog.vue`), and the cashier can only close it after
-`lock_seconds` (default 10, at most 60; Escape doesn't close it). Every word and
+`lock_seconds` (default 5, at most 60; Escape doesn't close it). Every word and
 the logo (an inline `data:image/...` or an `https` picture, at most 300 KB) come
 from kashi, so the card can name whichever provider the money is for. With
 `print_delay_seconds` above 0 (at most 30), every receipt waits that long

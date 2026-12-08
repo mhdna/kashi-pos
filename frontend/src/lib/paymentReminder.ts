@@ -27,7 +27,7 @@ export function reminderFromSettings(raw: unknown): PaymentReminder | null {
     title: text(r.title),
     subtitle: text(r.subtitle),
     message: text(r.message),
-    lockSeconds: Number.isFinite(lock) && lock > 0 ? Math.min(lock, maxLockSeconds) : 10,
+    lockSeconds: Number.isFinite(lock) && lock > 0 ? Math.min(lock, maxLockSeconds) : 5,
   };
 }
 

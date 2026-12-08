@@ -25,7 +25,7 @@ type PaymentReminder struct {
 }
 
 const (
-	paymentReminderDefaultLock = 10
+	paymentReminderDefaultLock = 5
 	paymentReminderMaxLock     = 60
 	paymentReminderMaxDelay    = 30
 	// A logo is stored inline; anything bigger than this is refused rather
