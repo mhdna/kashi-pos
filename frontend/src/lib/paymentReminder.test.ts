@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Summary } from "./linkStatus";
-import { canClose, reminderFromSettings, safeLogo, syncLightWithReminder } from "./paymentReminder";
+import { canClose, reminderFromSettings, safeLogo, stopCountdown, syncLightWithReminder } from "./paymentReminder";
 
 // What GetAppSettings sends for an enabled card (payment_reminder.go).
 const card = {
@@ -12,6 +12,7 @@ const card = {
   message: "Past due since 01/11/2026",
   lock_seconds: 15,
   print_delay_seconds: 5,
+  stop_date: "2026-12-20",
 };
 
 describe("reminderFromSettings", () => {
@@ -23,6 +24,7 @@ describe("reminderFromSettings", () => {
       subtitle: "2 months unpaid: $80",
       message: "Past due since 01/11/2026",
       lockSeconds: 15,
+      stopDate: "2026-12-20",
     });
   });
 
@@ -48,6 +50,30 @@ describe("safeLogo", () => {
     expect(safeLogo("http://example.com/logo.png")).toBe("");
     expect(safeLogo("javascript:alert(1)")).toBe("");
     expect(safeLogo("data:text/html;base64,AAAA")).toBe("");
+  });
+});
+
+describe("stopCountdown", () => {
+  const at = (y: number, m: number, d: number, h = 12) => new Date(y, m - 1, d, h);
+
+  it("counts the calendar days left to the stop date", () => {
+    expect(stopCountdown("2026-12-20", at(2026, 12, 8))).toEqual({ days: 12, date: "20/12/2026" });
+    expect(stopCountdown("2026-12-20", at(2026, 12, 8, 0))).toEqual({ days: 12, date: "20/12/2026" });
+    expect(stopCountdown("2026-12-20", at(2026, 12, 8, 23))).toEqual({ days: 12, date: "20/12/2026" });
+    expect(stopCountdown("2026-12-20", at(2026, 12, 19))?.days).toBe(1);
+    expect(stopCountdown("2026-12-20", at(2026, 12, 20))?.days).toBe(0);
+    expect(stopCountdown("2027-01-02", at(2026, 12, 31))?.days).toBe(2);
+    expect(stopCountdown("2027-03-30", at(2027, 3, 20))?.days).toBe(10);
+  });
+
+  it("stays at 0 past the date", () => {
+    expect(stopCountdown("2026-12-20", at(2027, 1, 5))?.days).toBe(0);
+  });
+
+  it("is null without a readable date", () => {
+    for (const bad of ["", "20/12/2026", "soon"]) expect(stopCountdown(bad, at(2026, 12, 8))).toBeNull();
+    expect(reminderFromSettings({ ...card, stop_date: "20/12/2026" })?.stopDate).toBe("");
+    expect(reminderFromSettings({ ...card, stop_date: 5 })?.stopDate).toBe("");
   });
 });
 

@@ -10,6 +10,7 @@
       <div class="payment-reminder__title" data-test="reminder-title">{{ reminder?.title }}</div>
       <div v-if="reminder?.subtitle" class="payment-reminder__subtitle" data-test="reminder-subtitle">{{ reminder.subtitle }}</div>
       <div class="payment-reminder__message" data-test="reminder-message">{{ reminder?.message }}</div>
+      <div v-if="stopNote" class="payment-reminder__stop" data-test="reminder-stop">{{ stopNote }}</div>
       <div class="d-flex justify-end mt-6">
         <k-btn :disabled="!closable" variant="flat" color="error" size="large" data-test="reminder-close" @click="close">
           {{ closable ? t("Close") : t("Close ({seconds})", { seconds: remaining }) }}
@@ -22,12 +23,21 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref } from "vue";
 import { t } from "@/i18n";
-import { canClose, type PaymentReminder } from "@/lib/paymentReminder";
+import { canClose, stopCountdown, type PaymentReminder } from "@/lib/paymentReminder";
 
 const reminder = ref<PaymentReminder | null>(null);
 const open = ref(false);
 const remaining = ref(0);
 const closable = computed(() => canClose(remaining.value));
+const shownAt = ref(new Date());
+// "This till stops working in 12 days, on 20/12/2026." when kashi set a date.
+const stopNote = computed(() => {
+  const left = stopCountdown(reminder.value?.stopDate ?? "", shownAt.value);
+  if (!left) return "";
+  if (left.days === 0) return t("This till stops working today.");
+  if (left.days === 1) return t("This till stops working tomorrow, {date}.", { date: left.date });
+  return t("This till stops working in {days} days, on {date}.", { days: left.days, date: left.date });
+});
 let timer: ReturnType<typeof setInterval> | undefined;
 
 function stop() {
@@ -44,6 +54,7 @@ function show(card: PaymentReminder | null): Promise<void> {
   stop();
   resolveClosed?.();
   reminder.value = card;
+  shownAt.value = new Date();
   remaining.value = card.lockSeconds;
   open.value = true;
   timer = setInterval(() => {
@@ -95,6 +106,12 @@ defineExpose({ show, open });
 .payment-reminder__subtitle {
   font-size: 1.15rem;
   margin-top: 6px;
+}
+.payment-reminder__stop {
+  color: #c62828;
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin-top: 12px;
 }
 .payment-reminder__message {
   color: #c62828;

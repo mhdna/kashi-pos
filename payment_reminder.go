@@ -22,6 +22,9 @@ type PaymentReminder struct {
 	Message           string `json:"message"`  // the red line
 	LockSeconds       int64  `json:"lock_seconds"`
 	PrintDelaySeconds int64  `json:"print_delay_seconds"`
+	// StopDate (YYYY-MM-DD) is the day the card says the till stops working;
+	// the card counts the days down to it. Only a note: nothing stops.
+	StopDate string `json:"stop_date"`
 }
 
 const (
@@ -41,6 +44,10 @@ func normalizePaymentReminder(r PaymentReminder) PaymentReminder {
 	r.Title = strings.TrimSpace(r.Title)
 	r.Subtitle = strings.TrimSpace(r.Subtitle)
 	r.Message = strings.TrimSpace(r.Message)
+	r.StopDate = strings.TrimSpace(r.StopDate)
+	if _, err := time.Parse("2006-01-02", r.StopDate); err != nil {
+		r.StopDate = ""
+	}
 	if r.Badge == "" {
 		r.Badge = "PAYMENT OVERDUE"
 	}

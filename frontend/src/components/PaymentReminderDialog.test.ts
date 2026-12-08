@@ -99,6 +99,21 @@ describe("PaymentReminderDialog", () => {
     wrapper.unmount();
   });
 
+  it("counts the days down to kashi's stop date", async () => {
+    const wrapper = mountDialog();
+    const say = async (now: Date, stop: string) => {
+      vi.setSystemTime(now);
+      (wrapper.vm as any).show({ ...card, stopDate: stop });
+      await nextTick();
+      return q("[data-test=reminder-stop]")?.textContent ?? null;
+    };
+    expect(await say(new Date(2026, 11, 8, 15), "2026-12-20")).toBe("This till stops working in 12 days, on 20/12/2026.");
+    expect(await say(new Date(2026, 11, 19, 9), "2026-12-20")).toBe("This till stops working tomorrow, 20/12/2026.");
+    expect(await say(new Date(2026, 11, 22, 9), "2026-12-20")).toBe("This till stops working today.");
+    expect(await say(new Date(2026, 11, 8, 15), "")).toBeNull();
+    wrapper.unmount();
+  });
+
   it("shows nothing while the reminder is off", async () => {
     const wrapper = mountDialog();
     (wrapper.vm as any).show(null);

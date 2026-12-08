@@ -11,6 +11,7 @@ export interface PaymentReminder {
   subtitle: string;
   message: string;
   lockSeconds: number;
+  stopDate: string; // YYYY-MM-DD or ""
 }
 
 const maxLockSeconds = 60;
@@ -30,12 +31,26 @@ export function reminderFromSettings(raw: unknown): PaymentReminder | null {
     subtitle: text(r.subtitle),
     message: text(r.message),
     lockSeconds: Number.isFinite(lock) && lock > 0 ? Math.min(lock, maxLockSeconds) : 5,
+    stopDate: /^\d{4}-\d{2}-\d{2}$/.test(text(r.stop_date)) ? text(r.stop_date) : "",
   };
 }
 
 // Only an inline image or an https picture; anything else shows the icon.
 export function safeLogo(logo: string): string {
   return /^data:image\/[a-z+.-]+;base64,/i.test(logo) || /^https:\/\//i.test(logo) ? logo : "";
+}
+
+// The days left until the card's stop date, counted in the till's own
+// calendar days, and the date as DD/MM/YYYY; null without a date. Past the
+// date, days stays 0.
+export function stopCountdown(stopDate: string, now: Date): { days: number; date: string } | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(stopDate);
+  if (!m) return null;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const stop = Date.UTC(y, mo - 1, d);
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const days = Math.max(0, Math.round((stop - today) / 86_400_000));
+  return { days, date: `${m[3]}/${m[2]}/${m[1]}` };
 }
 
 export function canClose(remaining: number): boolean {

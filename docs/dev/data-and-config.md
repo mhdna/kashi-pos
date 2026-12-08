@@ -207,7 +207,10 @@ only once the cashier closes it. The cashier can only close it after
 the logo (an inline `data:image/...` or an `https` picture, at most 300 KB) come
 from kashi, so the card can name whichever provider the money is for. With
 `print_delay_seconds` above 0 (at most 30), every receipt waits that long
-before printing. The checkout itself is never refused. While it is on, the nav
+before printing. With a `stop_date` (YYYY-MM-DD), the card adds a bold red
+"This till stops working in N days, on DD/MM/YYYY." counted in the till's
+calendar days (`stopCountdown`); it is only a note, nothing stops on that
+day. The checkout itself is never refused. While it is on, the nav
 rail's sync light says "Payment due" in red instead of "Synced", and its dialog opens with a red "Server hosting: Unpaid" row
 (`syncLightWithReminder`); sync carries on, and work in progress or a real sync
 problem still shows as it is.

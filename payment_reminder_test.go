@@ -47,12 +47,12 @@ func TestPaymentReminderOnAndOffFromCentral(t *testing.T) {
 	if app.paymentReminder().Enabled {
 		t.Fatal("a fresh till has the reminder on")
 	}
-	err := sendPaymentReminder(t, app, `{"enabled":true,"logo":"data:image/png;base64,AAAA","badge":" CANCELLATION WARNING ","title":"VPS hosting","subtitle":"2 months unpaid: $80","message":"Past due since 01/11/2026","lock_seconds":15,"print_delay_seconds":5}`)
+	err := sendPaymentReminder(t, app, `{"enabled":true,"logo":"data:image/png;base64,AAAA","badge":" CANCELLATION WARNING ","title":"VPS hosting","subtitle":"2 months unpaid: $80","message":"Past due since 01/11/2026","lock_seconds":15,"print_delay_seconds":5,"stop_date":"2026-12-20"}`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	got := app.paymentReminder()
-	want := PaymentReminder{Enabled: true, Logo: "data:image/png;base64,AAAA", Badge: "CANCELLATION WARNING", Title: "VPS hosting", Subtitle: "2 months unpaid: $80", Message: "Past due since 01/11/2026", LockSeconds: 15, PrintDelaySeconds: 5}
+	want := PaymentReminder{Enabled: true, Logo: "data:image/png;base64,AAAA", Badge: "CANCELLATION WARNING", Title: "VPS hosting", Subtitle: "2 months unpaid: $80", Message: "Past due since 01/11/2026", LockSeconds: 15, PrintDelaySeconds: 5, StopDate: "2026-12-20"}
 	if got != want {
 		t.Fatalf("stored = %+v", got)
 	}
@@ -155,5 +155,17 @@ func TestPaymentReminderHoldsTheReceipt(t *testing.T) {
 	app.holdReceiptForPaymentReminder()
 	if len(slept) != 1 {
 		t.Fatalf("no delay set, but slept %v", slept)
+	}
+}
+
+// A stop date the till can't read is dropped rather than shown wrong.
+func TestPaymentReminderStopDate(t *testing.T) {
+	for in, want := range map[string]string{
+		"2027-01-15": "2027-01-15", " 2027-01-15 ": "2027-01-15",
+		"15/01/2027": "", "2027-13-01": "", "soon": "", "": "",
+	} {
+		if got := normalizePaymentReminder(PaymentReminder{Enabled: true, StopDate: in}).StopDate; got != want {
+			t.Errorf("stop date %q -> %q, want %q", in, got, want)
+		}
 	}
 }
