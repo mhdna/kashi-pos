@@ -68,6 +68,37 @@ describe("PaymentReminderDialog", () => {
     wrapper.unmount();
   });
 
+  // The checkout awaits show(): nothing is saved or printed before the
+  // cashier closes the card.
+  it("lets the checkout go on only once the card is closed", async () => {
+    const wrapper = mountDialog();
+    let closed = false;
+    void (wrapper.vm as any).show(card).then(() => (closed = true));
+    await nextTick();
+    vi.advanceTimersByTime(2000);
+    await Promise.resolve();
+    expect(closed).toBe(false);
+    (q("[data-test=reminder-close]") as HTMLButtonElement).click();
+    await Promise.resolve();
+    expect(closed).toBe(false);
+    vi.advanceTimersByTime(1000);
+    await nextTick();
+    (q("[data-test=reminder-close]") as HTMLButtonElement).click();
+    await nextTick();
+    await Promise.resolve();
+    expect(closed).toBe(true);
+    wrapper.unmount();
+  });
+
+  it("lets the checkout go on at once while the reminder is off", async () => {
+    const wrapper = mountDialog();
+    let closed = false;
+    void (wrapper.vm as any).show(null).then(() => (closed = true));
+    await Promise.resolve();
+    expect(closed).toBe(true);
+    wrapper.unmount();
+  });
+
   it("shows nothing while the reminder is off", async () => {
     const wrapper = mountDialog();
     (wrapper.vm as any).show(null);

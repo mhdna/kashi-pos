@@ -35,10 +35,14 @@ function stop() {
   timer = undefined;
 }
 
-// Shows the card; a null card (reminder off) does nothing.
-function show(card: PaymentReminder | null) {
-  if (!card) return;
+let resolveClosed: (() => void) | undefined;
+
+// Shows the card and resolves once the cashier closes it; a null card
+// (reminder off) resolves at once.
+function show(card: PaymentReminder | null): Promise<void> {
+  if (!card) return Promise.resolve();
   stop();
+  resolveClosed?.();
   reminder.value = card;
   remaining.value = card.lockSeconds;
   open.value = true;
@@ -46,11 +50,14 @@ function show(card: PaymentReminder | null) {
     remaining.value = Math.max(0, remaining.value - 1);
     if (remaining.value === 0) stop();
   }, 1000);
+  return new Promise((resolve) => (resolveClosed = resolve));
 }
 
 function close() {
   if (!closable.value) return;
   open.value = false;
+  resolveClosed?.();
+  resolveClosed = undefined;
 }
 
 onUnmounted(stop);

@@ -1691,6 +1691,10 @@ async function onCheckout() {
   if (!(await ensureUnknownPictures())) return;
   if (!(await confirmPricesIfUnusual())) return;
   if (!isExchange && !(await confirmOversellIfNeeded(json))) return;
+  // Kashi's "please pay" card comes first: nothing is saved or printed
+  // until the cashier closes it.
+  if (paymentReminderDialog.value?.open) return;
+  await paymentReminderDialog.value?.show(paymentReminder.value);
   printCashCents.value = calculator.value?.cashTotalCents ?? 0;
   // An exchange prints when central's "Print return and exchange receipts"
   // is on for this till (it arrives with the till's settings).
@@ -1733,7 +1737,6 @@ async function onCheckout() {
     snackbar.icon = "";
     snackbar.show = true;
     playSuccessSound();
-    paymentReminderDialog.value?.show(paymentReminder.value);
     clearInvoice();
     exchangeState.value = null;
     notifyIncomeChanged();

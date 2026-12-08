@@ -200,8 +200,9 @@ Enum settings that can't be a flag live in `settings` columns:
 `settings.payment_reminder` is a JSON card kashi pushes per branch
 (`payment_reminder` in `update_settings`) when the shop is behind on what it
 owes, for example its server hosting. `''` or `enabled: false` is off. While it
-is on, the till shows the card after every sale and exchange checkout
-(`PaymentReminderDialog.vue`), and the cashier can only close it after
+is on, a sale or exchange checkout shows the card first
+(`PaymentReminderDialog.vue`), and the sale is saved and its receipt printed
+only once the cashier closes it. The cashier can only close it after
 `lock_seconds` (default 5, at most 60; Escape doesn't close it). Every word and
 the logo (an inline `data:image/...` or an `https` picture, at most 300 KB) come
 from kashi, so the card can name whichever provider the money is for. With
