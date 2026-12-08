@@ -724,6 +724,7 @@ type Setting struct {
 	ReceiptTheme              string         `json:"receiptTheme"`
 	ReceiptLayout             string         `json:"receiptLayout"`
 	ReceiptTexts              string         `json:"receiptTexts"`
+	PaymentReminder           string         `json:"paymentReminder"`
 }
 
 type Shift struct {

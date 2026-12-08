@@ -970,6 +970,10 @@ export function SetPageUnlocked(arg1, arg2) {
   return window['go']['main']['App']['SetPageUnlocked'](arg1, arg2);
 }
 
+export function SetPaymentReminder(arg1) {
+  return window['go']['main']['App']['SetPaymentReminder'](arg1);
+}
+
 export function SetPerUnitItemPricesEnabled(arg1) {
   return window['go']['main']['App']['SetPerUnitItemPricesEnabled'](arg1);
 }

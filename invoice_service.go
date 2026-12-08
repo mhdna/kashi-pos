@@ -971,6 +971,7 @@ func (a *App) printReceipt(items []receipt.InvoiceItem, storeName, branch, phone
 		return fmt.Errorf("no receipt printer configured")
 	}
 	notes = strings.TrimSpace(notes)
+	a.holdReceiptForPaymentReminder()
 
 	currencyCache := make(map[string]receipt.ReceiptCurrency)
 	receiptPayments := make([]receipt.ReceiptPayment, 0, len(payments))

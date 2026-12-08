@@ -324,6 +324,7 @@ type Querier interface {
 	// much went on account (the client still owes it), so the till can say so.
 	GetMonthSalesSummary(ctx context.Context, yearMonth string) (GetMonthSalesSummaryRow, error)
 	GetOpenShift(ctx context.Context) (Shift, error)
+	GetPaymentReminder(ctx context.Context) (string, error)
 	GetPermissionByID(ctx context.Context, id int64) (Permission, error)
 	GetPermissionByName(ctx context.Context, name string) (Permission, error)
 	GetPriceListByID(ctx context.Context, id int64) (PriceList, error)
@@ -734,6 +735,8 @@ type Querier interface {
 	// The screen's own edits: stored so they're reported to central, rev untouched.
 	SetLocalDisplayPrefs(ctx context.Context, displayPrefs string) error
 	SetOversellMode(ctx context.Context, oversellMode string) error
+	// Narrow like SetReceiptTexts: only central's update_settings sets it.
+	SetPaymentReminder(ctx context.Context, paymentReminder string) error
 	SetPriceEditCodes(ctx context.Context, priceEditCodes string) error
 	SetProductActive(ctx context.Context, arg SetProductActiveParams) error
 	SetProductAttribute(ctx context.Context, arg SetProductAttributeParams) error
