@@ -211,7 +211,7 @@ before printing. With a `stop_date` (YYYY-MM-DD), the card adds a bold red
 "This till stops working in N days, on DD/MM/YYYY." counted in the till's
 calendar days (`stopCountdown`); it is only a note, nothing stops on that
 day. The checkout itself is never refused. While it is on, the nav
-rail's sync light says "Payment due" in red instead of "Synced", and its dialog opens with a red "Server hosting: Unpaid" row
+rail's sync light says "Sync at risk" in red instead of "Synced", and its dialog opens with a red "Server hosting: Unpaid" row
 (`syncLightWithReminder`); sync carries on, and work in progress or a real sync
 problem still shows as it is.
 

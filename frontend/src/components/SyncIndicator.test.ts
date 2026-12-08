@@ -59,11 +59,11 @@ describe("SyncIndicator", () => {
     expect(wrapper.find('[data-test="sync-live"]').exists()).toBe(false);
   });
 
-  it("says Payment due instead of Synced while kashi's payment reminder is on", async () => {
+  it("says Sync at risk instead of Synced while kashi's payment reminder is on", async () => {
     reminderRef.value = { logo: "", badge: "", title: "VPS", subtitle: "", message: "", lockSeconds: 5 };
     show();
     await flushPromises();
-    expect(text("sync-word")).toBe("Payment due");
+    expect(text("sync-word")).toBe("Sync at risk");
     expect(wrapper!.find('[data-test="sync-indicator"]').classes()).toContain("sync-status--bad");
     await wrapper!.find('[data-test="sync-indicator"]').trigger("click");
     await flushPromises();

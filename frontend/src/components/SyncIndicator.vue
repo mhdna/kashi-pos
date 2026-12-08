@@ -27,8 +27,8 @@ const summary = computed(() =>
     describeLink(link.value, syncStatus.value, { running: resync.running, progress: resync.progress }, now.value),
     reminder.value,
     {
-      word: t("Payment due"),
-      title: t("This branch's server hosting is unpaid. Sync still works."),
+      word: t("Sync at risk"),
+      title: t("Server hosting is unpaid. Sync stops if it isn't paid."),
       label: t("Server hosting"),
       value: t("Unpaid"),
     },
