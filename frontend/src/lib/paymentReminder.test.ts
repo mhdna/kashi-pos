@@ -63,7 +63,7 @@ describe("syncLightWithReminder", () => {
   const words = { word: "Payment due", title: "Unpaid", label: "Server hosting", value: "Unpaid" };
   const rows = [{ key: "internet", label: "Internet", state: "ok", value: "Connected", detail: "" }] as Summary["rows"];
   const synced = {
-    tone: "ok", icon: "mdi-cloud-check", word: "Synced", sub: "", title: "All synced", spinner: { on: false, pct: null },
+    tone: "ok", icon: "mdi-cloud-check-variant", word: "Synced", sub: "", title: "All synced", spinner: { on: false, pct: null },
     internetIcon: "", internetTone: "ok", liveIcon: "", liveTone: "ok", rows,
   } as Summary;
   const on = reminderFromSettings(card);
