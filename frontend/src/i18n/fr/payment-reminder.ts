@@ -2,7 +2,7 @@
 // texts come from kashi as written.
 export default {
   "Close ({seconds})": "Fermer ({seconds})",
-  "Sync at risk": "Synchro menacée",
+  "Hosting error": "Erreur d’hébergement",
   "Server hosting": "Hébergement du serveur",
   "Unpaid": "Impayé",
   "This till stops working today.": "Cette caisse cesse de fonctionner aujourd'hui.",
