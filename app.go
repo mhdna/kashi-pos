@@ -50,6 +50,13 @@ type App struct {
 	attendancePush      *attendancePushServer
 	attendancePushStop  chan struct{}
 	attendanceKick      chan struct{}
+	// Staff written to the attendance machine (attendance_staff.go).
+	attendanceStaffKick        chan struct{}
+	attendanceStaffStop        chan struct{}
+	attendanceStaffMu          sync.Mutex
+	attendanceFaces            attendanceFaces
+	attendanceFaceBaseOverride string
+	attendanceStaffClock       func() time.Time
 	// attendanceSyncMu serializes SyncAttendance: the attendance page, the
 	// fallback poll and the device's push can all trigger one at once.
 	attendanceSyncMu sync.Mutex
@@ -342,6 +349,7 @@ func (a *App) openDatabase(path string, createIfMissing bool) error {
 	a.startWSClient()
 	a.startAttendanceProbe()
 	a.startAttendancePushServer()
+	a.startAttendanceStaffSync()
 	a.startUpdater()
 	a.startDeviceWatch()
 	return nil
@@ -432,6 +440,7 @@ func (a *App) switchDatabase(path string, createIfMissing bool) error {
 		a.stopSyncWorker()
 		a.stopAttendanceProbe()
 		a.stopAttendancePushServer(context.Background())
+		a.stopAttendanceStaffSync()
 		a.stopUpdater()
 		a.backgroundWG.Wait()
 		// stopWSClient/stopSyncWorker leave their channels set (see
@@ -494,6 +503,7 @@ func (a *App) shutdown(ctx context.Context) {
 	a.stopSyncWorker()
 	a.stopAttendanceProbe()
 	a.stopAttendancePushServer(ctx)
+	a.stopAttendanceStaffSync()
 	a.stopUpdater()
 	// Both signaled to stop above; wait for them to actually finish before
 	// touching a.conn below — a goroutine still mid-tick when the

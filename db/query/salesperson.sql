@@ -53,3 +53,8 @@ UPDATE salespersons SET attendance_user_id = ? WHERE remote_id = ?;
 
 -- name: SetSalespersonIsSalespersonByRemoteID :exec
 UPDATE salespersons SET is_salesperson = ? WHERE remote_id = ?;
+
+-- name: SetSalespersonPhotoShaByRemoteID :exec
+-- kashi's photo_sha for this person: a change makes the till resend them to
+-- the attendance machine (attendance_staff.go).
+UPDATE salespersons SET photo_sha = ? WHERE remote_id = ?;

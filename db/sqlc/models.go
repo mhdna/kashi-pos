@@ -91,6 +91,14 @@ type AttendanceEventAudit struct {
 	ApprovedBy       string `json:"approvedBy"`
 }
 
+type AttendanceMachineStaff struct {
+	SalespersonID int64  `json:"salespersonId"`
+	Pushed        string `json:"pushed"`
+	DeviceUserID  string `json:"deviceUserId"`
+	Error         string `json:"error"`
+	TriedAt       string `json:"triedAt"`
+}
+
 type AttendanceSkippedSent struct {
 	Ref    string `json:"ref"`
 	SentAt string `json:"sentAt"`
@@ -651,6 +659,7 @@ type Salesperson struct {
 	IsActive         int64         `json:"isActive"`
 	Color            string        `json:"color"`
 	IsSalesperson    int64         `json:"isSalesperson"`
+	PhotoSha         string        `json:"photoSha"`
 }
 
 type SalespersonAttendanceEvent struct {
