@@ -549,4 +549,10 @@ export default {
   "kashi can change it too.": "kashi peut aussi la modifier.",
   "Till language changed": "Langue de la caisse modifiée",
   "Failed to change the till language": "Impossible de changer la langue de la caisse",
+  "Panel password": "Mot de passe du panneau",
+  "Panel password (saved)": "Mot de passe du panneau (enregistré)",
+  "Save the machine's panel password to send its access log to kashi.": "Enregistrez le mot de passe du panneau de la machine pour envoyer son journal d'accès à kashi.",
+  "Access log: {error}": "Journal d'accès : {error}",
+  "Access log: {count} waiting to reach kashi.": "Journal d'accès : {count} en attente d'envoi à kashi.",
+  "Access log: sent to kashi.": "Journal d'accès : envoyé à kashi.",
 };

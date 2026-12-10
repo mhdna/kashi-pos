@@ -134,6 +134,8 @@ func (a *App) runAttendancePushSync() {
 		}
 		imported, _ := result["events"].(int)
 		if imported > 0 {
+			// The door log entry exists, so its access log entry does too.
+			a.kickAccessLog()
 			return
 		}
 		if attempt == 0 {
