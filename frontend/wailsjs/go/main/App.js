@@ -282,6 +282,10 @@ export function GetAttendanceConfig() {
   return window['go']['main']['App']['GetAttendanceConfig']();
 }
 
+export function GetAttendanceMachineStaff() {
+  return window['go']['main']['App']['GetAttendanceMachineStaff']();
+}
+
 export function GetAttendanceManagerApprovalEnabled() {
   return window['go']['main']['App']['GetAttendanceManagerApprovalEnabled']();
 }

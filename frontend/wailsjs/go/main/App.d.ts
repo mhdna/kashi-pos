@@ -142,6 +142,8 @@ export function GetAppVersion():Promise<string>;
 
 export function GetAttendanceConfig():Promise<Record<string, any>>;
 
+export function GetAttendanceMachineStaff():Promise<Array<Record<string, any>>>;
+
 export function GetAttendanceManagerApprovalEnabled():Promise<boolean>;
 
 export function GetAttendanceStatus():Promise<Record<string, any>>;
