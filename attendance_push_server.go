@@ -45,6 +45,7 @@ func (a *App) startAttendancePushServer() {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/attendance/ping", a.handleAttendancePing)
+	mux.HandleFunc("/attendance/face/", a.handleAttendanceFace)
 	s := &attendancePushServer{server: &http.Server{
 		Addr:              addr,
 		Handler:           mux,

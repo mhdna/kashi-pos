@@ -333,6 +333,9 @@ type syncedSalesperson struct {
 	// sell). Nil from an older central: leave the till's value, which
 	// defaults to selling.
 	IsSalesperson *bool `json:"is_salesperson"`
+	// kashi's face photo for the attendance machine, as a content hash ('' =
+	// none). Nil from an older central: leave the till's value.
+	PhotoSha *string `json:"photo_sha"`
 }
 
 // applySyncedSalesperson upserts by remote_id. A remote_id it hasn't seen is
@@ -347,6 +350,14 @@ func applySyncedSalesperson(ctx context.Context, q *db.Queries, s syncedSalesper
 		if err := q.SetSalespersonIsSalespersonByRemoteID(ctx, db.SetSalespersonIsSalespersonByRemoteIDParams{
 			IsSalesperson: boolToInt64(*s.IsSalesperson),
 			RemoteID:      sql.NullInt64{Int64: s.ID, Valid: true},
+		}); err != nil {
+			return err
+		}
+	}
+	if s.PhotoSha != nil {
+		if err := q.SetSalespersonPhotoShaByRemoteID(ctx, db.SetSalespersonPhotoShaByRemoteIDParams{
+			PhotoSha: strings.TrimSpace(*s.PhotoSha),
+			RemoteID: sql.NullInt64{Int64: s.ID, Valid: true},
 		}); err != nil {
 			return err
 		}
@@ -877,6 +888,9 @@ func (a *App) pullEntityLocked(ctx context.Context, client *centralClient, entit
 	}
 	if changed {
 		a.emitSyncApplied(entity)
+		if entity == "salespersons" {
+			a.kickAttendanceStaff()
+		}
 	}
 
 	return changed, nil

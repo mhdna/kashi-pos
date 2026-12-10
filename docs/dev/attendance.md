@@ -133,3 +133,19 @@ other till passwords.
   central.
 - The "checked in" popup only shows for punches less than 2 minutes old, at
   most 5 at a time, so a catch-up import doesn't flood the screen.
+
+## Staff on the machine
+
+Code: `attendance_staff.go`. kashi is where staff are added and edited (Branches, Staff: name, attendance ID, face photo). The till writes them to the Akuvox through its HTTP API, so nobody uses the machine's admin panel.
+
+| Topic | Rule |
+| --- | --- |
+| When | On start, after a salespersons pull that changed something, and every 2 minutes. Only active people with an attendance ID. |
+| What changed | `attendance_machine_staff.pushed` keeps `<id>\|<name>\|<photo sha>` last written; equal means nothing to do. `photo_sha` comes from kashi's salespersons feed. |
+| Calls | `GET /api/user/get`, `POST /api/user/add` (answers retcode 1 when saved), `POST /api/user/set` by the machine's row `ID`. |
+| Photo | Fetched from kashi (`/branch/salesperson_photos/:remote_id`), handed over as `FaceUrl` = `http://<till>:8789/attendance/face/<token>.jpg`, served only to the machine's IP for 5 minutes. retcode -2 "Only face failed" = no usable face. |
+| First pass | Someone already on the machine under their ID, with no photo in kashi, is adopted as is (not renamed to kashi's spelling). |
+| ID change | The same machine row gets the new ID (`device_user_id`). An ID another machine user has is refused, never overwritten. |
+| Failures | Saved in `error`/`tried_at`; the same attempt waits 15 minutes, a change in kashi is tried at once. `GetAttendanceMachineStaff` lists them. |
+| Never | Deletes users or wipes faces. Inactive staff and a removed photo leave the machine as it is. |
+

@@ -56,6 +56,8 @@ func undoMigrationsAfter150(conn *sql.DB) error {
 		`DROP TABLE IF EXISTS client_sources`,
 		`ALTER TABLE clients DROP COLUMN source_uid`,
 		`ALTER TABLE settings DROP COLUMN payment_reminder`,
+		`DROP TABLE IF EXISTS attendance_machine_staff`,
+		`ALTER TABLE salespersons DROP COLUMN photo_sha`,
 	} {
 		if _, err := conn.Exec(stmt); err != nil {
 			return err
