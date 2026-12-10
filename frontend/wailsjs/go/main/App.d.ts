@@ -142,6 +142,8 @@ export function GetAppVersion():Promise<string>;
 
 export function GetAttendanceConfig():Promise<Record<string, any>>;
 
+export function GetAttendanceAccessLogStatus():Promise<Record<string, any>>;
+
 export function GetAttendanceMachineStaff():Promise<Array<Record<string, any>>>;
 
 export function GetAttendanceManagerApprovalEnabled():Promise<boolean>;
@@ -571,6 +573,8 @@ export function TakeResumeSession():Promise<Record<string, any>>;
 export function UnknownItemSessionStatus(arg1:string):Promise<Record<string, any>>;
 
 export function UpdateAdminConfig(arg1:boolean,arg2:string,arg3:string):Promise<void>;
+
+export function UpdateAttendancePanelPassword(arg1:string):Promise<void>;
 
 export function UpdateAttendanceApproverPassword(arg1:string):Promise<void>;
 

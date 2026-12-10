@@ -624,3 +624,34 @@ func TestAttendanceStaff_RandomEditsKeepMachineConsistent(t *testing.T) {
 		}
 	}
 }
+
+// A photo kashi took from a punch never reaches the machine: the till keeps
+// no photo for that person, so it neither fetches nor sends one, while the
+// name and ID still go on the machine.
+func TestApplySyncedSalesperson_PunchPhotoIsNotForTheMachine(t *testing.T) {
+	app, store := setUpTestAttendanceApp(t, "")
+	ctx := context.Background()
+	sha := "aedcab7cdfb38864"
+	read := func() string {
+		var got string
+		if err := app.conn.QueryRow(`SELECT photo_sha FROM salespersons WHERE remote_id = 7`).Scan(&got); err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	for _, tc := range []struct {
+		source, want string
+	}{{"punch", ""}, {"upload", sha}, {"", sha}, {"punch", ""}} {
+		if err := applySyncedSalesperson(ctx, store.Queries, syncedSalesperson{ID: 7, Name: "Rama", IsActive: true, PhotoSha: &sha, PhotoSource: tc.source}); err != nil {
+			t.Fatal(err)
+		}
+		if got := read(); got != tc.want {
+			t.Fatalf("source %q: photo_sha %q, want %q", tc.source, got, tc.want)
+		}
+	}
+	// kashi's real salespersons row decodes with its source.
+	var row syncedSalesperson
+	if err := json.Unmarshal([]byte(`{"id":7,"name":"Rama","photo_sha":"aedcab7cdfb38864","photo_source":"punch"}`), &row); err != nil || row.PhotoSource != "punch" {
+		t.Fatalf("decoded %+v (%v)", row, err)
+	}
+}

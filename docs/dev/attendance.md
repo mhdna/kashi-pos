@@ -148,4 +148,19 @@ Code: `attendance_staff.go`. kashi is where staff are added and edited (Branches
 | ID change | The same machine row gets the new ID (`device_user_id`). An ID another machine user has is refused, never overwritten. |
 | Failures | Saved in `error`/`tried_at`; the same attempt waits 15 minutes, a change in kashi is tried at once. `GetAttendanceMachineStaff` lists them. |
 | Never | Deletes users or wipes faces. Inactive staff and a removed photo leave the machine as it is. |
+| Punch photos | kashi may take a person's photo from their face punch (`photo_source` = `punch`). The pull stores no `photo_sha` for it, so it is never sent back to the machine (kashi also refuses to serve it to a till). |
 
+## Access log to kashi
+
+Code: `akuvox_panel.go`, `attendance_access_log.go`. Every entry at the door (staff, visitors, refused faces) with its camera snapshot goes to kashi's Access log page.
+
+| Topic | Rule |
+| --- | --- |
+| Needs | The machine's **web panel** admin password, saved in Settings, Attendance machine (`attendance_config.akuvox_panel_password`). Never synced, logged or shown back. Empty = off. |
+| Login | `POST /web` login `set` with `rBd3mQ68jfEGo3K3`+password answers `encrypt`; `login` with `admin`+encrypt answers `token`; calls carry `session=<token>&web=1`. One login per pass, logout after. |
+| Lockout | 3 wrong passwords lock the panel 3 minutes (retcode -3). A refused password is not tried again for 15 minutes; a new password is tried at once. |
+| Reading | `GET /web/accesslog/get?page=N&logstatus=3&starttime&endtime`, 15 a page, newest first, until an id at or below `access_log_last_id`. First run: 2 days back; at most 30 days; a newest id below the last one read means the log was wiped, read again. |
+| Pictures | `/Image/DoorPicture/<picture>`, tried without the session, then with it. 404 or a non-image answer = not there; asked on 3 passes, then `missing`. |
+| When | On start, after a punch is imported (ping), every 15 minutes. |
+| Outbox | `attendance_access_log_outbox`: `POST /branch/access_log` (200 a batch, id order), then `PUT /branch/access_log/:id/picture` (multipart `picture`), blob cleared once sent. kashi ignores repeats. A 404 (older kashi) or offline keeps everything; a 4xx on a picture drops just that picture. Sent rows go after 3 days. |
+| Status | `GetAttendanceAccessLogStatus`: password set, entries and pictures waiting, last error (shown under the settings card). |

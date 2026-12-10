@@ -1442,6 +1442,18 @@
               <k-text-field v-model="form.akuvoxUsername" :placeholder="t('Device username')" variant="outlined" density="compact" hide-details />
               <k-text-field v-model="form.akuvoxPassword" :placeholder="t('Device password')" type="password" variant="outlined" density="compact" hide-details />
               <k-text-field v-model="form.attendanceApproverPassword" :placeholder="t('Manager password')" type="password" variant="outlined" density="compact" hide-details />
+              <k-text-field
+                v-model="form.akuvoxPanelPassword"
+                :placeholder="accessLogStatus?.panelPasswordSet ? t('Panel password (saved)') : t('Panel password')"
+                type="password"
+                variant="outlined"
+                density="compact"
+                hide-details
+                data-test="akuvox-panel-password"
+              />
+              <div class="field-full text-caption text-medium-emphasis" data-test="access-log-status">
+                {{ accessLogStatusText }}
+              </div>
               <k-text-field v-model.number="form.attendanceDuplicateIntervalSeconds" :placeholder="t('Duplicate interval (sec)')" type="number" min="0" step="1" variant="outlined" density="compact" hide-details />
               <k-switch v-model="form.attendanceEnabled" :label="t('Enable attendance')" color="primary" hide-details class="field-full" />
               <k-switch v-model="form.attendanceCashierHistory" :label="t('Cashiers can browse previous days')" color="primary" hide-details class="field-full" />
@@ -1935,6 +1947,7 @@
 <script lang="ts" setup>
 import { ref, reactive, computed, onBeforeUnmount, onMounted, watch } from "vue";
 import { t, setLocale } from "@/i18n";
+import { accessLogStatusLine } from "@/lib/accessLogStatus";
 import {
   GetAppSettings,
   GetDatabaseStatus,
@@ -1949,6 +1962,8 @@ import {
   UpdateCentralAPIURL,
   UpdateAttendanceConfig,
   UpdateAttendanceApproverPassword,
+  UpdateAttendancePanelPassword,
+  GetAttendanceAccessLogStatus,
   SetAttendanceDuplicateInterval,
   SetExchangeWindowHours,
   SetSplitDisplay,
@@ -2154,7 +2169,7 @@ const panelMeta: Record<string, { tab: string; title: string; keywords: string }
   "general-sync": { tab: "general", title: "Central sync (central)", keywords: "Central sync central server url branch code api key upload before close shift wait pending offline" },
   "general-targets": { tab: "general", title: "Targets", keywords: "targets revenue goal progress date range" },
   "general-admin-legacy": { tab: "general", title: "kashi-admin (legacy)", keywords: "remote admin api listen address token legacy tui" },
-  "attendance-machine": { tab: "attendance", title: "Attendance machine", keywords: "akuvox ip username password manager duplicate interval enable cashier history auto close stale shifts" },
+  "attendance-machine": { tab: "attendance", title: "Attendance machine", keywords: "akuvox ip username password panel access log manager duplicate interval enable cashier history auto close stale shifts" },
   "printing-receipt": { tab: "printing", title: "Receipt", keywords: "receipt printer size width height print after checkout cut paper title font body font size" },
   "money-float": { tab: "cash", title: "Opening cash float", keywords: "opening cash float usd lbp drawer shift close count reconciliation expected enable disable feature toggle balance" },
   "money-exchange": { tab: "money", title: "Exchange settings", keywords: "exchange window days hours return" },
@@ -2334,6 +2349,7 @@ const form = reactive({
   akuvoxIP: "",
   akuvoxUsername: "",
   akuvoxPassword: "",
+  akuvoxPanelPassword: "",
   attendanceEnabled: false,
   attendanceApproverPassword: "",
   attendanceDuplicateIntervalSeconds: 30,
@@ -2543,6 +2559,11 @@ const salespersonDialog = ref(false);
 const editingSalesperson = ref<any>(null);
 const salespersonName = ref("");
 const salespersonAttendanceUserId = ref("");
+
+// The access log (every entry at the door, with its picture) goes to kashi
+// once the machine's web panel password is saved here.
+const accessLogStatus = ref<Record<string, any> | null>(null);
+const accessLogStatusText = computed(() => accessLogStatusLine(accessLogStatus.value, t));
 const savingSalesperson = ref(false);
 const deleteSalespersonDialog = ref(false);
 const deleteSalespersonTarget = ref<any>(null);
@@ -2779,10 +2800,12 @@ async function loadSettings() {
         akuvoxUsername: s.attendance?.username ?? "",
         attendanceEnabled: Boolean(s.attendance?.enabled),
         attendanceApproverPassword: "",
+        akuvoxPanelPassword: "",
         attendanceDuplicateIntervalSeconds: Number(s.attendance?.duplicateIntervalSeconds ?? 30),
         attendanceCashierHistory: Boolean(s.attendance?.cashierHistory),
         attendanceManagerApproval: s.attendanceManagerApprovalEnabled !== false,
       });
+    accessLogStatus.value = await GetAttendanceAccessLogStatus().catch(() => null);
     const admin = await adminBridge()?.GetAdminConfig();
     Object.assign(form, {
       adminEnabled: Boolean(admin?.enabled),
@@ -3574,6 +3597,11 @@ async function saveSettings() {
     await SetShiftReportUppercaseHeaderEnabled(Boolean(form.shiftReportUppercaseHeader));
     await UpdateAttendanceConfig(form.akuvoxIP, form.akuvoxUsername, form.akuvoxPassword, Boolean(form.attendanceEnabled));
     if (form.attendanceApproverPassword.trim()) await UpdateAttendanceApproverPassword(form.attendanceApproverPassword.trim());
+    if (form.akuvoxPanelPassword) {
+      await UpdateAttendancePanelPassword(form.akuvoxPanelPassword);
+      form.akuvoxPanelPassword = "";
+      accessLogStatus.value = await GetAttendanceAccessLogStatus().catch(() => null);
+    }
     await SetAttendanceDuplicateInterval(Math.max(0, Math.floor(Number(form.attendanceDuplicateIntervalSeconds) || 0)));
     await SetAttendanceCashierHistoryEnabled(Boolean(form.attendanceCashierHistory));
     await SetAttendanceManagerApprovalEnabled(Boolean(form.attendanceManagerApproval));

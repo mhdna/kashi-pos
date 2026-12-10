@@ -286,6 +286,10 @@ export function GetAttendanceMachineStaff() {
   return window['go']['main']['App']['GetAttendanceMachineStaff']();
 }
 
+export function GetAttendanceAccessLogStatus() {
+  return window['go']['main']['App']['GetAttendanceAccessLogStatus']();
+}
+
 export function GetAttendanceManagerApprovalEnabled() {
   return window['go']['main']['App']['GetAttendanceManagerApprovalEnabled']();
 }
@@ -1140,6 +1144,10 @@ export function UnknownItemSessionStatus(arg1) {
 
 export function UpdateAdminConfig(arg1, arg2, arg3) {
   return window['go']['main']['App']['UpdateAdminConfig'](arg1, arg2, arg3);
+}
+
+export function UpdateAttendancePanelPassword(arg1) {
+  return window['go']['main']['App']['UpdateAttendancePanelPassword'](arg1);
 }
 
 export function UpdateAttendanceApproverPassword(arg1) {

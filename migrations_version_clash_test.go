@@ -58,6 +58,10 @@ func undoMigrationsAfter150(conn *sql.DB) error {
 		`ALTER TABLE settings DROP COLUMN payment_reminder`,
 		`DROP TABLE IF EXISTS attendance_machine_staff`,
 		`ALTER TABLE salespersons DROP COLUMN photo_sha`,
+		`DROP TABLE IF EXISTS attendance_access_log_outbox`,
+		`ALTER TABLE attendance_config DROP COLUMN access_log_last_date`,
+		`ALTER TABLE attendance_config DROP COLUMN access_log_last_id`,
+		`ALTER TABLE attendance_config DROP COLUMN akuvox_panel_password`,
 	} {
 		if _, err := conn.Exec(stmt); err != nil {
 			return err

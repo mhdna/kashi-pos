@@ -336,6 +336,10 @@ type syncedSalesperson struct {
 	// kashi's face photo for the attendance machine, as a content hash ('' =
 	// none). Nil from an older central: leave the till's value.
 	PhotoSha *string `json:"photo_sha"`
+	// "upload", "punch" or "" (none). A photo kashi took from a face punch is
+	// not sent back to the machine: it already knows that face, and its own
+	// low-quality snapshot could make recognition worse.
+	PhotoSource string `json:"photo_source"`
 }
 
 // applySyncedSalesperson upserts by remote_id. A remote_id it hasn't seen is
@@ -355,8 +359,12 @@ func applySyncedSalesperson(ctx context.Context, q *db.Queries, s syncedSalesper
 		}
 	}
 	if s.PhotoSha != nil {
+		sha := strings.TrimSpace(*s.PhotoSha)
+		if s.PhotoSource == "punch" {
+			sha = ""
+		}
 		if err := q.SetSalespersonPhotoShaByRemoteID(ctx, db.SetSalespersonPhotoShaByRemoteIDParams{
-			PhotoSha: strings.TrimSpace(*s.PhotoSha),
+			PhotoSha: sha,
 			RemoteID: sql.NullInt64{Int64: s.ID, Valid: true},
 		}); err != nil {
 			return err
