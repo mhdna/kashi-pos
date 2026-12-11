@@ -164,3 +164,4 @@ Code: `akuvox_panel.go`, `attendance_access_log.go`. Every entry at the door (st
 | When | On start, after a punch is imported (ping), every 15 minutes. |
 | Outbox | `attendance_access_log_outbox`: `POST /branch/access_log` (200 a batch, id order), then `PUT /branch/access_log/:id/picture` (multipart `picture`), blob cleared once sent. kashi ignores repeats. A 404 (older kashi) or offline keeps everything; a 4xx on a picture drops just that picture. Sent rows go after 3 days. |
 | Status | `GetAttendanceAccessLogStatus`: password set, entries and pictures waiting, last error (shown under the settings card). |
+| Report to kashi | The settings report carries `access_log_status` (enabled, panel_password_set, last_entry_id, waiting, pictures_waiting, read_error, send_error, last_read_at) for kashi's Access log page. Never the password; `session=` in error text is hidden. |
