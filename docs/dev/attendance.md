@@ -134,6 +134,10 @@ other till passwords.
 - The "checked in" popup only shows for punches less than 2 minutes old, at
   most 5 at a time, so a catch-up import doesn't flood the screen.
 
+## Duplicate staff records
+
+A till-only staff record (no `remote_id`) with the same attendance ID as exactly one kashi record is folded into it by `mergeDuplicateSalespersons`, at startup and after each staff pull: punches, requests, audit, sales and shift closings move; the duplicate stays, off and without an ID. Two kashi records on one ID are left alone.
+
 ## Staff on the machine
 
 Code: `attendance_staff.go`. kashi is where staff are added and edited (Branches, Staff: name, attendance ID, face photo). The till writes them to the Akuvox through its HTTP API, so nobody uses the machine's admin panel.

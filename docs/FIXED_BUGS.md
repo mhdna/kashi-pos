@@ -3,6 +3,23 @@
 One entry per bug fixed in kashi-pos, newest first: what went wrong, why,
 and what changed. Add an entry in the same change as the fix (see AGENTS.md).
 
+## 2026-12-11: Lama showed twice on Centro's Attendance page
+
+**Symptom:** "Lama D" and "Lama D.", both attendance ID 111, each with their
+own punches: the machine's on one card, a manager-approved request on the
+other. Other staff had the same split under two spellings.
+
+**Cause:** a staff member kashi sends is adopted onto the till's own record
+only when the names match exactly. The till had made "Lama D" itself, so
+kashi's "Lama D." became a second record with the same attendance ID, and
+punches went to one or the other.
+
+**Fix:** `mergeDuplicateSalespersons` (`salesperson_merge.go`) folds a
+till-only record into the one kashi record with the same attendance ID:
+punches, requests, audit rows, sales and shift closings move over; the
+duplicate stays, switched off with no ID. It runs at startup and after every
+staff pull. Tests: `salesperson_merge_test.go`.
+
 ## 2026-11-22: The till would not open: "UNIQUE constraint failed: schema_migrations.version (1555)"
 
 **Symptom:** after updating, the till showed only a red "open database:
