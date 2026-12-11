@@ -278,16 +278,16 @@ export function GetAppVersion() {
   return window['go']['main']['App']['GetAppVersion']();
 }
 
+export function GetAttendanceAccessLogStatus() {
+  return window['go']['main']['App']['GetAttendanceAccessLogStatus']();
+}
+
 export function GetAttendanceConfig() {
   return window['go']['main']['App']['GetAttendanceConfig']();
 }
 
 export function GetAttendanceMachineStaff() {
   return window['go']['main']['App']['GetAttendanceMachineStaff']();
-}
-
-export function GetAttendanceAccessLogStatus() {
-  return window['go']['main']['App']['GetAttendanceAccessLogStatus']();
 }
 
 export function GetAttendanceManagerApprovalEnabled() {
@@ -1146,16 +1146,16 @@ export function UpdateAdminConfig(arg1, arg2, arg3) {
   return window['go']['main']['App']['UpdateAdminConfig'](arg1, arg2, arg3);
 }
 
-export function UpdateAttendancePanelPassword(arg1) {
-  return window['go']['main']['App']['UpdateAttendancePanelPassword'](arg1);
-}
-
 export function UpdateAttendanceApproverPassword(arg1) {
   return window['go']['main']['App']['UpdateAttendanceApproverPassword'](arg1);
 }
 
 export function UpdateAttendanceConfig(arg1, arg2, arg3, arg4) {
   return window['go']['main']['App']['UpdateAttendanceConfig'](arg1, arg2, arg3, arg4);
+}
+
+export function UpdateAttendancePanelPassword(arg1) {
+  return window['go']['main']['App']['UpdateAttendancePanelPassword'](arg1);
 }
 
 export function UpdateCentralAPIURL(arg1) {
