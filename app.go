@@ -349,6 +349,7 @@ func (a *App) openDatabase(path string, createIfMissing bool) error {
 	}
 	a.startAdminServer()
 	a.startShiftUploadServer()
+	a.mergeDuplicateSalespersonsLogged(a.ctx)
 	a.startSyncWorker()
 	a.startWhatsAppRetry()
 	a.startWSClient()

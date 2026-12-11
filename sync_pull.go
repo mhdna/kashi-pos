@@ -895,6 +895,9 @@ func (a *App) pullEntityLocked(ctx context.Context, client *centralClient, entit
 		a.lastPullApplied = int64(totalApplied)
 	}
 	if changed {
+		if entity == "salespersons" {
+			a.mergeDuplicateSalespersonsLogged(ctx)
+		}
 		a.emitSyncApplied(entity)
 		if entity == "salespersons" {
 			a.kickAttendanceStaff()
