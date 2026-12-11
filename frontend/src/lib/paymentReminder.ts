@@ -57,10 +57,10 @@ export function canClose(remaining: number): boolean {
   return remaining <= 0;
 }
 
-// While the reminder is on, the nav rail's sync light says so instead of
-// "Synced", and its dialog opens with a red "Server hosting: Unpaid" row.
-// Sync itself carries on; a real sync problem or work in progress still shows
-// as it is, and the connection rows stay true.
+// While the reminder is on, the nav rail's sync light says "Payment required"
+// whatever sync is doing: no spinner, no "Sending" or "No central". Sync itself
+// carries on quietly (the branch's data still reaches central), and its dialog
+// opens with a red "Server hosting: Unpaid" row above the true connection rows.
 export function syncLightWithReminder(
   summary: Summary,
   reminder: PaymentReminder | null,
@@ -68,7 +68,14 @@ export function syncLightWithReminder(
 ): Summary {
   if (!reminder) return summary;
   const row: Row = { key: "payment", label: words.label, state: "bad", value: words.value, detail: reminder.subtitle || reminder.message };
-  const out = { ...summary, rows: [row, ...summary.rows] };
-  if (summary.tone !== "ok" || summary.spinner.on) return out;
-  return { ...out, tone: "bad", icon: "mdi-cloud-alert-outline", word: words.word, sub: "", title: words.title };
+  return {
+    ...summary,
+    rows: [row, ...summary.rows],
+    tone: "bad",
+    icon: "mdi-cloud-alert-outline",
+    word: words.word,
+    sub: "",
+    title: words.title,
+    spinner: { on: false, pct: null },
+  };
 }
