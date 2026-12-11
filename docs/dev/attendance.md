@@ -156,7 +156,7 @@ Code: `akuvox_panel.go`, `attendance_access_log.go`. Every entry at the door (st
 
 | Topic | Rule |
 | --- | --- |
-| Needs | The machine's **web panel** admin password, saved in Settings, Attendance machine (`attendance_config.akuvox_panel_password`). Never synced, logged or shown back. Empty = off. |
+| Needs | The machine's **web panel** admin password, saved in Settings, Attendance machine, or sent write-only by kashi's Branch settings as `akuvox_panel_password` in `update_settings` (empty there keeps it) (`attendance_config.akuvox_panel_password`). Never reported back, logged or shown. Empty = off. |
 | Login | `POST /web` login `set` with `rBd3mQ68jfEGo3K3`+password answers `encrypt`; `login` with `admin`+encrypt answers `token`; calls carry `session=<token>&web=1`. One login per pass, logout after. |
 | Lockout | 3 wrong passwords lock the panel 3 minutes (retcode -3). A refused password is not tried again for 15 minutes; a new password is tried at once. |
 | Reading | `GET /web/accesslog/get?page=N&logstatus=3&starttime&endtime`, 15 a page, newest first, until an id at or below `access_log_last_id`. First run: 2 days back; at most 30 days; a newest id below the last one read means the log was wiped, read again. |
