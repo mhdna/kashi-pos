@@ -209,10 +209,12 @@ type updateSettingsCommandPayload struct {
 	ScreenPort     *string `json:"screen_port"`
 
 	// attendance device config
-	AkuvoxIP                           *string `json:"akuvox_ip"`
-	AkuvoxUsername                     *string `json:"akuvox_username"`
-	AkuvoxPassword                     *string `json:"akuvox_password"`
-	AttendanceApproverPassword         *string `json:"attendance_approver_password"`
+	AkuvoxIP                   *string `json:"akuvox_ip"`
+	AkuvoxUsername             *string `json:"akuvox_username"`
+	AkuvoxPassword             *string `json:"akuvox_password"`
+	AttendanceApproverPassword *string `json:"attendance_approver_password"`
+	// Write-only, like the device password: empty keeps the current one.
+	AkuvoxPanelPassword                *string `json:"akuvox_panel_password"`
 	AttendanceEnabled                  *bool   `json:"attendance_enabled"`
 	AttendanceDuplicateIntervalSeconds *int64  `json:"attendance_duplicate_interval_seconds"`
 	AttendanceCashierHistory           *bool   `json:"attendance_cashier_history"`
@@ -480,6 +482,12 @@ func (a *App) executeUpdateSettingsCommand(ctx context.Context, payload json.Raw
 	if p.AttendanceApproverPassword != nil && *p.AttendanceApproverPassword != "" {
 		if err := a.UpdateAttendanceApproverPassword(*p.AttendanceApproverPassword); err != nil {
 			return fmt.Errorf("update attendance approver password: %w", err)
+		}
+	}
+
+	if p.AkuvoxPanelPassword != nil && *p.AkuvoxPanelPassword != "" {
+		if err := a.UpdateAttendancePanelPassword(*p.AkuvoxPanelPassword); err != nil {
+			return fmt.Errorf("update attendance panel password: %w", err)
 		}
 	}
 

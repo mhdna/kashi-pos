@@ -75,6 +75,7 @@ func TestExecuteUpdateSettingsCommand_WidenedFields(t *testing.T) {
 
 		AttendanceDuplicateIntervalSeconds: i64p(45),
 		AttendanceApproverPassword:         strp("manager-pw"),
+		AkuvoxPanelPassword:                strp("panel-pw"),
 	})
 
 	if !app.flagEnabled(ctx, invoiceKeyboardModeFlag) {
@@ -111,6 +112,17 @@ func TestExecuteUpdateSettingsCommand_WidenedFields(t *testing.T) {
 	}
 	if err := app.verifyManagerPassword("manager-pw"); err != nil {
 		t.Errorf("approver password not set: %v", err)
+	}
+	if cfg, err := app.accessLogConfig(ctx); err != nil || cfg.panelPassword != "panel-pw" {
+		t.Errorf("akuvox_panel_password = %q (%v), want panel-pw", cfg.panelPassword, err)
+	}
+	// An empty panel password is "keep", never a wipe.
+	apply(updateSettingsCommandPayload{
+		BranchName: strp("Test"), RoundingMode: strp("half_up"), RoundingCurrency: strp("USD"), ExchangeRate: i64p(1),
+		AkuvoxPanelPassword: strp(""),
+	})
+	if cfg, _ := app.accessLogConfig(ctx); cfg.panelPassword != "panel-pw" {
+		t.Errorf("empty akuvox_panel_password wiped it: %q", cfg.panelPassword)
 	}
 
 	// admin_password force-sets the admin sign-in password (no old password).
