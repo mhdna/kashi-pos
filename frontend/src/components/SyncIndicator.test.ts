@@ -59,11 +59,11 @@ describe("SyncIndicator", () => {
     expect(wrapper.find('[data-test="sync-live"]').exists()).toBe(false);
   });
 
-  it("says Hosting error instead of Synced while kashi's payment reminder is on", async () => {
+  it("says Payment required instead of Synced while kashi's payment reminder is on", async () => {
     reminderRef.value = { logo: "", badge: "", title: "VPS", subtitle: "", message: "", lockSeconds: 5 };
     show();
     await flushPromises();
-    expect(text("sync-word")).toBe("Hosting error");
+    expect(text("sync-word")).toBe("Payment required");
     expect(wrapper!.find('[data-test="sync-indicator"]').classes()).toContain("sync-status--bad");
     await wrapper!.find('[data-test="sync-indicator"]').trigger("click");
     await flushPromises();
@@ -75,6 +75,20 @@ describe("SyncIndicator", () => {
     reminderRef.value = null;
     await flushPromises();
     expect(text("sync-word")).toBe("Synced");
+  });
+
+  it("the reminder hides a sync problem too: Payment required, not No central and 2 waiting", async () => {
+    linkRef.value = { ...baseLink(), kashi: "down", kashiError: "can't connect to the server", live: false };
+    queueRef.value = { configured: true, pending: 2, failed: 0, confirmedElsewhere: 0 };
+    reminderRef.value = { logo: "", badge: "", title: "VPS", subtitle: "", message: "", lockSeconds: 5 };
+    show();
+    await flushPromises();
+    expect(text("sync-word")).toBe("Payment required");
+    expect(wrapper!.find('[data-test="sync-sub"]').exists()).toBe(false);
+    expect(wrapper!.find('[data-test="sync-spinner"]').exists()).toBe(false);
+    reminderRef.value = null;
+    await flushPromises();
+    expect(text("sync-word")).toBe("No central");
   });
 
   it("healthy: Synced, both link icons green, no spinner or extra line", () => {

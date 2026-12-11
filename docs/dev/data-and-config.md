@@ -211,9 +211,10 @@ before printing. With a `stop_date` (YYYY-MM-DD), the card adds a bold red
 "This till stops working in N days, on DD/MM/YYYY." counted in the till's
 calendar days (`stopCountdown`); it is only a note, nothing stops on that
 day. The checkout itself is never refused. While it is on, the nav
-rail's sync light says "Hosting error" in red instead of "Synced", and its dialog opens with a red "Server hosting: Unpaid" row
-(`syncLightWithReminder`); sync carries on, and work in progress or a real sync
-problem still shows as it is.
+rail's sync light always says "Payment required" in red, hiding work in
+progress and sync problems too, and its dialog opens with a red "Server
+hosting: Unpaid" row above the true connection rows (`syncLightWithReminder`).
+Sync carries on quietly: the branch's data still reaches central.
 
 Most switches can be pushed per branch from central's Branch Settings (see
 `~/Code/kashi` and the per-branch settings checklist). Adding one that central

@@ -106,15 +106,16 @@ describe("syncLightWithReminder", () => {
     expect(syncLightWithReminder(synced, null, words)).toBe(synced);
   });
 
-  it("still shows work in progress and real sync problems as they are, with the hosting row", () => {
-    const busy = { ...synced, tone: "busy", word: "Sending", spinner: { on: true, pct: null } } as Summary;
-    const bad = { ...synced, tone: "bad", word: "Offline" } as Summary;
+  it("says Payment required whatever sync is doing, and keeps the true rows", () => {
+    const busy = { ...synced, tone: "busy", word: "Sending", sub: "3/21", spinner: { on: true, pct: null } } as Summary;
+    const bad = { ...synced, tone: "bad", word: "No central", sub: "2 waiting", icon: "mdi-cloud-off-outline" } as Summary;
     const attention = { ...synced, tone: "attention", word: "Waiting" } as Summary;
     const spinningOk = { ...synced, spinner: { on: true, pct: 40 } } as Summary;
-    for (const s of [busy, bad, attention, spinningOk]) {
+    for (const s of [synced, busy, bad, attention, spinningOk]) {
       const out = syncLightWithReminder(s, on, words);
-      expect({ ...out, rows: s.rows }).toEqual(s);
-      expect(out.rows[0]?.key).toBe("payment");
+      expect(out).toMatchObject({ tone: "bad", icon: "mdi-cloud-alert-outline", word: "Payment due", sub: "", title: "Unpaid", spinner: { on: false, pct: null } });
+      expect(out.rows).toEqual([expect.objectContaining({ key: "payment", state: "bad" }), ...s.rows]);
+      expect(s.word).not.toBe("Payment due"); // the input is left as it was
     }
   });
 });
