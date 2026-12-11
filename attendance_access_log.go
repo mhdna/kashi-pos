@@ -11,6 +11,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/textproto"
+	"regexp"
 	"strconv"
 	"sync"
 	"time"
@@ -60,6 +61,31 @@ type accessLogLoginGate struct {
 	password  string
 	until     time.Time
 	lastError string
+	// sendError is the last failure sending to kashi; lastReadAt the last
+	// pass that read the machine without an error.
+	sendError  string
+	lastReadAt time.Time
+}
+
+func (g *accessLogLoginGate) setSendError(err error) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.sendError = ""
+	if err != nil {
+		g.sendError = err.Error()
+	}
+}
+
+func (g *accessLogLoginGate) markRead(now time.Time) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.lastReadAt = now
+}
+
+func (g *accessLogLoginGate) report() (readError, sendError string, lastReadAt time.Time) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return g.lastError, g.sendError, g.lastReadAt
 }
 
 func (g *accessLogLoginGate) blocked(password string, now time.Time) bool {
@@ -221,10 +247,14 @@ func (a *App) syncAccessLog(ctx context.Context) (accessLogResult, error) {
 		a.accessLogGate.setError(readErr)
 		if readErr != nil {
 			log.Printf("attendance access log: %v", readErr)
+		} else {
+			a.accessLogGate.markRead(a.attendanceStaffNow())
 		}
 	}
 	if client := a.photoClient(); client != nil {
-		if err := a.sendAccessLog(ctx, client, &result); err != nil {
+		err := a.sendAccessLog(ctx, client, &result)
+		a.accessLogGate.setSendError(err)
+		if err != nil {
 			return result, err
 		}
 	}
@@ -553,4 +583,52 @@ func (c *centralClient) putAccessPicture(ctx context.Context, deviceEntryID int6
 		return responseError(http.MethodPut, path, resp)
 	}
 	return nil
+}
+
+// accessLogStatusReport is the access log's state as the till reports it to
+// kashi in its settings report, so the Access log page can say why nothing
+// arrives. It never carries the password.
+type accessLogStatusReport struct {
+	Enabled          bool   `json:"enabled"`
+	PanelPasswordSet bool   `json:"panel_password_set"`
+	LastEntryID      int64  `json:"last_entry_id"`
+	Waiting          int64  `json:"waiting"`
+	PicturesWaiting  int64  `json:"pictures_waiting"`
+	ReadError        string `json:"read_error"`
+	SendError        string `json:"send_error"`
+	LastReadAt       string `json:"last_read_at"` // RFC3339, "" before the first good read
+}
+
+// A network error quotes the URL, which can hold the panel session token.
+var accessLogSessionParam = regexp.MustCompile(`session=[^&\s"']*`)
+
+func scrubAccessLogError(text string) string {
+	return accessLogSessionParam.ReplaceAllString(text, "session=hidden")
+}
+
+// accessLogStatusForReport is nil when there is no attendance config yet.
+func (a *App) accessLogStatusForReport(ctx context.Context) *accessLogStatusReport {
+	if a.conn == nil {
+		return nil
+	}
+	cfg, err := a.accessLogConfig(ctx)
+	if err != nil {
+		return nil
+	}
+	out := &accessLogStatusReport{
+		Enabled:          cfg.enabled && cfg.ip != "",
+		PanelPasswordSet: cfg.panelPassword != "",
+		LastEntryID:      cfg.lastID,
+	}
+	_ = a.conn.QueryRowContext(ctx, `SELECT
+		COALESCE(SUM(sent_at = ''), 0),
+		COALESCE(SUM(picture_state = 'fetched' AND picture_sent_at = ''), 0)
+		FROM attendance_access_log_outbox`).Scan(&out.Waiting, &out.PicturesWaiting)
+	readErr, sendErr, readAt := a.accessLogGate.report()
+	out.ReadError = scrubAccessLogError(readErr)
+	out.SendError = scrubAccessLogError(sendErr)
+	if !readAt.IsZero() {
+		out.LastReadAt = readAt.Format(time.RFC3339)
+	}
+	return out
 }

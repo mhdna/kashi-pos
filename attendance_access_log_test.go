@@ -159,6 +159,7 @@ type fakeAccessLogKashi struct {
 	refuse    map[int64]bool // pictures kashi answers 400 for
 	old       bool           // an older kashi: 404 on everything
 	postCalls int
+	settings  []byte // the last settings report
 }
 
 func newFakeAccessLogKashi() *fakeAccessLogKashi {
@@ -181,6 +182,9 @@ func (k *fakeAccessLogKashi) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch {
+	case r.Method == http.MethodPut && r.URL.Path == "/branch/settings":
+		k.settings, _ = io.ReadAll(r.Body)
+		_, _ = w.Write([]byte(`{"branch_code":"CT"}`))
 	case r.Method == http.MethodPost && r.URL.Path == "/branch/access_log":
 		k.postCalls++
 		var body struct {

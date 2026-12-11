@@ -81,6 +81,10 @@ type branchSettingsPayload struct {
 	// for (see applySyncedSalesperson for the other direction).
 	SalespersonAttendanceIDs map[string]string `json:"salesperson_attendance_ids,omitempty"`
 
+	// The access log's state (attendance_access_log.go), for kashi's Access
+	// log page. Report only: kashi never sends it back.
+	AccessLogStatus *accessLogStatusReport `json:"access_log_status,omitempty"`
+
 	// non-admin page-access locks (page_unlock_* flags)
 	PageUnlockClients      bool `json:"page_unlock_clients"`
 	PageUnlockInventory    bool `json:"page_unlock_inventory"`
@@ -356,6 +360,7 @@ func (a *App) pushSettings(ctx context.Context, client *centralClient) error {
 		DisplayPrefs:              displayPrefs,
 	}
 	payload.SalespersonAttendanceIDs = salespersonAttendanceIDsForReport(ctx, a.store.Queries)
+	payload.AccessLogStatus = a.accessLogStatusForReport(ctx)
 
 	body, err := json.Marshal(payload)
 	if err != nil {
