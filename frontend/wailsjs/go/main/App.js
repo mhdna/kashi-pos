@@ -450,6 +450,10 @@ export function GetReferralInfo(arg1) {
   return window['go']['main']['App']['GetReferralInfo'](arg1);
 }
 
+export function GetSalespersonViewPhoto(arg1) {
+  return window['go']['main']['App']['GetSalespersonViewPhoto'](arg1);
+}
+
 export function GetShiftExpectedTotals(arg1) {
   return window['go']['main']['App']['GetShiftExpectedTotals'](arg1);
 }

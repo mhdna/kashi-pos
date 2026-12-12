@@ -773,6 +773,9 @@ type Querier interface {
 	// kashi's photo_sha for this person: a change makes the till resend them to
 	// the attendance machine (attendance_staff.go).
 	SetSalespersonPhotoShaByRemoteID(ctx context.Context, arg SetSalespersonPhotoShaByRemoteIDParams) error
+	// kashi's view_photo_sha: a change makes the Attendance page fetch the new
+	// picture (salesperson_view_photo.go).
+	SetSalespersonViewPhotoShaByRemoteID(ctx context.Context, arg SetSalespersonViewPhotoShaByRemoteIDParams) error
 	SetSettingsTimezone(ctx context.Context, timezone sql.NullString) error
 	SetShiftReceiptUploadMode(ctx context.Context, shiftReceiptUploadMode int64) error
 	SetSyncCursor(ctx context.Context, arg SetSyncCursorParams) error
