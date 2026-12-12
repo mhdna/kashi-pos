@@ -660,6 +660,7 @@ type Salesperson struct {
 	Color            string        `json:"color"`
 	IsSalesperson    int64         `json:"isSalesperson"`
 	PhotoSha         string        `json:"photoSha"`
+	ViewPhotoSha     string        `json:"viewPhotoSha"`
 }
 
 type SalespersonAttendanceEvent struct {

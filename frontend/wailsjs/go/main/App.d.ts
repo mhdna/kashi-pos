@@ -226,6 +226,8 @@ export function GetReceiptLooks():Promise<Record<string, any>>;
 
 export function GetReferralInfo(arg1:number):Promise<main.ReferralInfo>;
 
+export function GetSalespersonViewPhoto(arg1:number):Promise<string>;
+
 export function GetShiftExpectedTotals(arg1:number):Promise<Record<string, any>>;
 
 export function GetShiftReceiptUploadMode():Promise<number>;

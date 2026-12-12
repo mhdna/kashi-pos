@@ -1,0 +1,13 @@
+[
+  {
+    "attendanceUserId": "",
+    "color": "",
+    "fullName": "Lama",
+    "id": 1,
+    "isActive": true,
+    "isCurrent": true,
+    "isSalesperson": true,
+    "isSynced": false,
+    "viewPhotoSha": "v1"
+  }
+]

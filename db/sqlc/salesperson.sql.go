@@ -23,7 +23,7 @@ WHERE id = (
     ORDER BY id
     LIMIT 1
 )
-RETURNING id, full_name, attendance_user_id, remote_id, is_active, color, is_salesperson, photo_sha
+RETURNING id, full_name, attendance_user_id, remote_id, is_active, color, is_salesperson, photo_sha, view_photo_sha
 `
 
 type AdoptSalespersonByNameParams struct {
@@ -54,12 +54,13 @@ func (q *Queries) AdoptSalespersonByName(ctx context.Context, arg AdoptSalespers
 		&i.Color,
 		&i.IsSalesperson,
 		&i.PhotoSha,
+		&i.ViewPhotoSha,
 	)
 	return i, err
 }
 
 const createSalesperson = `-- name: CreateSalesperson :one
-INSERT INTO salespersons (full_name) VALUES (?) RETURNING id, full_name, attendance_user_id, remote_id, is_active, color, is_salesperson, photo_sha
+INSERT INTO salespersons (full_name) VALUES (?) RETURNING id, full_name, attendance_user_id, remote_id, is_active, color, is_salesperson, photo_sha, view_photo_sha
 `
 
 func (q *Queries) CreateSalesperson(ctx context.Context, fullName string) (Salesperson, error) {
@@ -74,12 +75,13 @@ func (q *Queries) CreateSalesperson(ctx context.Context, fullName string) (Sales
 		&i.Color,
 		&i.IsSalesperson,
 		&i.PhotoSha,
+		&i.ViewPhotoSha,
 	)
 	return i, err
 }
 
 const createSyncedSalesperson = `-- name: CreateSyncedSalesperson :one
-INSERT INTO salespersons (full_name, remote_id, is_active, color) VALUES (?, ?, ?, ?) RETURNING id, full_name, attendance_user_id, remote_id, is_active, color, is_salesperson, photo_sha
+INSERT INTO salespersons (full_name, remote_id, is_active, color) VALUES (?, ?, ?, ?) RETURNING id, full_name, attendance_user_id, remote_id, is_active, color, is_salesperson, photo_sha, view_photo_sha
 `
 
 type CreateSyncedSalespersonParams struct {
@@ -106,6 +108,7 @@ func (q *Queries) CreateSyncedSalesperson(ctx context.Context, arg CreateSyncedS
 		&i.Color,
 		&i.IsSalesperson,
 		&i.PhotoSha,
+		&i.ViewPhotoSha,
 	)
 	return i, err
 }
@@ -120,7 +123,7 @@ func (q *Queries) DeleteSalesperson(ctx context.Context, id int64) error {
 }
 
 const getSalespersonByID = `-- name: GetSalespersonByID :one
-SELECT id, full_name, attendance_user_id, remote_id, is_active, color, is_salesperson, photo_sha FROM salespersons WHERE id = ?
+SELECT id, full_name, attendance_user_id, remote_id, is_active, color, is_salesperson, photo_sha, view_photo_sha FROM salespersons WHERE id = ?
 `
 
 func (q *Queries) GetSalespersonByID(ctx context.Context, id int64) (Salesperson, error) {
@@ -135,12 +138,13 @@ func (q *Queries) GetSalespersonByID(ctx context.Context, id int64) (Salesperson
 		&i.Color,
 		&i.IsSalesperson,
 		&i.PhotoSha,
+		&i.ViewPhotoSha,
 	)
 	return i, err
 }
 
 const getSalespersonByRemoteID = `-- name: GetSalespersonByRemoteID :one
-SELECT id, full_name, attendance_user_id, remote_id, is_active, color, is_salesperson, photo_sha FROM salespersons WHERE remote_id = ?
+SELECT id, full_name, attendance_user_id, remote_id, is_active, color, is_salesperson, photo_sha, view_photo_sha FROM salespersons WHERE remote_id = ?
 `
 
 func (q *Queries) GetSalespersonByRemoteID(ctx context.Context, remoteID sql.NullInt64) (Salesperson, error) {
@@ -155,12 +159,13 @@ func (q *Queries) GetSalespersonByRemoteID(ctx context.Context, remoteID sql.Nul
 		&i.Color,
 		&i.IsSalesperson,
 		&i.PhotoSha,
+		&i.ViewPhotoSha,
 	)
 	return i, err
 }
 
 const listSalespersons = `-- name: ListSalespersons :many
-SELECT id, full_name, attendance_user_id, remote_id, is_active, color, is_salesperson, photo_sha FROM salespersons ORDER BY id
+SELECT id, full_name, attendance_user_id, remote_id, is_active, color, is_salesperson, photo_sha, view_photo_sha FROM salespersons ORDER BY id
 `
 
 func (q *Queries) ListSalespersons(ctx context.Context) ([]Salesperson, error) {
@@ -181,6 +186,7 @@ func (q *Queries) ListSalespersons(ctx context.Context) ([]Salesperson, error) {
 			&i.Color,
 			&i.IsSalesperson,
 			&i.PhotoSha,
+			&i.ViewPhotoSha,
 		); err != nil {
 			return nil, err
 		}
@@ -241,8 +247,24 @@ func (q *Queries) SetSalespersonPhotoShaByRemoteID(ctx context.Context, arg SetS
 	return err
 }
 
+const setSalespersonViewPhotoShaByRemoteID = `-- name: SetSalespersonViewPhotoShaByRemoteID :exec
+UPDATE salespersons SET view_photo_sha = ? WHERE remote_id = ?
+`
+
+type SetSalespersonViewPhotoShaByRemoteIDParams struct {
+	ViewPhotoSha string        `json:"viewPhotoSha"`
+	RemoteID     sql.NullInt64 `json:"remoteId"`
+}
+
+// kashi's view_photo_sha: a change makes the Attendance page fetch the new
+// picture (salesperson_view_photo.go).
+func (q *Queries) SetSalespersonViewPhotoShaByRemoteID(ctx context.Context, arg SetSalespersonViewPhotoShaByRemoteIDParams) error {
+	_, err := q.db.ExecContext(ctx, setSalespersonViewPhotoShaByRemoteID, arg.ViewPhotoSha, arg.RemoteID)
+	return err
+}
+
 const updateSalesperson = `-- name: UpdateSalesperson :one
-UPDATE salespersons SET full_name = ? WHERE id = ? RETURNING id, full_name, attendance_user_id, remote_id, is_active, color, is_salesperson, photo_sha
+UPDATE salespersons SET full_name = ? WHERE id = ? RETURNING id, full_name, attendance_user_id, remote_id, is_active, color, is_salesperson, photo_sha, view_photo_sha
 `
 
 type UpdateSalespersonParams struct {
@@ -262,6 +284,7 @@ func (q *Queries) UpdateSalesperson(ctx context.Context, arg UpdateSalespersonPa
 		&i.Color,
 		&i.IsSalesperson,
 		&i.PhotoSha,
+		&i.ViewPhotoSha,
 	)
 	return i, err
 }
@@ -281,7 +304,7 @@ func (q *Queries) UpdateSalespersonAttendanceID(ctx context.Context, arg UpdateS
 }
 
 const updateSyncedSalesperson = `-- name: UpdateSyncedSalesperson :one
-UPDATE salespersons SET full_name = ?, is_active = ?, color = ? WHERE remote_id = ? RETURNING id, full_name, attendance_user_id, remote_id, is_active, color, is_salesperson, photo_sha
+UPDATE salespersons SET full_name = ?, is_active = ?, color = ? WHERE remote_id = ? RETURNING id, full_name, attendance_user_id, remote_id, is_active, color, is_salesperson, photo_sha, view_photo_sha
 `
 
 type UpdateSyncedSalespersonParams struct {
@@ -310,6 +333,7 @@ func (q *Queries) UpdateSyncedSalesperson(ctx context.Context, arg UpdateSyncedS
 		&i.Color,
 		&i.IsSalesperson,
 		&i.PhotoSha,
+		&i.ViewPhotoSha,
 	)
 	return i, err
 }

@@ -42,6 +42,9 @@ func (a *App) ListSalespersons() ([]map[string]any, error) {
 			"isSalesperson": s.IsSalesperson != 0,
 			// Offered on the selling and closing screens (see kashiManaged).
 			"isCurrent": s.RemoteID.Valid || !kashiManaged,
+			// kashi's viewing picture ('' = none); GetSalespersonViewPhoto
+			// returns it. The Attendance page shows it instead of initials.
+			"viewPhotoSha": s.ViewPhotoSha,
 		}
 	}
 	return result, nil
