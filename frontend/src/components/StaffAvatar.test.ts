@@ -18,7 +18,7 @@ afterEach(() => {
   GetSalespersonViewPhoto.mockClear();
 });
 
-async function show(props: Record<string, unknown>) {
+async function show(props: { salespersonId: number; viewPhotoSha?: string }) {
   wrapper = mount(StaffAvatar, { props: { name: "Lama D.", color: "#C2185B", size: 48, ...props }, global: { plugins: [ui] } });
   await flushPromises();
   return wrapper;
