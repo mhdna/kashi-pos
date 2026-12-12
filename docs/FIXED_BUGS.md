@@ -3,6 +3,23 @@
 One entry per bug fixed in kashi-pos, newest first: what went wrong, why,
 and what changed. Add an entry in the same change as the fix (see AGENTS.md).
 
+## 2026-12-12: Rama's photo from kashi never reached the attendance machine
+
+**Symptom:** Rama, added in kashi with a clear face photo, was never recognized
+at the Centro door; the till retried every 15 minutes in silence.
+
+**Cause:** the till handed the photo over as a `FaceUrl` for the machine to
+download. The Centro E16C never downloads it and answers -2 "Only face failed"
+(the Dec 10 probe showed it never connected). Staff enrolled at the machine
+itself never needed it, so it hadn't been seen.
+
+**Fix:** with the panel password set, the till uploads the face the way the
+machine's own panel does (`web/user/edit` with `faceupload=1`, the photo as
+multipart `file`) and checks the machine kept a face (`akuvox_panel_face.go`,
+`sendAttendanceFace` in `attendance_staff.go`). Tests:
+`attendance_staff_panel_test.go`. Rama was fixed by hand first with the same
+request (faceID 0 -> 42).
+
 ## 2026-12-12: kashi's Access log stayed empty at Centro
 
 **Symptom:** with the panel password saved, kashi's Access log page showed no

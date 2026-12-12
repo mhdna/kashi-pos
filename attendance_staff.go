@@ -516,6 +516,11 @@ func (a *App) sendAttendanceFace(ctx context.Context, device *akuvoxClient, devi
 	if photo.Missing || len(photo.Body) == 0 {
 		return errors.New("kashi has no photo for this person")
 	}
+	// With the panel password the photo is uploaded like the machine's own
+	// panel does; the Centro machine never downloads a FaceUrl.
+	if cfg, err := a.accessLogConfig(ctx); err == nil && cfg.panelPassword != "" {
+		return a.uploadFaceThroughPanel(ctx, deviceIP, cfg.panelPassword, want.userID, photo.Body, photo.ContentType, now)
+	}
 	base, err := a.attendanceFaceBase(deviceIP)
 	if err != nil {
 		return err
@@ -523,6 +528,26 @@ func (a *App) sendAttendanceFace(ctx context.Context, device *akuvoxClient, devi
 	token := a.attendanceFaces.put(photo.Body, photo.ContentType, now)
 	defer a.attendanceFaces.drop(token)
 	return device.setUser(ctx, rowID, want.userID, want.name, base+"/attendance/face/"+token+".jpg")
+}
+
+// uploadFaceThroughPanel logs in to the panel (one session at a time with the
+// access log, which shares the lock and the wrong-password pause) and uploads
+// the face.
+func (a *App) uploadFaceThroughPanel(ctx context.Context, deviceIP, password, userID string, photo []byte, contentType string, now time.Time) error {
+	a.accessLogMu.Lock()
+	defer a.accessLogMu.Unlock()
+	if a.accessLogGate.blocked(password, now) {
+		return errAkuvoxPanelLoginRefused
+	}
+	panel := newAkuvoxPanel(deviceIP)
+	if err := panel.login(ctx, password); err != nil {
+		if errors.Is(err, errAkuvoxPanelLoginRefused) || errors.Is(err, errAkuvoxPanelLocked) {
+			a.accessLogGate.block(password, now)
+		}
+		return err
+	}
+	defer panel.logout(context.WithoutCancel(ctx))
+	return panel.uploadFace(ctx, userID, photo, contentType)
 }
 
 func (a *App) saveAttendanceStaffDeviceUserID(ctx context.Context, want staffWant) error {
