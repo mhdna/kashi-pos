@@ -55,6 +55,7 @@ type App struct {
 	attendanceStaffStop        chan struct{}
 	attendanceStaffMu          sync.Mutex
 	machineUsers               machineUsersCache
+	doorCam                    doorCamera
 	attendanceFaces            attendanceFaces
 	attendanceFaceBaseOverride string
 	attendanceStaffClock       func() time.Time

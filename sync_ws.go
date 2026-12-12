@@ -347,6 +347,10 @@ func (a *App) handleWSMessage(client *centralClient, data []byte) {
 	if a.handleLiveMessage(client, msg) {
 		return
 	}
+	if msg.Type == "door_camera_start" {
+		a.handleDoorCameraStart(client)
+		return
+	}
 	if msg.Type == "command" {
 		// Deliberately re-fetches *all* pending commands, not just
 		// CommandID -- a redundant or out-of-order push just means an extra

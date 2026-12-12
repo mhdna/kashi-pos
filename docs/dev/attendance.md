@@ -171,3 +171,15 @@ Code: `akuvox_panel.go`, `attendance_access_log.go`. Every entry at the door (st
 | Outbox | `attendance_access_log_outbox`: `POST /branch/access_log` (200 a batch, id order), then `PUT /branch/access_log/:id/picture` (multipart `picture`), blob cleared once sent. kashi ignores repeats. A 404 (older kashi) or offline keeps everything; a 4xx on a picture drops just that picture. Sent rows go after 3 days. |
 | Status | `GetAttendanceAccessLogStatus`: password set, entries and pictures waiting, last error (shown under the settings card). |
 | Report to kashi | The settings report carries `access_log_status` (enabled, panel_password_set, last_entry_id, waiting, pictures_waiting, read_error, send_error, last_read_at) for kashi's Access log page. Never the password; `session=` in error text is hidden. |
+
+## Door camera
+
+Code: `door_camera.go`. kashi's Door camera page can't reach the Akuvox, so the till relays it.
+
+| What | How |
+|---|---|
+| Start | kashi sends `door_camera_start` over the till's socket while someone watches (at most every 5 s). A relay already running is left alone. |
+| Stream | `GET http://<machine>:8080/video.cgi` (the machine's own Live Stream page uses it), MJPEG; whole JPEGs are cut out by their FFD8/FFD9 markers, so the multipart framing doesn't matter. |
+| Send | The newest frame, at most every 500 ms, `PUT /branch/door_camera` (image/jpeg). The answer's `keep` false stops it; 30 s without a keep stops it too. |
+| Errors | A camera that can't be reached is sent as JSON `{"error"}` and shown on the page. |
+| Tests | `TestDoorCameraRelaysUntilKashiSaysStop`, `TestDoorCameraStopsWhenKashiIsSilent`, `TestDoorCameraUnreachableIsReported`, `TestJPEGScannerCutsWholeFrames`. |
