@@ -9,6 +9,7 @@ import (
 	"math/rand"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strconv"
 	"strings"
 	"sync"
@@ -29,6 +30,13 @@ type fakeAkuvoxMachine struct {
 	writes    int
 	refuseAll bool // every face fails, like a photo without a face
 	lastFace  string
+	// The web panel (faces as the machine's own Edit page uploads them).
+	panelPassword string
+	panelTokens   map[string]bool
+	panelEdits    []url.Values
+	panelNoFace   bool // the machine answers ok but keeps no face
+	faceIDs       map[string]int // by row ID
+	nextFaceID    int
 }
 
 func newFakeAkuvoxMachine(existing ...akuvoxUser) *fakeAkuvoxMachine {
@@ -42,6 +50,10 @@ func newFakeAkuvoxMachine(existing ...akuvoxUser) *fakeAkuvoxMachine {
 }
 
 func (f *fakeAkuvoxMachine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path == "/web" || strings.HasPrefix(r.URL.Path, "/web/") {
+		f.servePanel(w, r)
+		return
+	}
 	reply := func(code int, msg string, items []akuvoxUser) {
 		out := map[string]any{"retcode": code, "message": msg}
 		if items != nil {
@@ -653,5 +665,83 @@ func TestApplySyncedSalesperson_PunchPhotoIsNotForTheMachine(t *testing.T) {
 	var row syncedSalesperson
 	if err := json.Unmarshal([]byte(`{"id":7,"name":"Rama","photo_sha":"aedcab7cdfb38864","photo_source":"punch"}`), &row); err != nil || row.PhotoSource != "punch" {
 		t.Fatalf("decoded %+v (%v)", row, err)
+	}
+}
+
+func (f *fakeAkuvoxMachine) servePanel(w http.ResponseWriter, r *http.Request) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	reply := func(code int, data any) {
+		_ = json.NewEncoder(w).Encode(map[string]any{"retcode": code, "message": "ok", "data": data})
+	}
+	if f.panelTokens == nil {
+		f.panelTokens = map[string]bool{}
+	}
+	if f.faceIDs == nil {
+		f.faceIDs = map[string]int{}
+	}
+	if r.URL.Path == "/web" {
+		var body struct {
+			Action, Session string
+			Data            map[string]string
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		switch body.Action {
+		case "set":
+			reply(0, map[string]string{"encrypt": "enc:" + body.Data["password"]})
+		case "login":
+			if f.panelPassword == "" || body.Data["password"] != "enc:"+akuvoxPanelPasswordPrefix+f.panelPassword {
+				reply(-1, map[string]string{})
+				return
+			}
+			token := fmt.Sprintf("pt%d", len(f.panelTokens)+1)
+			f.panelTokens[token] = true
+			reply(0, map[string]string{"token": token})
+		case "logout":
+			delete(f.panelTokens, body.Session)
+			reply(0, map[string]string{})
+		}
+		return
+	}
+	q := r.URL.Query()
+	if !f.panelTokens[q.Get("session")] || q.Get("web") != "1" {
+		reply(-1, nil)
+		return
+	}
+	switch r.URL.Path {
+	case "/web/user/get":
+		page, _ := strconv.Atoi(q.Get("page"))
+		rows := []map[string]any{}
+		for i := (page - 1) * 10; i < page*10 && i < len(f.users); i++ {
+			u := f.users[i]
+			id, _ := strconv.Atoi(u.ID)
+			rows = append(rows, map[string]any{"sources": 0, "id": id, "userID": u.UserID, "name": u.Name, "privatePIN": "",
+				"card": "", "Schedule": "1001-1", "Schedule_SRelay": "", "Floor": "0", "webRelay": 0, "faceID": f.faceIDs[u.ID],
+				"Phone": "", "Group": "", "Priority": 0, "DialAccount": 0, "relay": "1", "SRelay": ""})
+		}
+		reply(0, map[string]any{"userList": rows})
+	case "/web/user/edit":
+		f.panelEdits = append(f.panelEdits, q)
+		file, _, err := r.FormFile("file")
+		if err != nil || q.Get("faceupload") != "1" {
+			reply(-1, nil)
+			return
+		}
+		data, _ := io.ReadAll(file)
+		for i := range f.users {
+			if f.users[i].ID == q.Get("id") && f.users[i].UserID == q.Get("UserID") {
+				f.writes++
+				if !f.panelNoFace && !f.refuseAll {
+					f.nextFaceID++
+					f.faceIDs[f.users[i].ID] = f.nextFaceID
+					f.faces[f.users[i].ID] = data
+				}
+				reply(0, map[string]any{})
+				return
+			}
+		}
+		reply(2, nil)
+	default:
+		w.WriteHeader(http.StatusNotFound)
 	}
 }
