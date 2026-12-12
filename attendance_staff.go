@@ -362,13 +362,16 @@ func (a *App) syncAttendanceStaff(ctx context.Context) (attendanceStaffResult, e
 		return result, err
 	}
 	now := a.attendanceStaffNow()
-	pending, states, err := a.pendingAttendanceStaff(ctx, now)
-	if err != nil || len(pending) == 0 {
-		return result, err
-	}
+	// The machine's users are read every pass, so kashi can offer to add
+	// people enrolled at the machine itself (machine_users in the report).
 	device := newAkuvoxClient(ip, username, password)
 	users, err := device.listUsers(ctx)
 	if err != nil {
+		return result, err
+	}
+	a.machineUsers.set(users, now)
+	pending, states, err := a.pendingAttendanceStaff(ctx, now)
+	if err != nil || len(pending) == 0 {
 		return result, err
 	}
 	for _, want := range pending {
@@ -647,6 +650,45 @@ func (a *App) attendanceStaffForReport(ctx context.Context) []attendanceStaffRep
 	}
 	if rows.Err() != nil {
 		return nil
+	}
+	return out
+}
+
+// machineUsersCache is the machine's user list from the last staff pass.
+type machineUsersCache struct {
+	mu    sync.Mutex
+	users []akuvoxUser
+	at    time.Time
+}
+
+func (c *machineUsersCache) set(users []akuvoxUser, at time.Time) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.users = append([]akuvoxUser(nil), users...)
+	c.at = at
+}
+
+// machineUserReport is one person enrolled on the attendance machine.
+type machineUserReport struct {
+	UserID string `json:"user_id"`
+	Name   string `json:"name"`
+}
+
+// machineUsersForReport lists the machine's users with a usable attendance
+// ID, or nil before the first good read.
+func (a *App) machineUsersForReport() []machineUserReport {
+	a.machineUsers.mu.Lock()
+	defer a.machineUsers.mu.Unlock()
+	if a.machineUsers.at.IsZero() {
+		return nil
+	}
+	out := []machineUserReport{}
+	for _, u := range a.machineUsers.users {
+		id := strings.TrimSpace(u.UserID)
+		if !validAttendanceUserID(id) {
+			continue
+		}
+		out = append(out, machineUserReport{UserID: id, Name: strings.Join(strings.Fields(u.Name), " ")})
 	}
 	return out
 }

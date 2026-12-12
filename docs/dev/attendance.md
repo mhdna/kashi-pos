@@ -152,6 +152,7 @@ Code: `attendance_staff.go`. kashi is where staff are added and edited (Branches
 | ID change | The same machine row gets the new ID (`device_user_id`). An ID another machine user has is refused, never overwritten. |
 | Failures | Saved in `error`/`tried_at`; the same attempt waits 15 minutes, a change in kashi is tried at once. `GetAttendanceMachineStaff` lists them. |
 | Reported | Each settings report carries `attendance_staff`: per active person with an ID, `on_machine`, `up_to_date`, `has_photo` and the last write `error` of what kashi has now (`attendanceStaffForReport`, `TestAttendanceStaffReport*`). kashi shows it under each name in Branches, Staff. The till has no log file on Windows, so this is where a failed write shows. |
+| Machine users | Every staff pass (2 min) reads `/api/user/get` and the settings report carries `machine_users` (`user_id`, `name`; IDs that aren't 1 to 11 digits left out). kashi's Staff dialog uses it to add people enrolled at the machine itself (`TestMachineUsersReachTheReport`). |
 | Never | Deletes users or wipes faces. Inactive staff and a removed photo leave the machine as it is. |
 | Punch photos | kashi may take a person's photo from their face punch (`photo_source` = `punch`). The pull stores no `photo_sha` for it, so it is never sent back to the machine (kashi also refuses to serve it to a till). |
 
