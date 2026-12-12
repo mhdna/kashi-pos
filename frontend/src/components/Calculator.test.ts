@@ -10,7 +10,7 @@ import ui from "@/ui";
 
 vi.mock("../../wailsjs/go/main/App", () => ({
   ListCurrencies: vi.fn(),
-  ListCouponTypes: vi.fn(),
+  ListCheckoutCouponTypes: vi.fn(),
   ListPaymentMethods: vi.fn(),
   QuotePaymentStatusPicked: vi.fn(),
   QuoteSettlementPaymentStatus: vi.fn(),
@@ -27,7 +27,7 @@ vi.mock("@/lib/display", async () => {
 });
 
 import {
-  ListCouponTypes,
+  ListCheckoutCouponTypes,
   ListCurrencies,
   ListPaymentMethods,
   QuoteExchangePaymentStatus,
@@ -49,7 +49,7 @@ beforeEach(() => {
     { code: "USD", symbol: "$", unitsPerUsd: 1, cashRoundingUnit: 1, isActive: true, isDefault: false },
     { code: "LBP", symbol: "LL", unitsPerUsd: 90000, cashRoundingUnit: 10000, isActive: true, isDefault: false },
   ] as any);
-  vi.mocked(ListCouponTypes).mockResolvedValue([] as any);
+  vi.mocked(ListCheckoutCouponTypes).mockResolvedValue([] as any);
   vi.mocked(QuotePaymentStatusPicked).mockResolvedValue(READY as any);
   vi.mocked(QuoteExchangePaymentStatus).mockResolvedValue(READY as any);
   vi.mocked(QuoteSettlementPaymentStatus).mockResolvedValue(READY as any);
@@ -252,5 +252,41 @@ describe("Calculator passes the picked deals to the payment check", () => {
     await flushPromises();
     expect(vi.mocked(QuotePaymentStatusPicked).mock.calls.length).toBeGreaterThan(before);
     expect(vi.mocked(QuotePaymentStatusPicked).mock.calls.at(-1)![3]).toBe("");
+  });
+});
+
+// Coupons come from kashi only. With none there, the Coupon button opens a
+// dialog that says so and offers nothing to add.
+describe("Calculator coupon dialog", () => {
+  const body = () => document.body.textContent ?? "";
+
+  it("no coupons from kashi: says No coupons found, no type picker, no Add button", async () => {
+    const w = await mountCalculator("sale");
+    await w.vm.openCouponDialog();
+    await flushPromises();
+    expect(ListCheckoutCouponTypes).toHaveBeenCalled();
+    expect(body()).toContain("No coupons found");
+    expect(body()).not.toContain("Add coupon");
+    expect(body()).not.toContain("Coupon type");
+    expect(JSON.parse(w.vm.paymentsJSON)).toEqual([]);
+  });
+
+  it("a coupon from kashi: offers it with the Add button, no empty message", async () => {
+    vi.mocked(ListCheckoutCouponTypes).mockResolvedValue([
+      { id: 5, name: "Gift 50", valueCents: 5000, currencyCode: "USD", isActive: true, referenceOnly: false, calculateOnCheckout: false, codeRequired: true },
+    ] as any);
+    const w = await mountCalculator("sale");
+    await w.vm.openCouponDialog();
+    await flushPromises();
+    expect(body()).not.toContain("No coupons found");
+    expect(body()).toContain("Add coupon");
+  });
+
+  it("the list failing to load counts as no coupons", async () => {
+    vi.mocked(ListCheckoutCouponTypes).mockRejectedValue(new Error("db"));
+    const w = await mountCalculator("sale");
+    await w.vm.openCouponDialog();
+    await flushPromises();
+    expect(body()).toContain("No coupons found");
   });
 });

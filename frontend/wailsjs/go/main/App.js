@@ -554,6 +554,10 @@ export function ListClientsCursor(arg1, arg2, arg3) {
   return window['go']['main']['App']['ListClientsCursor'](arg1, arg2, arg3);
 }
 
+export function ListCheckoutCouponTypes() {
+  return window['go']['main']['App']['ListCheckoutCouponTypes']();
+}
+
 export function ListCouponTypes() {
   return window['go']['main']['App']['ListCouponTypes']();
 }

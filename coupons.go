@@ -17,11 +17,30 @@ func (a *App) ListCouponTypes() ([]map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
+	return couponTypeMaps(types), nil
+}
+
+// ListCheckoutCouponTypes is what the checkout's Coupon dialog offers: only
+// active coupon types that came from central. Types made on the till itself
+// stay in Settings but are never offered, so turning coupons off in kashi
+// (no active types there) leaves every till with "No coupons found".
+func (a *App) ListCheckoutCouponTypes() ([]map[string]any, error) {
+	if a.store == nil {
+		return nil, fmt.Errorf("database not initialized")
+	}
+	types, err := a.store.ListCheckoutCouponTypes(a.ctx)
+	if err != nil {
+		return nil, err
+	}
+	return couponTypeMaps(types), nil
+}
+
+func couponTypeMaps(types []db.CouponType) []map[string]any {
 	result := make([]map[string]any, len(types))
 	for i, couponType := range types {
 		result[i] = map[string]any{"id": couponType.ID, "name": couponType.Name, "valueCents": couponType.ValueCents, "currencyCode": couponType.CurrencyCode, "isActive": couponType.IsActive != 0, "referenceOnly": couponType.ReferenceOnly != 0, "calculateOnCheckout": couponType.CalculateOnCheckout != 0, "codeRequired": couponType.CodeOptional == 0}
 	}
-	return result, nil
+	return result
 }
 
 func (a *App) ListCoupons() ([]map[string]any, error) {

@@ -146,3 +146,11 @@ FROM branch_stock bs
 JOIN products p ON p.uid = bs.variant_uid
 WHERE p.id IN (sqlc.slice('product_ids'))
 ORDER BY bs.branch_code;
+
+-- name: ListCheckoutCouponTypes :many
+-- The coupon types the checkout's Coupon dialog offers: only active ones
+-- central sent down. Types made on the till itself (central_id NULL) are
+-- never offered, so central decides which coupons every till takes.
+SELECT * FROM coupon_types
+WHERE central_id IS NOT NULL AND is_active = 1
+ORDER BY name;
