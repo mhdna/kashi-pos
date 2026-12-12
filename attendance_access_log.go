@@ -30,7 +30,7 @@ import (
 // same password again.
 
 const (
-	accessLogInterval = 15 * time.Minute
+	accessLogInterval = time.Minute
 	// After a refused panel login, the same password is not tried again for
 	// this long; a new password is tried at once.
 	accessLogLoginRetryAfter = 15 * time.Minute

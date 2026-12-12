@@ -721,3 +721,48 @@ func assertSentInOrderOnce(t *testing.T, rig *accessLogRig, want int) {
 		}
 	}
 }
+
+// The till reads the machine every accessLogInterval. A wrong password must
+// still not be tried again on each of those passes: in a whole retry window
+// of passes one interval apart it is tried once, never the three tries
+// that lock the panel; and passes with nothing new send nothing.
+func TestAccessLogEveryIntervalNeverLocksThePanel(t *testing.T) {
+	if accessLogInterval > 2*time.Minute {
+		t.Fatalf("accessLogInterval = %v: visitors would wait too long to show in kashi", accessLogInterval)
+	}
+	if accessLogInterval >= accessLogLoginRetryAfter {
+		t.Fatal("the retry pause must span several passes")
+	}
+	rig := newAccessLogRig(t)
+	rig.panel.add(1, "9", "A", 0, rig.now, false)
+	if err := rig.app.UpdateAttendancePanelPassword("wrong"); err != nil {
+		t.Fatal(err)
+	}
+	passes := int(accessLogLoginRetryAfter/accessLogInterval) - 1
+	for i := 0; i < passes; i++ {
+		rig.pass()
+		rig.now = rig.now.Add(accessLogInterval)
+	}
+	if rig.panel.wrong != 1 {
+		t.Fatalf("wrong logins over %d passes = %d, want 1", passes, rig.panel.wrong)
+	}
+
+	if err := rig.app.UpdateAttendancePanelPassword("secret"); err != nil {
+		t.Fatal(err)
+	}
+	rig.pass()
+	if len(rig.kashi.entries) != 1 {
+		t.Fatalf("sent %d entries, want 1", len(rig.kashi.entries))
+	}
+	for i := 0; i < 10; i++ {
+		rig.now = rig.now.Add(accessLogInterval)
+		if result := rig.pass(); result.Read != 0 || result.Sent != 0 {
+			t.Fatalf("an idle pass read %d and sent %d", result.Read, result.Sent)
+		}
+	}
+	rig.panel.add(2, "-", "Visitor", 1, rig.now, false)
+	rig.now = rig.now.Add(accessLogInterval)
+	if result := rig.pass(); result.Read != 1 {
+		t.Fatalf("the next pass read %d, want the new visitor", result.Read)
+	}
+}
