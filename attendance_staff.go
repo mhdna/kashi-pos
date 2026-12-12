@@ -570,3 +570,58 @@ func (a *App) GetAttendanceMachineStaff() ([]map[string]any, error) {
 	}
 	return out, rows.Err()
 }
+
+// attendanceStaffReport is one person in the till's settings report, so
+// kashi's Staff list can say who is on the attendance machine and why a
+// write failed (the till keeps no log file a manager can read).
+type attendanceStaffReport struct {
+	AttendanceUserID string `json:"attendance_user_id"`
+	Name             string `json:"name"`
+	HasPhoto         bool   `json:"has_photo"`
+	OnMachine        bool   `json:"on_machine"` // written at least once
+	UpToDate         bool   `json:"up_to_date"` // the machine has the current name, ID and photo
+	Error            string `json:"error"`      // the last failed write of what kashi has now
+	TriedAt          string `json:"tried_at"`   // RFC3339, when that write failed
+}
+
+// attendanceStaffForReport is nil when the machine isn't set up on this till.
+func (a *App) attendanceStaffForReport(ctx context.Context) []attendanceStaffReport {
+	if a.conn == nil {
+		return nil
+	}
+	ip, _, _, enabled, _, err := a.attendanceConfig()
+	if err != nil || !enabled || ip == "" {
+		return nil
+	}
+	rows, err := a.conn.QueryContext(ctx, `SELECT s.attendance_user_id, s.full_name, s.photo_sha,
+		COALESCE(m.pushed, ''), COALESCE(m.tried, ''), COALESCE(m.error, ''), COALESCE(m.tried_at, '')
+		FROM salespersons s LEFT JOIN attendance_machine_staff m ON m.salesperson_id = s.id
+		WHERE s.is_active = 1 AND trim(s.attendance_user_id) <> ''
+		ORDER BY s.id`)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	out := []attendanceStaffReport{}
+	for rows.Next() {
+		var w staffWant
+		var pushed, tried, failure, triedAt string
+		if err := rows.Scan(&w.userID, &w.name, &w.photoSha, &pushed, &tried, &failure, &triedAt); err != nil {
+			return nil
+		}
+		w.userID = strings.TrimSpace(w.userID)
+		w.name = attendanceMachineName(w.name)
+		r := attendanceStaffReport{AttendanceUserID: w.userID, Name: w.name, HasPhoto: w.photoSha != "",
+			OnMachine: pushed != "", UpToDate: pushed == w.key()}
+		// An error about an older name, ID or photo no longer applies.
+		if !r.UpToDate && tried == w.key() {
+			r.Error = scrubAccessLogError(failure)
+			r.TriedAt = triedAt
+		}
+		out = append(out, r)
+	}
+	if rows.Err() != nil {
+		return nil
+	}
+	return out
+}

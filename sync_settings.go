@@ -84,6 +84,8 @@ type branchSettingsPayload struct {
 	// The access log's state (attendance_access_log.go), for kashi's Access
 	// log page. Report only: kashi never sends it back.
 	AccessLogStatus *accessLogStatusReport `json:"access_log_status,omitempty"`
+	// Who is on the attendance machine, and why a write failed.
+	AttendanceStaff []attendanceStaffReport `json:"attendance_staff,omitempty"`
 
 	// non-admin page-access locks (page_unlock_* flags)
 	PageUnlockClients      bool `json:"page_unlock_clients"`
@@ -361,6 +363,7 @@ func (a *App) pushSettings(ctx context.Context, client *centralClient) error {
 	}
 	payload.SalespersonAttendanceIDs = salespersonAttendanceIDsForReport(ctx, a.store.Queries)
 	payload.AccessLogStatus = a.accessLogStatusForReport(ctx)
+	payload.AttendanceStaff = a.attendanceStaffForReport(ctx)
 
 	body, err := json.Marshal(payload)
 	if err != nil {
