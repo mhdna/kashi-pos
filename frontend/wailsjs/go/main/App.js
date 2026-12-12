@@ -554,12 +554,12 @@ export function ListCategoryIcons() {
   return window['go']['main']['App']['ListCategoryIcons']();
 }
 
-export function ListClientsCursor(arg1, arg2, arg3) {
-  return window['go']['main']['App']['ListClientsCursor'](arg1, arg2, arg3);
-}
-
 export function ListCheckoutCouponTypes() {
   return window['go']['main']['App']['ListCheckoutCouponTypes']();
+}
+
+export function ListClientsCursor(arg1, arg2, arg3) {
+  return window['go']['main']['App']['ListClientsCursor'](arg1, arg2, arg3);
 }
 
 export function ListCouponTypes() {

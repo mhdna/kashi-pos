@@ -278,9 +278,9 @@ export function ListCalendarEvents():Promise<Array<Record<string, any>>>;
 
 export function ListCategoryIcons():Promise<Array<Record<string, any>>>;
 
-export function ListClientsCursor(arg1:number,arg2:number,arg3:string):Promise<main.ClientCursorPage>;
-
 export function ListCheckoutCouponTypes():Promise<Array<Record<string, any>>>;
+
+export function ListClientsCursor(arg1:number,arg2:number,arg3:string):Promise<main.ClientCursorPage>;
 
 export function ListCouponTypes():Promise<Array<Record<string, any>>>;
 
