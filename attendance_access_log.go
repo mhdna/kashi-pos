@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"math"
 	"mime/multipart"
 	"net/http"
 	"net/textproto"
@@ -42,6 +43,15 @@ const (
 	accessLogMaxPages = 400
 	// Pictures fetched from the machine in one pass at most.
 	accessLogPicturesPerPass = 300
+	// Pages of older history read in one pass at most, after the new
+	// entries: about 600 entries a pass, so months of history arrive within
+	// an hour without holding the panel for long.
+	accessLogHistoryPages = 40
+	// The history read starts here: anything the machine keeps.
+	accessLogHistoryStart = "2000-01-01"
+	// A picture of an entry older than this that the machine doesn't have is
+	// gone (it keeps fewer pictures than entries): given up after one try.
+	accessLogOldPictureAge = 24 * time.Hour
 	// Entries per request to kashi.
 	accessLogSendBatch = 200
 	// A picture the machine doesn't have is asked for again on this many
@@ -121,17 +131,25 @@ type accessLogConfig struct {
 	enabled           bool
 	lastID            int64
 	lastDate          string
+	// The history read going backwards: the oldest entry read so far (0
+	// before it starts) and whether the machine has nothing older.
+	oldestID    int64
+	oldestDate  string
+	historyDone bool
 }
 
 func (a *App) accessLogConfig(ctx context.Context) (accessLogConfig, error) {
 	var c accessLogConfig
-	var enabled int64
-	err := a.conn.QueryRowContext(ctx, `SELECT akuvox_ip, attendance_enabled, akuvox_panel_password, access_log_last_id, access_log_last_date
-		FROM attendance_config WHERE id = 1`).Scan(&c.ip, &enabled, &c.panelPassword, &c.lastID, &c.lastDate)
+	var enabled, historyDone int64
+	err := a.conn.QueryRowContext(ctx, `SELECT akuvox_ip, attendance_enabled, akuvox_panel_password, access_log_last_id, access_log_last_date,
+		access_log_oldest_id, access_log_oldest_date, access_log_history_done
+		FROM attendance_config WHERE id = 1`).Scan(&c.ip, &enabled, &c.panelPassword, &c.lastID, &c.lastDate,
+		&c.oldestID, &c.oldestDate, &historyDone)
 	if errors.Is(err, sql.ErrNoRows) {
 		return c, nil
 	}
 	c.enabled = enabled != 0
+	c.historyDone = historyDone != 0
 	return c, err
 }
 
@@ -173,6 +191,8 @@ func (a *App) GetAttendanceAccessLogStatus() (map[string]any, error) {
 		"waiting":          waiting,
 		"picturesWaiting":  picturesWaiting,
 		"error":            a.accessLogGate.errorText(),
+		"historyDone":      cfg.historyDone,
+		"historyOldestDay": cfg.oldestDate,
 	}, nil
 }
 
@@ -228,7 +248,7 @@ func (a *App) stopAccessLogSync() {
 
 // accessLogResult counts one pass, for logs and tests.
 type accessLogResult struct {
-	Read, PicturesFetched, PicturesMissing, Sent, PicturesSent int
+	Read, HistoryRead, PicturesFetched, PicturesMissing, Sent, PicturesSent int
 }
 
 // syncAccessLog reads what is new on the machine, then sends whatever kashi
@@ -275,21 +295,130 @@ func (a *App) readAccessLog(ctx context.Context, cfg accessLogConfig, result *ac
 	}
 	defer panel.logout(context.WithoutCancel(ctx))
 
-	entries, err := readNewAccessEntries(ctx, panel, cfg, now.In(time.Local))
+	entries, wiped, err := readNewAccessEntries(ctx, panel, cfg, now.In(time.Local))
 	if err != nil {
 		return err
+	}
+	if wiped {
+		// A wiped log numbers from 1 again: its history is read anew.
+		if err := a.resetAccessHistory(ctx); err != nil {
+			return err
+		}
+		cfg.oldestID, cfg.oldestDate, cfg.historyDone = 0, "", false
 	}
 	if err := a.saveAccessEntries(ctx, entries); err != nil {
 		return err
 	}
 	result.Read = len(entries)
-	return a.fetchAccessPictures(ctx, panel, result)
+	if !cfg.historyDone {
+		if err := a.readAccessHistory(ctx, panel, cfg, now.In(time.Local), result); err != nil {
+			return err
+		}
+	}
+	return a.fetchAccessPictures(ctx, panel, now, result)
+}
+
+func (a *App) resetAccessHistory(ctx context.Context) error {
+	_, err := a.conn.ExecContext(ctx, `UPDATE attendance_config SET access_log_oldest_id = 0, access_log_oldest_date = '',
+		access_log_history_done = 0 WHERE id = 1`)
+	return err
+}
+
+// readAccessHistory reads the machine's older history, a few pages a pass,
+// going backwards from the oldest entry read so far, and keeps it for
+// sending like new entries. The forward read (access_log_last_id) is never
+// touched, so new entries keep arriving at once while the history fills in.
+func (a *App) readAccessHistory(ctx context.Context, panel *akuvoxPanel, cfg accessLogConfig, now time.Time, result *accessLogResult) error {
+	oldestID, oldestDate := cfg.oldestID, cfg.oldestDate
+	if oldestID == 0 {
+		var err error
+		oldestID, oldestDate, err = a.accessHistoryStart(ctx, cfg, now)
+		if err != nil {
+			return err
+		}
+	}
+	older, done, err := readOlderAccessEntries(ctx, panel, oldestID, oldestDate)
+	if err != nil {
+		return err
+	}
+	tx, err := a.conn.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if err := insertAccessEntries(ctx, tx, older); err != nil {
+		return err
+	}
+	for _, e := range older {
+		if e.ID < oldestID {
+			oldestID, oldestDate = e.ID, e.Date
+		}
+	}
+	doneFlag := 0
+	if done {
+		doneFlag = 1
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE attendance_config SET access_log_oldest_id = ?, access_log_oldest_date = ?,
+		access_log_history_done = ? WHERE id = 1`, oldestID, oldestDate, doneFlag); err != nil {
+		return err
+	}
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	result.HistoryRead = len(older)
+	if done {
+		log.Printf("attendance access log: the machine's whole history is read, back to %s", oldestDate)
+	}
+	return nil
+}
+
+// accessHistoryStart is where the history read begins: below the oldest
+// entry the till still holds, or below the newest one read, or (nothing read
+// yet) below everything.
+func (a *App) accessHistoryStart(ctx context.Context, cfg accessLogConfig, now time.Time) (int64, string, error) {
+	var id sql.NullInt64
+	var happened sql.NullString
+	err := a.conn.QueryRowContext(ctx, `SELECT device_entry_id, happened_at FROM attendance_access_log_outbox
+		ORDER BY device_entry_id LIMIT 1`).Scan(&id, &happened)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return 0, "", err
+	}
+	if id.Valid && len(happened.String) >= 10 {
+		return id.Int64, happened.String[:10], nil
+	}
+	if cfg.lastID > 0 && cfg.lastDate != "" {
+		return cfg.lastID + 1, cfg.lastDate, nil
+	}
+	return math.MaxInt64, now.Format("2006-01-02"), nil
+}
+
+// readOlderAccessEntries pages through the entries up to oldestDate, newest
+// first, keeping those older than oldestID, for at most
+// accessLogHistoryPages pages. done is true when it reached the end of the
+// machine's log.
+func readOlderAccessEntries(ctx context.Context, panel *akuvoxPanel, oldestID int64, oldestDate string) ([]akuvoxAccessEntry, bool, error) {
+	var out []akuvoxAccessEntry
+	for page := 1; page <= accessLogHistoryPages; page++ {
+		got, err := panel.listAccessLog(ctx, accessLogHistoryStart, oldestDate, page)
+		if err != nil {
+			return nil, false, err
+		}
+		for _, e := range got.Entries {
+			if e.ID < oldestID {
+				out = append(out, e)
+			}
+		}
+		if len(got.Entries) == 0 || page*akuvoxAccessLogPageSize >= got.Sum {
+			return out, true, nil
+		}
+	}
+	return out, false, nil
 }
 
 // readNewAccessEntries pages through the log, newest first, until it meets
 // an entry already read. A log whose newest id is below the last one read
-// was wiped on the machine: it is read again from the start.
-func readNewAccessEntries(ctx context.Context, panel *akuvoxPanel, cfg accessLogConfig, now time.Time) ([]akuvoxAccessEntry, error) {
+// was wiped on the machine (wiped): it is read again from the start.
+func readNewAccessEntries(ctx context.Context, panel *akuvoxPanel, cfg accessLogConfig, now time.Time) (entries []akuvoxAccessEntry, wiped bool, err error) {
 	today := now.Format("2006-01-02")
 	earliest := now.AddDate(0, 0, -accessLogMaxDays).Format("2006-01-02")
 	start := cfg.lastDate
@@ -304,11 +433,12 @@ func readNewAccessEntries(ctx context.Context, panel *akuvoxPanel, cfg accessLog
 	for page := 1; page <= accessLogMaxPages; page++ {
 		got, err := panel.listAccessLog(ctx, start, today, page)
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 		if page == 1 && len(got.Entries) > 0 && lastID > 0 && got.Entries[0].ID < lastID {
 			log.Printf("attendance access log: newest entry %d is below the last one read (%d); the machine's log was reset, reading it again", got.Entries[0].ID, lastID)
 			lastID = 0
+			wiped = true
 		}
 		done := len(got.Entries) == 0
 		for _, e := range got.Entries {
@@ -319,11 +449,11 @@ func readNewAccessEntries(ctx context.Context, panel *akuvoxPanel, cfg accessLog
 			out = append(out, e)
 		}
 		if done || page*akuvoxAccessLogPageSize >= got.Sum {
-			return out, nil
+			return out, wiped, nil
 		}
 	}
 	log.Printf("attendance access log: stopped after %d pages; older entries were skipped", accessLogMaxPages)
-	return out, nil
+	return out, wiped, nil
 }
 
 // saveAccessEntries keeps new entries for sending and moves the last read
@@ -337,11 +467,25 @@ func (a *App) saveAccessEntries(ctx context.Context, entries []akuvoxAccessEntry
 		return err
 	}
 	defer tx.Rollback()
+	if err := insertAccessEntries(ctx, tx, entries); err != nil {
+		return err
+	}
 	newest := entries[0]
 	for _, e := range entries {
 		if e.ID > newest.ID {
 			newest = e
 		}
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE attendance_config SET access_log_last_id = ?, access_log_last_date = ? WHERE id = 1`,
+		newest.ID, newest.Date); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// insertAccessEntries keeps entries for sending; one already kept is left.
+func insertAccessEntries(ctx context.Context, tx *sql.Tx, entries []akuvoxAccessEntry) error {
+	for _, e := range entries {
 		state := ""
 		if e.Picture == "" {
 			state = "none"
@@ -353,11 +497,7 @@ func (a *App) saveAccessEntries(ctx context.Context, entries []akuvoxAccessEntry
 			return err
 		}
 	}
-	if _, err := tx.ExecContext(ctx, `UPDATE attendance_config SET access_log_last_id = ?, access_log_last_date = ? WHERE id = 1`,
-		newest.ID, newest.Date); err != nil {
-		return err
-	}
-	return tx.Commit()
+	return nil
 }
 
 // accessUserID is "" for an entry of nobody known (the machine writes "-").
@@ -368,9 +508,10 @@ func accessUserID(id string) string {
 	return id
 }
 
-func (a *App) fetchAccessPictures(ctx context.Context, panel *akuvoxPanel, result *accessLogResult) error {
-	rows, err := a.conn.QueryContext(ctx, `SELECT device_entry_id, picture_name, picture_tries FROM attendance_access_log_outbox
-		WHERE picture_state = '' ORDER BY device_entry_id DESC LIMIT ?`, accessLogPicturesPerPass)
+func (a *App) fetchAccessPictures(ctx context.Context, panel *akuvoxPanel, now time.Time, result *accessLogResult) error {
+	oldBefore := now.In(time.Local).Add(-accessLogOldPictureAge).Format(accessLogTimeLayout)
+	rows, err := a.conn.QueryContext(ctx, `SELECT device_entry_id, picture_name, picture_tries, happened_at < ? FROM attendance_access_log_outbox
+		WHERE picture_state = '' ORDER BY device_entry_id DESC LIMIT ?`, oldBefore, accessLogPicturesPerPass)
 	if err != nil {
 		return err
 	}
@@ -378,11 +519,12 @@ func (a *App) fetchAccessPictures(ctx context.Context, panel *akuvoxPanel, resul
 		id    int64
 		name  string
 		tries int
+		old   bool
 	}
 	var wants []want
 	for rows.Next() {
 		var w want
-		if err := rows.Scan(&w.id, &w.name, &w.tries); err != nil {
+		if err := rows.Scan(&w.id, &w.name, &w.tries, &w.old); err != nil {
 			rows.Close()
 			return err
 		}
@@ -404,7 +546,8 @@ func (a *App) fetchAccessPictures(ctx context.Context, panel *akuvoxPanel, resul
 		case errors.Is(err, errAccessPictureMissing):
 			result.PicturesMissing++
 			state := ""
-			if w.tries+1 >= accessLogPictureMissingTries {
+			// A new entry's picture may not be written yet; an old one's is gone.
+			if w.old || w.tries+1 >= accessLogPictureMissingTries {
 				state = "missing"
 				log.Printf("attendance access log: picture %s of entry %d is not at /Image/DoorPicture/ (with or without the panel session); giving up on it", w.name, w.id)
 			}
@@ -597,6 +740,10 @@ type accessLogStatusReport struct {
 	ReadError        string `json:"read_error"`
 	SendError        string `json:"send_error"`
 	LastReadAt       string `json:"last_read_at"` // RFC3339, "" before the first good read
+	// The history read: done when the machine has nothing older, and the
+	// oldest day read so far ("" before it starts).
+	HistoryDone      bool   `json:"history_done"`
+	HistoryOldestDay string `json:"history_oldest_day"`
 }
 
 // A network error quotes the URL, which can hold the panel session token.
@@ -619,6 +766,8 @@ func (a *App) accessLogStatusForReport(ctx context.Context) *accessLogStatusRepo
 		Enabled:          cfg.enabled && cfg.ip != "",
 		PanelPasswordSet: cfg.panelPassword != "",
 		LastEntryID:      cfg.lastID,
+		HistoryDone:      cfg.historyDone,
+		HistoryOldestDay: cfg.oldestDate,
 	}
 	_ = a.conn.QueryRowContext(ctx, `SELECT
 		COALESCE(SUM(sent_at = ''), 0),

@@ -166,11 +166,12 @@ Code: `akuvox_panel.go`, `attendance_access_log.go`. Every entry at the door (st
 | Login | `POST /web` login `set` with `rBd3mQ68jfEGo3K3`+password answers `encrypt`; `login` with `admin`+encrypt answers `token`; calls carry `session=<token>&web=1`. One login per pass, logout after. |
 | Lockout | 3 wrong passwords lock the panel 3 minutes (retcode -3). A refused password is not tried again for 15 minutes; a new password is tried at once. |
 | Reading | `GET /web/accesslog/get?page=N&logstatus=3&starttime&endtime`, 15 a page, newest first (the list is `data.accesslogList`, `data.item` on older firmware), until an id at or below `access_log_last_id`. First run: 2 days back; at most 30 days; a newest id below the last one read means the log was wiped, read again. |
+| History | After the new entries, each pass reads older history backwards (migration 157: `access_log_oldest_id`/`_date`, `access_log_history_done`): `starttime=2000-01-01`, `endtime` the oldest day read, ids below the oldest kept, at most 40 pages (`accessLogHistoryPages`), never touching `access_log_last_id`. Done when a page reaches `sum`; a wiped log restarts it. A missing picture of an entry over a day old is given up after one try. `TestAccessLogHistory*`, one randomized. |
 | Pictures | `/Image/DoorPicture/<picture>`, tried without the session, then with it. 404 or a non-image answer = not there; asked on 3 passes, then `missing`. |
 | When | On start, after a punch is imported (ping), every minute (`accessLogInterval`; a pass with nothing new is one login and one page). |
 | Outbox | `attendance_access_log_outbox`: `POST /branch/access_log` (200 a batch, id order), then `PUT /branch/access_log/:id/picture` (multipart `picture`), blob cleared once sent. kashi ignores repeats. A 404 (older kashi) or offline keeps everything; a 4xx on a picture drops just that picture. Sent rows go after 3 days. |
 | Status | `GetAttendanceAccessLogStatus`: password set, entries and pictures waiting, last error (shown under the settings card). |
-| Report to kashi | The settings report carries `access_log_status` (enabled, panel_password_set, last_entry_id, waiting, pictures_waiting, read_error, send_error, last_read_at) for kashi's Access log page. Never the password; `session=` in error text is hidden. |
+| Report to kashi | The settings report carries `access_log_status` (enabled, panel_password_set, last_entry_id, waiting, pictures_waiting, read_error, send_error, last_read_at, history_done, history_oldest_day) for kashi's Access log page. Never the password; `session=` in error text is hidden. |
 
 ## Door camera
 
