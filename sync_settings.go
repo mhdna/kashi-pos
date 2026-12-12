@@ -86,6 +86,8 @@ type branchSettingsPayload struct {
 	AccessLogStatus *accessLogStatusReport `json:"access_log_status,omitempty"`
 	// Who is on the attendance machine, and why a write failed.
 	AttendanceStaff []attendanceStaffReport `json:"attendance_staff,omitempty"`
+	// Everyone enrolled on the attendance machine (ID and name).
+	MachineUsers []machineUserReport `json:"machine_users,omitempty"`
 
 	// non-admin page-access locks (page_unlock_* flags)
 	PageUnlockClients      bool `json:"page_unlock_clients"`
@@ -364,6 +366,7 @@ func (a *App) pushSettings(ctx context.Context, client *centralClient) error {
 	payload.SalespersonAttendanceIDs = salespersonAttendanceIDsForReport(ctx, a.store.Queries)
 	payload.AccessLogStatus = a.accessLogStatusForReport(ctx)
 	payload.AttendanceStaff = a.attendanceStaffForReport(ctx)
+	payload.MachineUsers = a.machineUsersForReport()
 
 	body, err := json.Marshal(payload)
 	if err != nil {
