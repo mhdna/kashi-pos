@@ -31,7 +31,9 @@ type fakeAkuvoxPanel struct {
 	pictureHTML   bool // a missing picture answers 200 with an HTML page
 	oldListKey    bool // older firmware names the list "item", not "accesslogList"
 	down          bool
+	failPage      int // the list fails once this many pages were served (0: never)
 	lastStart     string
+	starts        []string // every list's starttime, in order
 	pagesServed   int
 	pictureAsks   map[string]int
 	seenSessions  map[string]bool
@@ -108,7 +110,13 @@ func (f *fakeAkuvoxPanel) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			reply(-1, nil)
 			return
 		}
+		if f.failPage > 0 && f.pagesServed >= f.failPage {
+			f.failPage = 0
+			w.WriteHeader(http.StatusBadGateway)
+			return
+		}
 		f.lastStart = q.Get("starttime")
+		f.starts = append(f.starts, q.Get("starttime"))
 		f.pagesServed++
 		var in []akuvoxAccessEntry
 		for _, e := range f.entries {
@@ -329,24 +337,31 @@ func TestAccessLogReadsStaffAndVisitorsWithPictures(t *testing.T) {
 	}
 }
 
-func TestAccessLogFirstReadGoesBackTwoDays(t *testing.T) {
+// The new entries are read from two days back, then the older history on
+// the same pass, so kashi gets the whole log.
+func TestAccessLogFirstReadGoesBackTwoDaysThenTheHistory(t *testing.T) {
 	rig := newAccessLogRig(t)
 	rig.panel.add(1, "9", "Old", 0, rig.now.AddDate(0, 0, -20), false)
 	rig.panel.add(2, "9", "Yesterday", 0, rig.now.AddDate(0, 0, -1), false)
 	rig.panel.add(3, "9", "Today", 0, rig.now, false)
-	rig.pass()
-	if rig.panel.lastStart != "2026-12-09" {
-		t.Fatalf("first read started at %s", rig.panel.lastStart)
+	result := rig.pass()
+	if rig.panel.starts[0] != "2026-12-09" {
+		t.Fatalf("first read started at %s", rig.panel.starts[0])
 	}
-	if len(rig.kashi.entries) != 2 || rig.kashi.entries[1].Name != "" {
-		t.Fatalf("sent %v, want only yesterday and today", rig.kashi.order)
+	if result.Read != 2 || result.HistoryRead != 1 {
+		t.Fatalf("result %+v, want 2 new and 1 from the history", result)
 	}
-	// Later reads start on the day of the last entry read.
+	if len(rig.kashi.entries) != 3 || rig.kashi.entries[1].Name != "Old" {
+		t.Fatalf("sent %v, want all three", rig.kashi.order)
+	}
+	// Later reads start on the day of the last entry read, and the history
+	// is not read again.
 	rig.now = rig.now.AddDate(0, 0, 3)
 	rig.panel.add(4, "9", "Later", 0, rig.now, false)
+	rig.panel.starts = nil
 	rig.pass()
-	if rig.panel.lastStart != "2026-12-10" || len(rig.kashi.entries) != 3 {
-		t.Fatalf("start %s, sent %v", rig.panel.lastStart, rig.kashi.order)
+	if len(rig.panel.starts) != 1 || rig.panel.starts[0] != "2026-12-10" || len(rig.kashi.entries) != 4 {
+		t.Fatalf("starts %v, sent %v", rig.panel.starts, rig.kashi.order)
 	}
 }
 
