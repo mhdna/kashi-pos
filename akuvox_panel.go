@@ -224,8 +224,11 @@ func (p *akuvoxPanel) listAccessLog(ctx context.Context, start, end string, page
 	if reply.Retcode < 0 {
 		return akuvoxAccessPage{}, fmt.Errorf("the attendance machine refused to list its access log (retcode %d %s)", reply.Retcode, reply.Message)
 	}
+	// The machine at Centro names the list "accesslogList"; older firmware
+	// called it "item". Both are read.
 	var data struct {
 		Sum  json.Number         `json:"sum"`
+		List []akuvoxAccessEntry `json:"accesslogList"`
 		Item []akuvoxAccessEntry `json:"item"`
 	}
 	if len(reply.Data) > 0 {
@@ -234,7 +237,11 @@ func (p *akuvoxPanel) listAccessLog(ctx context.Context, start, end string, page
 		}
 	}
 	sum, _ := strconv.Atoi(string(data.Sum))
-	return akuvoxAccessPage{Entries: data.Item, Sum: sum}, nil
+	entries := data.List
+	if len(entries) == 0 {
+		entries = data.Item
+	}
+	return akuvoxAccessPage{Entries: entries, Sum: sum}, nil
 }
 
 // fetchAccessPicture downloads a snapshot. The panel's own page loads it from

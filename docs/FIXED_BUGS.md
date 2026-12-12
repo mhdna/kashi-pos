@@ -3,6 +3,20 @@
 One entry per bug fixed in kashi-pos, newest first: what went wrong, why,
 and what changed. Add an entry in the same change as the fix (see AGENTS.md).
 
+## 2026-12-12: kashi's Access log stayed empty at Centro
+
+**Symptom:** with the panel password saved, kashi's Access log page showed no
+door entries, while the till reported a good read and no errors.
+
+**Cause:** the machine sends the entries as `data.accesslogList`; the till only
+looked for `data.item`, so every page read as empty (last entry id stayed 0).
+
+**Fix:** `listAccessLog` in `akuvox_panel.go` reads `accesslogList`, falling
+back to `item`. The fake panel now answers with the real key;
+`TestAccessLogReadsCentroMachineReply` parses the reply captured from Centro and
+`TestAccessLogOlderFirmwareListKey` keeps the old key working
+(`attendance_access_log_reply_test.go`).
+
 ## 2026-12-11: Lama showed twice on Centro's Attendance page
 
 **Symptom:** "Lama D" and "Lama D.", both attendance ID 111, each with their

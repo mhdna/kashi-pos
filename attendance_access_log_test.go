@@ -29,6 +29,7 @@ type fakeAkuvoxPanel struct {
 	pictures      map[string][]byte
 	pictureNeeds  bool // pictures only with ?session=
 	pictureHTML   bool // a missing picture answers 200 with an HTML page
+	oldListKey    bool // older firmware names the list "item", not "accesslogList"
 	down          bool
 	lastStart     string
 	pagesServed   int
@@ -125,7 +126,11 @@ func (f *fakeAkuvoxPanel) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			items = append(items, map[string]any{"id": e.ID, "userID": e.UserID, "name": e.Name, "code": e.Code,
 				"relay": e.Relay, "type": e.Type, "date": e.Date, "time": e.Time, "status": e.Status, "picture": e.Picture})
 		}
-		reply(0, map[string]any{"sum": len(in), "item": items})
+		key := "accesslogList"
+		if f.oldListKey {
+			key = "item"
+		}
+		reply(0, map[string]any{"sum": len(in), key: items})
 	case r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, "/Image/DoorPicture/"):
 		name := strings.TrimPrefix(r.URL.Path, "/Image/DoorPicture/")
 		f.pictureAsks[name]++
