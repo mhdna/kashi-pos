@@ -120,7 +120,10 @@
 
     <k-dialog v-model="couponDialog" max-width="420">
       <k-card :title="t('Coupon payment')">
-        <k-card-text>
+        <k-card-text v-if="!couponTypes.length" data-test="no-coupons">
+          {{ t("No coupons found") }}
+        </k-card-text>
+        <k-card-text v-else>
           <k-text-field
             v-if="selectedCouponType?.codeRequired !== false"
             v-model="couponCode"
@@ -135,7 +138,7 @@
         <k-card-actions>
           <k-spacer />
           <k-btn @click="couponDialog = false">{{ t("Cancel") }}</k-btn>
-          <k-btn color="primary" @click="confirmCoupon">{{ t("Add coupon") }}</k-btn>
+          <k-btn v-if="couponTypes.length" color="primary" @click="confirmCoupon">{{ t("Add coupon") }}</k-btn>
         </k-card-actions>
       </k-card>
     </k-dialog>
@@ -159,7 +162,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import {
   ListCurrencies,
-  ListCouponTypes,
+  ListCheckoutCouponTypes,
   ListPaymentMethods,
   QuotePaymentStatusPicked,
   QuoteSettlementPaymentStatus,
@@ -600,7 +603,7 @@ onMounted(async () => {
   ];
   await loadPaymentMethods();
   await loadCurrencies();
-  try { couponTypes.value = (await ListCouponTypes()) as any[]; } catch { couponTypes.value = []; }
+  try { couponTypes.value = (await ListCheckoutCouponTypes()) as any[]; } catch { couponTypes.value = []; }
 });
 
 onBeforeUnmount(() => {
@@ -740,7 +743,7 @@ function addOnAccount() {
   confirmEntry();
 }
 async function openCouponDialog() {
-  try { couponTypes.value = (await ListCouponTypes()) as any[]; } catch { couponTypes.value = []; }
+  try { couponTypes.value = (await ListCheckoutCouponTypes()) as any[]; } catch { couponTypes.value = []; }
   couponCode.value = "";
   couponTypeId.value = null;
   couponDialog.value = true;

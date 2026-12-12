@@ -209,6 +209,7 @@ export default {
 "Issue": "Émettre",
 "Delete coupon": "Supprimer le bon",
 "No coupons issued": "Aucun bon émis",
+"No coupons found": "Aucun bon trouvé",
 "Custom item pricing": "Prix d’articles personnalisés",
 "Custom item prices": "Prix d’articles personnalisés",
 "Per-unit price/discount editing": "Modification du prix et de la remise par unité",

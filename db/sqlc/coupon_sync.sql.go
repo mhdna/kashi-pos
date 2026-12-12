@@ -234,6 +234,48 @@ func (q *Queries) ListBranchStockForProducts(ctx context.Context, productIds []i
 	return items, nil
 }
 
+const listCheckoutCouponTypes = `-- name: ListCheckoutCouponTypes :many
+SELECT id, name, value_cents, currency_code, is_active, reference_only, calculate_on_checkout, code_optional, central_id FROM coupon_types
+WHERE central_id IS NOT NULL AND is_active = 1
+ORDER BY name
+`
+
+// The coupon types the checkout's Coupon dialog offers: only active ones
+// central sent down. Types made on the till itself (central_id NULL) are
+// never offered, so central decides which coupons every till takes.
+func (q *Queries) ListCheckoutCouponTypes(ctx context.Context) ([]CouponType, error) {
+	rows, err := q.db.QueryContext(ctx, listCheckoutCouponTypes)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CouponType{}
+	for rows.Next() {
+		var i CouponType
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.ValueCents,
+			&i.CurrencyCode,
+			&i.IsActive,
+			&i.ReferenceOnly,
+			&i.CalculateOnCheckout,
+			&i.CodeOptional,
+			&i.CentralID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listIncomingTransferRequests = `-- name: ListIncomingTransferRequests :many
 SELECT id, client_ref, to_branch_code, note, status, created_at, updated_at, direction, central_id, sender_branch_name FROM transfer_requests WHERE direction = 'incoming' ORDER BY created_at DESC
 `

@@ -263,7 +263,10 @@ sell at their typed price and show no chip. The cart sends the line's
 
 ## Coupons and client accounts
 
-- Coupons and coupon types come from central.
+- Coupons and coupon types come from central. The checkout's Coupon dialog
+  offers only ==active types central sent down== (`ListCheckoutCouponTypes`);
+  types made on the till stay in Settings but are never offered. No active
+  types in kashi means every till shows "No coupons found".
 - A client's receivable balance is built from the invoices that created it
   and the payments applied to them (`client_accounts.go`).
 - `RoundInvoice` re-applies the current rounding rule to an existing invoice

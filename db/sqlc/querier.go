@@ -450,6 +450,10 @@ type Querier interface {
 	// a product this till doesn't have (yet) or that was deactivated is skipped,
 	// same as ListQuickAccessProducts does for the till's own list.
 	ListCentralQuickAccessProducts(ctx context.Context) ([]ListCentralQuickAccessProductsRow, error)
+	// The coupon types the checkout's Coupon dialog offers: only active ones
+	// central sent down. Types made on the till itself (central_id NULL) are
+	// never offered, so central decides which coupons every till takes.
+	ListCheckoutCouponTypes(ctx context.Context) ([]CouponType, error)
 	// Every client who still owes on account: what they were sold on account,
 	// what they have paid back, and what is left. A fully paid client is left out.
 	// from_at/to_at (UTC 'YYYY-MM-DD HH:MM:SS', to_at exclusive) keep only the
