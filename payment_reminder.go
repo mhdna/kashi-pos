@@ -29,6 +29,9 @@ type PaymentReminder struct {
 	// count how long the bill has been unpaid ("1 month and 11 days unpaid")
 	// on the till's calendar, in place of Subtitle.
 	UnpaidSince string `json:"unpaid_since"`
+	// AmountDueCents (USD cents), when above 0, leads the line under the
+	// title: "41.48$ (2 months due)".
+	AmountDueCents int64 `json:"amount_due_cents"`
 }
 
 const (
@@ -64,6 +67,7 @@ func normalizePaymentReminder(r PaymentReminder) PaymentReminder {
 	}
 	r.LockSeconds = min(r.LockSeconds, paymentReminderMaxLock)
 	r.PrintDelaySeconds = max(0, min(r.PrintDelaySeconds, paymentReminderMaxDelay))
+	r.AmountDueCents = max(0, r.AmountDueCents)
 	return r
 }
 

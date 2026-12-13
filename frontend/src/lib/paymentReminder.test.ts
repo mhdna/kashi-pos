@@ -26,7 +26,15 @@ describe("reminderFromSettings", () => {
       lockSeconds: 15,
       stopDate: "2026-12-20",
       unpaidSince: "",
+      amountDueCents: 0,
     });
+  });
+
+  it("reads the amount due in cents, anything odd as none", () => {
+    expect(reminderFromSettings({ ...card, amount_due_cents: 4148 })?.amountDueCents).toBe(4148);
+    for (const bad of [0, -5, "abc", null, undefined]) {
+      expect(reminderFromSettings({ ...card, amount_due_cents: bad })?.amountDueCents).toBe(0);
+    }
   });
 
   it("is off for anything that isn't an enabled card", () => {
@@ -139,6 +147,18 @@ describe("reminderSubtitle", () => {
   it("keeps kashi's subtitle without a date, or before it", () => {
     expect(on("", new Date(2026, 11, 13))).toBe("Unpaid: $41.82");
     expect(on("2027-01-01", new Date(2026, 11, 13))).toBe("Unpaid: $41.82");
+  });
+
+  it("leads with the amount due, with how long it is due in brackets", () => {
+    const due = (since: string, now: Date) => reminderSubtitle({ ...r, amountDueCents: 4148, unpaidSince: since }, now);
+    expect(due("2026-10-13", new Date(2026, 11, 13))).toBe("41.48$ (2 months due)");
+    expect(due("2026-11-02", new Date(2026, 11, 13))).toBe("41.48$ (1 month and 11 days due)");
+    expect(due("2026-11-02", new Date(2026, 10, 20))).toBe("41.48$ (18 days due)");
+    expect(due("2026-11-02", new Date(2026, 10, 2))).toBe("41.48$ (due today)");
+    expect(due("", new Date(2026, 11, 13))).toBe("41.48$ due");
+    expect(due("2027-01-01", new Date(2026, 11, 13))).toBe("41.48$ due");
+    expect(reminderSubtitle({ ...r, amountDueCents: 8000, unpaidSince: "" }, new Date())).toBe("80.00$ due");
+    expect(reminderSubtitle({ ...r, amountDueCents: 5, unpaidSince: "" }, new Date())).toBe("0.05$ due");
   });
 
   it("the sync light's row says the same", () => {

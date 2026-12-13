@@ -15,5 +15,8 @@ export default {
   "{n} days": "{n} jours",
   "{months} and {days}": "{months} et {days}",
   "{span} unpaid": "Impayé depuis {span}",
+  "{amount} due": "{amount} à payer",
+  "{amount} ({span} due)": "{amount} ({span} de retard)",
+  "{amount} (due today)": "{amount} (à payer aujourd'hui)",
   "Server hosting is unpaid.": "L'hébergement du serveur est impayé.",
 };

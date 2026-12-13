@@ -47,12 +47,12 @@ func TestPaymentReminderOnAndOffFromCentral(t *testing.T) {
 	if app.paymentReminder().Enabled {
 		t.Fatal("a fresh till has the reminder on")
 	}
-	err := sendPaymentReminder(t, app, `{"enabled":true,"logo":"data:image/png;base64,AAAA","badge":" CANCELLATION WARNING ","title":"VPS hosting","subtitle":"2 months unpaid: $80","message":"Past due since 01/11/2026","lock_seconds":15,"print_delay_seconds":5,"stop_date":"2026-12-20"}`)
+	err := sendPaymentReminder(t, app, `{"enabled":true,"logo":"data:image/png;base64,AAAA","badge":" CANCELLATION WARNING ","title":"VPS hosting","subtitle":"2 months unpaid: $80","message":"Past due since 01/11/2026","lock_seconds":15,"print_delay_seconds":5,"stop_date":"2026-12-20","amount_due_cents":4148}`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	got := app.paymentReminder()
-	want := PaymentReminder{Enabled: true, Logo: "data:image/png;base64,AAAA", Badge: "CANCELLATION WARNING", Title: "VPS hosting", Subtitle: "2 months unpaid: $80", Message: "Past due since 01/11/2026", LockSeconds: 15, PrintDelaySeconds: 5, StopDate: "2026-12-20"}
+	want := PaymentReminder{Enabled: true, Logo: "data:image/png;base64,AAAA", Badge: "CANCELLATION WARNING", Title: "VPS hosting", Subtitle: "2 months unpaid: $80", Message: "Past due since 01/11/2026", LockSeconds: 15, PrintDelaySeconds: 5, StopDate: "2026-12-20", AmountDueCents: 4148}
 	if got != want {
 		t.Fatalf("stored = %+v", got)
 	}
@@ -114,12 +114,16 @@ func TestNormalizePaymentReminderDefaultsAndLimits(t *testing.T) {
 		{PaymentReminder{Enabled: true}, paymentReminderDefaultLock, 0},
 		{PaymentReminder{Enabled: true, LockSeconds: -3, PrintDelaySeconds: -1}, paymentReminderDefaultLock, 0},
 		{PaymentReminder{Enabled: true, LockSeconds: 1, PrintDelaySeconds: 1}, 1, 1},
+		{PaymentReminder{Enabled: true, AmountDueCents: -100}, paymentReminderDefaultLock, 0},
 		{PaymentReminder{Enabled: true, LockSeconds: 999, PrintDelaySeconds: 999}, paymentReminderMaxLock, paymentReminderMaxDelay},
 	}
 	for _, c := range cases {
 		got := normalizePaymentReminder(c.in)
 		if got.LockSeconds != c.lock || got.PrintDelaySeconds != c.wait {
 			t.Errorf("%+v -> lock %d delay %d, want %d %d", c.in, got.LockSeconds, got.PrintDelaySeconds, c.lock, c.wait)
+		}
+		if got.AmountDueCents < 0 {
+			t.Errorf("%+v kept a negative amount due", c.in)
 		}
 		if got.Badge == "" || got.Title == "" || got.Message == "" {
 			t.Errorf("%+v left a blank text: %+v", c.in, got)

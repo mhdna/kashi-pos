@@ -14,6 +14,7 @@ export interface PaymentReminder {
   lockSeconds: number;
   stopDate: string; // YYYY-MM-DD or ""
   unpaidSince: string; // YYYY-MM-DD or ""
+  amountDueCents: number; // USD cents, 0 for none
 }
 
 const maxLockSeconds = 60;
@@ -35,7 +36,19 @@ export function reminderFromSettings(raw: unknown): PaymentReminder | null {
     lockSeconds: Number.isFinite(lock) && lock > 0 ? Math.min(lock, maxLockSeconds) : 10,
     stopDate: /^\d{4}-\d{2}-\d{2}$/.test(text(r.stop_date)) ? text(r.stop_date) : "",
     unpaidSince: /^\d{4}-\d{2}-\d{2}$/.test(text(r.unpaid_since)) ? text(r.unpaid_since) : "",
+    amountDueCents: amountCents(r.amount_due_cents),
   };
+}
+
+// A whole, positive number of cents, else 0.
+function amountCents(v: unknown): number {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+// The amount as the card shows it: "41.48$".
+export function formatAmountDue(cents: number): string {
+  return `${(cents / 100).toFixed(2)}$`;
 }
 
 // Only an inline image or an https picture; anything else shows the icon.
@@ -78,19 +91,27 @@ export function unpaidFor(since: string, now: Date): { months: number; days: num
   return { months, days: Math.round(today - after(months)) };
 }
 
-// The line under the card's title: with an unpaid-since date, how long it has
-// been unpaid as of now ("1 month and 11 days unpaid"); otherwise kashi's own
-// subtitle as written.
+// The line under the card's title. With an amount: "41.48$ (1 month and 11
+// days due)" counted from the unpaid-since date, "41.48$ (due today)" on that
+// day, or "41.48$ due" without a date. Without an amount: how long it has been
+// unpaid ("1 month and 11 days unpaid"), or kashi's own subtitle as written
+// without a date.
 export function reminderSubtitle(r: PaymentReminder, now: Date): string {
   const span = unpaidFor(r.unpaidSince, now);
-  if (!span) return r.subtitle;
-  const { months, days } = span;
-  if (months === 0 && days === 0) return t("Unpaid since today");
+  const amount = r.amountDueCents > 0 ? formatAmountDue(r.amountDueCents) : "";
+  if (!span) return amount ? t("{amount} due", { amount }) : r.subtitle;
+  const words = spanWords(span);
+  if (amount) return words ? t("{amount} ({span} due)", { amount, span: words }) : t("{amount} (due today)", { amount });
+  return words ? t("{span} unpaid", { span: words }) : t("Unpaid since today");
+}
+
+// "1 month and 11 days", "2 months", "5 days"; "" for no time at all.
+function spanWords({ months, days }: { months: number; days: number }): string {
   const monthWord = months === 1 ? t("1 month") : t("{n} months", { n: months });
   const dayWord = days === 1 ? t("1 day") : t("{n} days", { n: days });
-  if (months === 0) return t("{span} unpaid", { span: dayWord });
-  if (days === 0) return t("{span} unpaid", { span: monthWord });
-  return t("{span} unpaid", { span: t("{months} and {days}", { months: monthWord, days: dayWord }) });
+  if (months === 0) return days === 0 ? "" : dayWord;
+  if (days === 0) return monthWord;
+  return t("{months} and {days}", { months: monthWord, days: dayWord });
 }
 
 export function canClose(remaining: number): boolean {
