@@ -203,7 +203,7 @@ owes, for example its server hosting. `''` or `enabled: false` is off. While it
 is on, a sale or exchange checkout shows the card first
 (`PaymentReminderDialog.vue`), and the sale is saved and its receipt printed
 only once the cashier closes it. The cashier can only close it after
-`lock_seconds` (default and least 10, at most 60, so a card sent with 5 still waits 10; Escape doesn't close it). Every word and
+`lock_seconds` (default and least 13, at most 60, so a card sent with 5 still waits 13; Escape doesn't close it). While it waits, the Close button shows a spinner, not a countdown. Every word and
 the logo (an inline `data:image/...` or an `https` picture, at most 300 KB) come
 from kashi, so the card can name whichever provider the money is for. With
 `print_delay_seconds` above 0 (at most 30), every receipt waits that long

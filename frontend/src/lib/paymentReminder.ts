@@ -18,7 +18,7 @@ export interface PaymentReminder {
 }
 
 // The cashier always waits at least this long, whatever kashi sent.
-const minLockSeconds = 10;
+const minLockSeconds = 13;
 const maxLockSeconds = 60;
 
 // The card from the till's settings, or null when it is off. Anything odd in

@@ -1,7 +1,6 @@
 // The after-checkout "please pay" card (PaymentReminderDialog.vue). Its own
 // texts come from kashi as written.
 export default {
-  "Close ({seconds})": "Fermer ({seconds})",
   "Hosting error": "Erreur d'hébergement",
   "Server hosting": "Hébergement du serveur",
   "Unpaid": "Impayé",

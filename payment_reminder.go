@@ -35,7 +35,7 @@ type PaymentReminder struct {
 }
 
 const (
-	paymentReminderDefaultLock = 10 // also the least wait: a card sent with less waits this long
+	paymentReminderDefaultLock = 13 // also the least wait: a card sent with less waits this long
 	paymentReminderMaxLock     = 60
 	paymentReminderMaxDelay    = 30
 	// A logo is stored inline; anything bigger than this is refused rather

@@ -12,9 +12,17 @@
       <div class="payment-reminder__message" data-test="reminder-message">{{ reminder?.message }}</div>
       <div v-if="stopNote" class="payment-reminder__stop" data-test="reminder-stop">{{ stopNote }}</div>
       <div class="d-flex justify-end mt-6">
-        <k-btn :disabled="!closable" variant="flat" color="error" size="large" data-test="reminder-close" @click="close">
-          {{ closable ? t("Close") : t("Close ({seconds})", { seconds: remaining }) }}
-        </k-btn>
+        <!-- A spinner while the cashier has to wait, then "Close". -->
+        <k-btn
+          :disabled="!closable"
+          :loading="!closable"
+          variant="flat"
+          color="error"
+          size="large"
+          data-test="reminder-close"
+          @click="close"
+          >{{ t("Close") }}</k-btn
+        >
       </div>
     </div>
   </k-dialog>
