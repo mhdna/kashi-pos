@@ -75,6 +75,8 @@ func (a *App) executeCommand(ctx context.Context, cmd branchCommand) error {
 		return a.executeChangeInvoiceSettlementCommand(ctx, cmd.Payload)
 	case "open_invoice_exchange":
 		return a.executeOpenInvoiceExchangeCommand(ctx, cmd.Payload)
+	case "merge_salesperson":
+		return a.executeMergeSalespersonCommand(ctx, cmd.Payload)
 	default:
 		return fmt.Errorf("unknown command type %q", cmd.Type)
 	}
