@@ -125,7 +125,7 @@
               :view-photo-sha="item.viewPhotoSha"
               :name="item.employeeName || '?'"
               :color="salespersonColor({ color: item.color, fullName: item.employeeName })"
-              :size="48"
+              :size="60"
               class="me-3"
             />
           </template>
@@ -356,7 +356,9 @@ onSalespersonsSynced(() => loadRows().catch(() => {}));
 async function loadRows() {
   const [events, employees] = await Promise.all([ListAttendance(selectedDate.value), ListSalespersons()]);
   const configured = employees.filter((u: any) => u.attendanceUserId);
-  const byId = new Map(configured.map((u: any) => [u.id, u]));
+  // Everyone, so a punch from someone without a machine id still gets their
+  // name, colour and picture.
+  const byId = new Map(employees.map((u: any) => [u.id, u]));
   const grouped = new Map<number, any>();
   configured.forEach((u: any) =>
     grouped.set(u.id, {
