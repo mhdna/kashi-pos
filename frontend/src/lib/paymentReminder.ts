@@ -97,7 +97,7 @@ export function canClose(remaining: number): boolean {
   return remaining <= 0;
 }
 
-// While the reminder is on, the nav rail's sync light says "Sync error"
+// While the reminder is on, the nav rail's sync light says "Hosting error"
 // whatever sync is doing: no spinner, no "Sending" or "No central". Sync itself
 // carries on quietly (the branch's data still reaches central), and its dialog
 // opens with a red "Server hosting: Unpaid" row above the true connection rows.
