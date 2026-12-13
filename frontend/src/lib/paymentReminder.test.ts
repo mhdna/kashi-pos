@@ -148,7 +148,7 @@ describe("reminderSubtitle", () => {
       { word: "Sync error", title: "t", label: "Server hosting", value: "Unpaid" },
       new Date(2026, 11, 13),
     );
-    expect(out.rows[0].detail).toBe("1 month and 11 days unpaid");
+    expect(out.rows[0]?.detail).toBe("1 month and 11 days unpaid");
   });
 });
 
