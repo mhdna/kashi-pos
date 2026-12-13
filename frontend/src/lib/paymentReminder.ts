@@ -91,27 +91,24 @@ export function unpaidFor(since: string, now: Date): { months: number; days: num
   return { months, days: Math.round(today - after(months)) };
 }
 
-// The line under the card's title. With an amount: "41.48$ (1 month and 11
-// days due)" counted from the unpaid-since date, "41.48$ (due today)" on that
-// day, or "41.48$ due" without a date. Without an amount: how long it has been
-// unpaid ("1 month and 11 days unpaid"), or kashi's own subtitle as written
-// without a date.
+// The line under the card's title: how many monthly bills are due, counting
+// the month that has started ("2 months due" from 02/11 to 01/01, so on
+// 13/12 too), led by the amount when kashi sent one ("41.48$ (2 months
+// due)"). Without an unpaid-since date: "41.48$ due", or kashi's own subtitle
+// as written.
 export function reminderSubtitle(r: PaymentReminder, now: Date): string {
   const span = unpaidFor(r.unpaidSince, now);
   const amount = r.amountDueCents > 0 ? formatAmountDue(r.amountDueCents) : "";
   if (!span) return amount ? t("{amount} due", { amount }) : r.subtitle;
-  const words = spanWords(span);
-  if (amount) return words ? t("{amount} ({span} due)", { amount, span: words }) : t("{amount} (due today)", { amount });
-  return words ? t("{span} unpaid", { span: words }) : t("Unpaid since today");
+  const months = monthsDue(span);
+  const due = months === 1 ? t("1 month due") : t("{n} months due", { n: months });
+  return amount ? `${amount} (${due})` : due;
 }
 
-// "1 month and 11 days", "2 months", "5 days"; "" for no time at all.
-function spanWords({ months, days }: { months: number; days: number }): string {
-  const monthWord = months === 1 ? t("1 month") : t("{n} months", { n: months });
-  const dayWord = days === 1 ? t("1 day") : t("{n} days", { n: days });
-  if (months === 0) return days === 0 ? "" : dayWord;
-  if (days === 0) return monthWord;
-  return t("{months} and {days}", { months: monthWord, days: dayWord });
+// The monthly bills due after `span` unpaid: the first is due on the
+// unpaid-since day itself, the next on the same day a month later.
+export function monthsDue(span: { months: number; days: number }): number {
+  return span.months + 1;
 }
 
 export function canClose(remaining: number): boolean {

@@ -38,7 +38,7 @@ const stopNote = computed(() => {
   if (left.days === 1) return t("This till stops working tomorrow, {date}.", { date: left.date });
   return t("This till stops working in {days} days, on {date}.", { days: left.days, date: left.date });
 });
-// kashi's subtitle, or "1 month and 11 days unpaid" counted from its date.
+// kashi's subtitle, or "41.48$ (2 months due)" counted from its date.
 const subtitle = computed(() => (reminder.value ? reminderSubtitle(reminder.value, shownAt.value) : ""));
 let timer: ReturnType<typeof setInterval> | undefined;
 

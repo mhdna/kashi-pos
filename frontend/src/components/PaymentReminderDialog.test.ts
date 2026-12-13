@@ -104,13 +104,13 @@ describe("PaymentReminderDialog", () => {
     vi.setSystemTime(new Date(2026, 11, 13, 15));
     (wrapper.vm as any).show({ ...card, unpaidSince: "2026-11-02" });
     await nextTick();
-    expect(q("[data-test=reminder-subtitle]")?.textContent).toBe("1 month and 11 days unpaid");
+    expect(q("[data-test=reminder-subtitle]")?.textContent).toBe("2 months due");
   });
 
   it("shows the amount due and how long it has been due", async () => {
     const wrapper = mountDialog();
     vi.setSystemTime(new Date(2026, 11, 13, 15));
-    (wrapper.vm as any).show({ ...card, unpaidSince: "2026-10-13", amountDueCents: 4148 });
+    (wrapper.vm as any).show({ ...card, unpaidSince: "2026-11-02", amountDueCents: 4148 });
     await nextTick();
     expect(q("[data-test=reminder-subtitle]")?.textContent).toBe("41.48$ (2 months due)");
     wrapper.unmount();

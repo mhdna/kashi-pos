@@ -26,7 +26,7 @@ type PaymentReminder struct {
 	// the card counts the days down to it. Only a note: nothing stops.
 	StopDate string `json:"stop_date"`
 	// UnpaidSince (YYYY-MM-DD), when set, makes the line under the title
-	// count how long the bill has been unpaid ("1 month and 11 days unpaid")
+	// count the monthly bills due ("2 months due", the started month included)
 	// on the till's calendar, in place of Subtitle.
 	UnpaidSince string `json:"unpaid_since"`
 	// AmountDueCents (USD cents), when above 0, leads the line under the

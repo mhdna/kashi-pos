@@ -211,11 +211,12 @@ before printing. With a `stop_date` (YYYY-MM-DD), the card adds a bold red
 "This till stops working in N days, on DD/MM/YYYY." counted in the till's
 calendar days (`stopCountdown`); it is only a note, nothing stops on that
 day. With an `unpaid_since` date (YYYY-MM-DD), the line under the title
-counts how long the bill has been unpaid on the till's calendar ("1 month
-and 11 days unpaid", `reminderSubtitle`) in place of `subtitle`, which is
-kept before that date or without one. With `amount_due_cents` above 0
-the line leads with the amount instead: "41.48$ (2 months due)" from the
-date, "41.48$ (due today)" on it, "41.48$ due" without one. The checkout itself is never refused. While it is on, the nav
+counts the monthly bills due on the till's calendar, the month that has
+started included: from 02/11 it says "1 month due" until 01/12 and "2 months
+due" from 02/12 (`reminderSubtitle`, `monthsDue`), in place of `subtitle`,
+which is kept before that date or without one. With `amount_due_cents` above
+0 the line leads with the amount: "41.48$ (2 months due)", or "41.48$ due"
+without a date. The checkout itself is never refused. While it is on, the nav
 rail's sync light always says "Hosting error" in red, hiding work in
 progress and sync problems too, and its dialog opens with a red "Server
 hosting: Unpaid" row above the true connection rows (`syncLightWithReminder`).

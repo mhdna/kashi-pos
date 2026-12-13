@@ -133,15 +133,16 @@ describe("reminderSubtitle", () => {
   const r = reminderFromSettings({ ...card, subtitle: "Unpaid: $41.82" })!;
   const on = (since: string, now: Date) => reminderSubtitle({ ...r, unpaidSince: since }, now);
 
-  it("counts from the unpaid-since date in place of kashi's subtitle", () => {
-    expect(on("2026-11-02", new Date(2026, 11, 13))).toBe("1 month and 11 days unpaid");
-    expect(on("2026-11-02", new Date(2026, 11, 3))).toBe("1 month and 1 day unpaid");
-    expect(on("2026-11-02", new Date(2026, 11, 2))).toBe("1 month unpaid");
-    expect(on("2026-11-02", new Date(2027, 0, 2))).toBe("2 months unpaid");
-    expect(on("2026-11-02", new Date(2027, 0, 9))).toBe("2 months and 7 days unpaid");
-    expect(on("2026-11-02", new Date(2026, 10, 3))).toBe("1 day unpaid");
-    expect(on("2026-11-02", new Date(2026, 10, 20))).toBe("18 days unpaid");
-    expect(on("2026-11-02", new Date(2026, 10, 2))).toBe("Unpaid since today");
+  it("counts the monthly bills due from the unpaid-since date, the started month included", () => {
+    expect(on("2026-11-02", new Date(2026, 10, 2))).toBe("1 month due");
+    expect(on("2026-11-02", new Date(2026, 10, 20))).toBe("1 month due");
+    expect(on("2026-11-02", new Date(2026, 11, 1))).toBe("1 month due");
+    expect(on("2026-11-02", new Date(2026, 11, 2))).toBe("2 months due");
+    expect(on("2026-11-02", new Date(2026, 11, 9))).toBe("2 months due");
+    expect(on("2026-11-02", new Date(2026, 11, 13))).toBe("2 months due");
+    expect(on("2026-11-02", new Date(2027, 0, 1))).toBe("2 months due");
+    expect(on("2026-11-02", new Date(2027, 0, 2))).toBe("3 months due");
+    expect(on("2027-01-31", new Date(2027, 1, 28))).toBe("2 months due");
   });
 
   it("keeps kashi's subtitle without a date, or before it", () => {
@@ -149,12 +150,12 @@ describe("reminderSubtitle", () => {
     expect(on("2027-01-01", new Date(2026, 11, 13))).toBe("Unpaid: $41.82");
   });
 
-  it("leads with the amount due, with how long it is due in brackets", () => {
+  it("leads with the amount due, with the months due in brackets", () => {
     const due = (since: string, now: Date) => reminderSubtitle({ ...r, amountDueCents: 4148, unpaidSince: since }, now);
-    expect(due("2026-10-13", new Date(2026, 11, 13))).toBe("41.48$ (2 months due)");
-    expect(due("2026-11-02", new Date(2026, 11, 13))).toBe("41.48$ (1 month and 11 days due)");
-    expect(due("2026-11-02", new Date(2026, 10, 20))).toBe("41.48$ (18 days due)");
-    expect(due("2026-11-02", new Date(2026, 10, 2))).toBe("41.48$ (due today)");
+    expect(due("2026-11-02", new Date(2026, 11, 9))).toBe("41.48$ (2 months due)");
+    expect(due("2026-11-02", new Date(2026, 11, 13))).toBe("41.48$ (2 months due)");
+    expect(due("2026-11-02", new Date(2026, 10, 20))).toBe("41.48$ (1 month due)");
+    expect(due("2026-11-02", new Date(2026, 10, 2))).toBe("41.48$ (1 month due)");
     expect(due("", new Date(2026, 11, 13))).toBe("41.48$ due");
     expect(due("2027-01-01", new Date(2026, 11, 13))).toBe("41.48$ due");
     expect(reminderSubtitle({ ...r, amountDueCents: 8000, unpaidSince: "" }, new Date())).toBe("80.00$ due");
@@ -168,7 +169,7 @@ describe("reminderSubtitle", () => {
       { word: "Hosting error", title: "t", label: "Server hosting", value: "Unpaid" },
       new Date(2026, 11, 13),
     );
-    expect(out.rows[0]?.detail).toBe("1 month and 11 days unpaid");
+    expect(out.rows[0]?.detail).toBe("2 months due");
   });
 });
 
