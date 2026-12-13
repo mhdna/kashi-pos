@@ -16,7 +16,7 @@ const card = reminderFromSettings({
   title: "VPS hosting",
   subtitle: "2 months unpaid: $80",
   message: "Past due since 01/11/2026",
-  lock_seconds: 3,
+  lock_seconds: 3, // raised to the 10-second least wait
 });
 
 function mountDialog() {
@@ -43,7 +43,7 @@ describe("PaymentReminderDialog", () => {
     expect(q("[data-test=reminder-logo]")?.getAttribute("src")).toBe("data:image/png;base64,AAAA");
 
     const button = () => q("[data-test=reminder-close]") as HTMLButtonElement;
-    expect(button().textContent).toContain("Close (3)");
+    expect(button().textContent).toContain("Close (10)");
     expect(button().disabled).toBe(true);
     button().click();
     await nextTick();
@@ -54,7 +54,7 @@ describe("PaymentReminderDialog", () => {
     await nextTick();
     expect((wrapper.vm as any).open).toBe(true);
 
-    vi.advanceTimersByTime(2000);
+    vi.advanceTimersByTime(9000);
     await nextTick();
     expect(button().textContent).toContain("Close (1)");
     expect(button().disabled).toBe(true);
@@ -75,7 +75,7 @@ describe("PaymentReminderDialog", () => {
     let closed = false;
     void (wrapper.vm as any).show(card).then(() => (closed = true));
     await nextTick();
-    vi.advanceTimersByTime(2000);
+    vi.advanceTimersByTime(9000);
     await Promise.resolve();
     expect(closed).toBe(false);
     (q("[data-test=reminder-close]") as HTMLButtonElement).click();
@@ -143,7 +143,7 @@ describe("PaymentReminderDialog", () => {
   it("restarts the lock on the next checkout", async () => {
     const wrapper = mountDialog();
     (wrapper.vm as any).show(card);
-    vi.advanceTimersByTime(3000);
+    vi.advanceTimersByTime(10000);
     await nextTick();
     (wrapper.vm as any).show(card);
     await nextTick();

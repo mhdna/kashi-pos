@@ -26,7 +26,7 @@ type PaymentReminder struct {
 	// the card counts the days down to it. Only a note: nothing stops.
 	StopDate string `json:"stop_date"`
 	// UnpaidSince (YYYY-MM-DD), when set, makes the line under the title
-	// count the monthly bills due ("2 months due", the started month included)
+	// count the monthly bills due, one more on every 13th ("2 months due")
 	// on the till's calendar, in place of Subtitle.
 	UnpaidSince string `json:"unpaid_since"`
 	// AmountDueCents (USD cents), when above 0, leads the line under the
@@ -35,7 +35,7 @@ type PaymentReminder struct {
 }
 
 const (
-	paymentReminderDefaultLock = 10
+	paymentReminderDefaultLock = 10 // also the least wait: a card sent with less waits this long
 	paymentReminderMaxLock     = 60
 	paymentReminderMaxDelay    = 30
 	// A logo is stored inline; anything bigger than this is refused rather
@@ -62,10 +62,7 @@ func normalizePaymentReminder(r PaymentReminder) PaymentReminder {
 	if r.Message == "" {
 		r.Message = "Past due. Renew now to avoid permanent cancellation."
 	}
-	if r.LockSeconds <= 0 {
-		r.LockSeconds = paymentReminderDefaultLock
-	}
-	r.LockSeconds = min(r.LockSeconds, paymentReminderMaxLock)
+	r.LockSeconds = max(paymentReminderDefaultLock, min(r.LockSeconds, paymentReminderMaxLock))
 	r.PrintDelaySeconds = max(0, min(r.PrintDelaySeconds, paymentReminderMaxDelay))
 	r.AmountDueCents = max(0, r.AmountDueCents)
 	return r

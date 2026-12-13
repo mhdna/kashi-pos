@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Summary } from "./linkStatus";
-import { canClose, reminderFromSettings, reminderSubtitle, safeLogo, stopCountdown, syncLightWithReminder, unpaidFor } from "./paymentReminder";
+import { canClose, monthsDue, reminderFromSettings, reminderSubtitle, safeLogo, stopCountdown, syncLightWithReminder, unpaidFor } from "./paymentReminder";
 
 // What GetAppSettings sends for an enabled card (payment_reminder.go).
 const card = {
@@ -43,11 +43,13 @@ describe("reminderFromSettings", () => {
     }
   });
 
-  it("keeps the lock between 1 and 60 seconds", () => {
+  it("keeps the lock between 10 and 60 seconds", () => {
     expect(reminderFromSettings({ ...card, lock_seconds: 0 })?.lockSeconds).toBe(10);
     expect(reminderFromSettings({ ...card, lock_seconds: -5 })?.lockSeconds).toBe(10);
     expect(reminderFromSettings({ ...card, lock_seconds: "abc" })?.lockSeconds).toBe(10);
-    expect(reminderFromSettings({ ...card, lock_seconds: 1 })?.lockSeconds).toBe(1);
+    expect(reminderFromSettings({ ...card, lock_seconds: 1 })?.lockSeconds).toBe(10);
+    expect(reminderFromSettings({ ...card, lock_seconds: 5 })?.lockSeconds).toBe(10);
+    expect(reminderFromSettings({ ...card, lock_seconds: 10 })?.lockSeconds).toBe(10);
     expect(reminderFromSettings({ ...card, lock_seconds: 500 })?.lockSeconds).toBe(60);
   });
 });
@@ -133,16 +135,37 @@ describe("reminderSubtitle", () => {
   const r = reminderFromSettings({ ...card, subtitle: "Unpaid: $41.82" })!;
   const on = (since: string, now: Date) => reminderSubtitle({ ...r, unpaidSince: since }, now);
 
-  it("counts the monthly bills due from the unpaid-since date, the started month included", () => {
+  it("counts one more month due on every 13th", () => {
     expect(on("2026-11-02", new Date(2026, 10, 2))).toBe("1 month due");
-    expect(on("2026-11-02", new Date(2026, 10, 20))).toBe("1 month due");
-    expect(on("2026-11-02", new Date(2026, 11, 1))).toBe("1 month due");
-    expect(on("2026-11-02", new Date(2026, 11, 2))).toBe("2 months due");
-    expect(on("2026-11-02", new Date(2026, 11, 9))).toBe("2 months due");
-    expect(on("2026-11-02", new Date(2026, 11, 13))).toBe("2 months due");
-    expect(on("2026-11-02", new Date(2027, 0, 1))).toBe("2 months due");
-    expect(on("2026-11-02", new Date(2027, 0, 2))).toBe("3 months due");
-    expect(on("2027-01-31", new Date(2027, 1, 28))).toBe("2 months due");
+    expect(on("2026-11-02", new Date(2026, 10, 12))).toBe("1 month due");
+    expect(on("2026-11-02", new Date(2026, 10, 13))).toBe("1 month due");
+    expect(on("2026-11-02", new Date(2026, 11, 9))).toBe("1 month due");
+    expect(on("2026-11-02", new Date(2026, 11, 12, 23))).toBe("1 month due");
+    expect(on("2026-11-02", new Date(2026, 11, 13, 0))).toBe("2 months due");
+    expect(on("2026-11-02", new Date(2026, 11, 14))).toBe("2 months due");
+    expect(on("2026-11-02", new Date(2027, 0, 12))).toBe("2 months due");
+    expect(on("2026-11-02", new Date(2027, 0, 13))).toBe("3 months due");
+    expect(on("2026-11-20", new Date(2026, 11, 12))).toBe("1 month due");
+    expect(on("2026-11-20", new Date(2026, 11, 13))).toBe("1 month due");
+    expect(on("2026-11-20", new Date(2027, 0, 13))).toBe("2 months due");
+    expect(on("2026-11-13", new Date(2026, 10, 13))).toBe("1 month due");
+    expect(on("2026-11-13", new Date(2026, 11, 13))).toBe("2 months due");
+  });
+
+  it("matches counting the 13ths one by one, over hundreds of days", () => {
+    const slow = (since: Date, now: Date) => {
+      let n = 0;
+      for (const d = new Date(since); d <= now; d.setDate(d.getDate() + 1)) if (d.getDate() === 13) n++;
+      return Math.max(1, n);
+    };
+    const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    for (let i = 0; i < 400; i++) {
+      const since = new Date(2026, 0, 1 + ((i * 37) % 700));
+      const now = new Date(since.getFullYear(), since.getMonth(), since.getDate() + ((i * 53) % 500), 15);
+      expect(monthsDue(iso(since), now), `${iso(since)} -> ${iso(now)}`).toBe(slow(since, now));
+    }
+    expect(monthsDue("", new Date())).toBe(0);
+    expect(monthsDue("2027-01-01", new Date(2026, 11, 13))).toBe(0);
   });
 
   it("keeps kashi's subtitle without a date, or before it", () => {
@@ -152,10 +175,8 @@ describe("reminderSubtitle", () => {
 
   it("leads with the amount due, with the months due in brackets", () => {
     const due = (since: string, now: Date) => reminderSubtitle({ ...r, amountDueCents: 4148, unpaidSince: since }, now);
-    expect(due("2026-11-02", new Date(2026, 11, 9))).toBe("41.48$ (2 months due)");
     expect(due("2026-11-02", new Date(2026, 11, 13))).toBe("41.48$ (2 months due)");
-    expect(due("2026-11-02", new Date(2026, 10, 20))).toBe("41.48$ (1 month due)");
-    expect(due("2026-11-02", new Date(2026, 10, 2))).toBe("41.48$ (1 month due)");
+    expect(due("2026-11-02", new Date(2026, 11, 9))).toBe("41.48$ (1 month due)");
     expect(due("", new Date(2026, 11, 13))).toBe("41.48$ due");
     expect(due("2027-01-01", new Date(2026, 11, 13))).toBe("41.48$ due");
     expect(reminderSubtitle({ ...r, amountDueCents: 8000, unpaidSince: "" }, new Date())).toBe("80.00$ due");

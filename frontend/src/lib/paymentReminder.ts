@@ -17,6 +17,8 @@ export interface PaymentReminder {
   amountDueCents: number; // USD cents, 0 for none
 }
 
+// The cashier always waits at least this long, whatever kashi sent.
+const minLockSeconds = 10;
 const maxLockSeconds = 60;
 
 // The card from the till's settings, or null when it is off. Anything odd in
@@ -33,7 +35,7 @@ export function reminderFromSettings(raw: unknown): PaymentReminder | null {
     title: text(r.title),
     subtitle: text(r.subtitle),
     message: text(r.message),
-    lockSeconds: Number.isFinite(lock) && lock > 0 ? Math.min(lock, maxLockSeconds) : 10,
+    lockSeconds: Number.isFinite(lock) ? Math.min(Math.max(lock, minLockSeconds), maxLockSeconds) : minLockSeconds,
     stopDate: /^\d{4}-\d{2}-\d{2}$/.test(text(r.stop_date)) ? text(r.stop_date) : "",
     unpaidSince: /^\d{4}-\d{2}-\d{2}$/.test(text(r.unpaid_since)) ? text(r.unpaid_since) : "",
     amountDueCents: amountCents(r.amount_due_cents),
@@ -91,24 +93,34 @@ export function unpaidFor(since: string, now: Date): { months: number; days: num
   return { months, days: Math.round(today - after(months)) };
 }
 
-// The line under the card's title: how many monthly bills are due, counting
-// the month that has started ("2 months due" from 02/11 to 01/01, so on
-// 13/12 too), led by the amount when kashi sent one ("41.48$ (2 months
-// due)"). Without an unpaid-since date: "41.48$ due", or kashi's own subtitle
-// as written.
+// The line under the card's title: how many monthly bills are due, led by
+// the amount when kashi sent one ("41.48$ (2 months due)"). Without an
+// unpaid-since date (or before it): "41.48$ due", or kashi's own subtitle as
+// written.
 export function reminderSubtitle(r: PaymentReminder, now: Date): string {
-  const span = unpaidFor(r.unpaidSince, now);
+  const months = monthsDue(r.unpaidSince, now);
   const amount = r.amountDueCents > 0 ? formatAmountDue(r.amountDueCents) : "";
-  if (!span) return amount ? t("{amount} due", { amount }) : r.subtitle;
-  const months = monthsDue(span);
+  if (!months) return amount ? t("{amount} due", { amount }) : r.subtitle;
   const due = months === 1 ? t("1 month due") : t("{n} months due", { n: months });
   return amount ? `${amount} (${due})` : due;
 }
 
-// The monthly bills due after `span` unpaid: the first is due on the
-// unpaid-since day itself, the next on the same day a month later.
-export function monthsDue(span: { months: number; days: number }): number {
-  return span.months + 1;
+// Each month's bill falls due on this day of the month.
+export const billDueDay = 13;
+
+// The monthly bills due on the till's calendar: one for every 13th from the
+// unpaid-since day through today, and at least one once that day has come
+// (from 02/11: 1 until 12/12, 2 from 13/12, 3 from 13/01). 0 without a
+// readable date or before it.
+export function monthsDue(since: string, now: Date): number {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(since);
+  if (!m || !unpaidFor(since, now)) return 0;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]) - 1, Number(m[3])];
+  // Count the 13ths in [since, today] by months: the 13th of since's month
+  // counts only if since is on or before it.
+  const monthsApart = (now.getFullYear() - y) * 12 + (now.getMonth() - mo);
+  const count = monthsApart + 1 - (d > billDueDay ? 1 : 0) - (now.getDate() < billDueDay ? 1 : 0);
+  return Math.max(1, count);
 }
 
 export function canClose(remaining: number): boolean {

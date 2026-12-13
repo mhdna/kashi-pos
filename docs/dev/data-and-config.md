@@ -203,7 +203,7 @@ owes, for example its server hosting. `''` or `enabled: false` is off. While it
 is on, a sale or exchange checkout shows the card first
 (`PaymentReminderDialog.vue`), and the sale is saved and its receipt printed
 only once the cashier closes it. The cashier can only close it after
-`lock_seconds` (default 10, at most 60; Escape doesn't close it). Every word and
+`lock_seconds` (default and least 10, at most 60, so a card sent with 5 still waits 10; Escape doesn't close it). Every word and
 the logo (an inline `data:image/...` or an `https` picture, at most 300 KB) come
 from kashi, so the card can name whichever provider the money is for. With
 `print_delay_seconds` above 0 (at most 30), every receipt waits that long
@@ -211,12 +211,13 @@ before printing. With a `stop_date` (YYYY-MM-DD), the card adds a bold red
 "This till stops working in N days, on DD/MM/YYYY." counted in the till's
 calendar days (`stopCountdown`); it is only a note, nothing stops on that
 day. With an `unpaid_since` date (YYYY-MM-DD), the line under the title
-counts the monthly bills due on the till's calendar, the month that has
-started included: from 02/11 it says "1 month due" until 01/12 and "2 months
-due" from 02/12 (`reminderSubtitle`, `monthsDue`), in place of `subtitle`,
-which is kept before that date or without one. With `amount_due_cents` above
-0 the line leads with the amount: "41.48$ (2 months due)", or "41.48$ due"
-without a date. The checkout itself is never refused. While it is on, the nav
+counts the monthly bills due on the till's calendar: each month's bill falls
+due on the 13th (`billDueDay`), so from 02/11 it says "1 month due" until
+12/12, "2 months due" from 13/12 and "3 months due" from 13/01
+(`monthsDue`, `reminderSubtitle`), in place of `subtitle`, which is kept
+before that date or without one. With `amount_due_cents` above 0 the line
+leads with the amount: "41.48$ (2 months due)", or "41.48$ due" without a
+date. The checkout itself is never refused. While it is on, the nav
 rail's sync light always says "Hosting error" in red, hiding work in
 progress and sync problems too, and its dialog opens with a red "Server
 hosting: Unpaid" row above the true connection rows (`syncLightWithReminder`).
