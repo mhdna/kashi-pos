@@ -99,6 +99,14 @@ describe("PaymentReminderDialog", () => {
     wrapper.unmount();
   });
 
+  it("counts how long it has been unpaid from kashi's date, as of when it opens", async () => {
+    const wrapper = mountDialog();
+    vi.setSystemTime(new Date(2026, 11, 13, 15));
+    (wrapper.vm as any).show({ ...card, unpaidSince: "2026-11-02" });
+    await nextTick();
+    expect(q("[data-test=reminder-subtitle]")?.textContent).toBe("1 month and 11 days unpaid");
+  });
+
   it("counts the days down to kashi's stop date", async () => {
     const wrapper = mountDialog();
     const say = async (now: Date, stop: string) => {

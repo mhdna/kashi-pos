@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import type { Row, Summary } from "@/lib/linkStatus";
 
 // The "please pay" card kashi can turn on for a branch (payment_reminder.go).
@@ -12,6 +13,7 @@ export interface PaymentReminder {
   message: string;
   lockSeconds: number;
   stopDate: string; // YYYY-MM-DD or ""
+  unpaidSince: string; // YYYY-MM-DD or ""
 }
 
 const maxLockSeconds = 60;
@@ -32,6 +34,7 @@ export function reminderFromSettings(raw: unknown): PaymentReminder | null {
     message: text(r.message),
     lockSeconds: Number.isFinite(lock) && lock > 0 ? Math.min(lock, maxLockSeconds) : 5,
     stopDate: /^\d{4}-\d{2}-\d{2}$/.test(text(r.stop_date)) ? text(r.stop_date) : "",
+    unpaidSince: /^\d{4}-\d{2}-\d{2}$/.test(text(r.unpaid_since)) ? text(r.unpaid_since) : "",
   };
 }
 
@@ -53,11 +56,48 @@ export function stopCountdown(stopDate: string, now: Date): { days: number; date
   return { days, date: `${m[3]}/${m[2]}/${m[1]}` };
 }
 
+// How long the bill has been unpaid on the till's calendar: whole months
+// since the date (a month after 31/01 is the last day of February), then the
+// days left over. Null without a readable date or when the date is still to
+// come.
+export function unpaidFor(since: string, now: Date): { months: number; days: number } | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(since);
+  if (!m) return null;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]) - 1, Number(m[3])];
+  if (mo > 11 || d < 1 || d > 31) return null;
+  const day = (yy: number, mm: number, dd: number) => Date.UTC(yy, mm, dd) / 86_400_000;
+  // The date `months` months after since, clamped to that month's last day.
+  const after = (months: number) => {
+    const last = new Date(Date.UTC(y, mo + months + 1, 0)).getUTCDate();
+    return day(y, mo + months, Math.min(d, last));
+  };
+  const today = day(now.getFullYear(), now.getMonth(), now.getDate());
+  if (today < day(y, mo, d)) return null;
+  let months = 0;
+  while (after(months + 1) <= today) months++;
+  return { months, days: Math.round(today - after(months)) };
+}
+
+// The line under the card's title: with an unpaid-since date, how long it has
+// been unpaid as of now ("1 month and 11 days unpaid"); otherwise kashi's own
+// subtitle as written.
+export function reminderSubtitle(r: PaymentReminder, now: Date): string {
+  const span = unpaidFor(r.unpaidSince, now);
+  if (!span) return r.subtitle;
+  const { months, days } = span;
+  if (months === 0 && days === 0) return t("Unpaid since today");
+  const monthWord = months === 1 ? t("1 month") : t("{n} months", { n: months });
+  const dayWord = days === 1 ? t("1 day") : t("{n} days", { n: days });
+  if (months === 0) return t("{span} unpaid", { span: dayWord });
+  if (days === 0) return t("{span} unpaid", { span: monthWord });
+  return t("{span} unpaid", { span: t("{months} and {days}", { months: monthWord, days: dayWord }) });
+}
+
 export function canClose(remaining: number): boolean {
   return remaining <= 0;
 }
 
-// While the reminder is on, the nav rail's sync light says "Payment required"
+// While the reminder is on, the nav rail's sync light says "Sync error"
 // whatever sync is doing: no spinner, no "Sending" or "No central". Sync itself
 // carries on quietly (the branch's data still reaches central), and its dialog
 // opens with a red "Server hosting: Unpaid" row above the true connection rows.
@@ -65,9 +105,10 @@ export function syncLightWithReminder(
   summary: Summary,
   reminder: PaymentReminder | null,
   words: { word: string; title: string; label: string; value: string },
+  now: Date = new Date(),
 ): Summary {
   if (!reminder) return summary;
-  const row: Row = { key: "payment", label: words.label, state: "bad", value: words.value, detail: reminder.subtitle || reminder.message };
+  const row: Row = { key: "payment", label: words.label, state: "bad", value: words.value, detail: reminderSubtitle(reminder, now) || reminder.message };
   return {
     ...summary,
     rows: [row, ...summary.rows],

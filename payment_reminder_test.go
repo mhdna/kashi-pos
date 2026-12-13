@@ -158,6 +158,26 @@ func TestPaymentReminderHoldsTheReceipt(t *testing.T) {
 	}
 }
 
+// An unpaid-since date the till can't read is dropped, so the card falls
+// back to kashi's subtitle.
+func TestPaymentReminderUnpaidSince(t *testing.T) {
+	for in, want := range map[string]string{
+		"2026-11-02": "2026-11-02", " 2026-11-02 ": "2026-11-02",
+		"02/11/2026": "", "2026-02-30": "", "soon": "", "": "",
+	} {
+		if got := normalizePaymentReminder(PaymentReminder{Enabled: true, UnpaidSince: in}).UnpaidSince; got != want {
+			t.Errorf("unpaid since %q -> %q, want %q", in, got, want)
+		}
+	}
+	app, _ := paymentReminderTestApp(t)
+	if err := sendPaymentReminder(t, app, `{"enabled":true,"title":"VPS","unpaid_since":"2026-11-02"}`); err != nil {
+		t.Fatal(err)
+	}
+	if got := app.paymentReminder().UnpaidSince; got != "2026-11-02" {
+		t.Fatalf("stored unpaid_since = %q", got)
+	}
+}
+
 // A stop date the till can't read is dropped rather than shown wrong.
 func TestPaymentReminderStopDate(t *testing.T) {
 	for in, want := range map[string]string{

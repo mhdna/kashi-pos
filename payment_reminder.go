@@ -25,6 +25,10 @@ type PaymentReminder struct {
 	// StopDate (YYYY-MM-DD) is the day the card says the till stops working;
 	// the card counts the days down to it. Only a note: nothing stops.
 	StopDate string `json:"stop_date"`
+	// UnpaidSince (YYYY-MM-DD), when set, makes the line under the title
+	// count how long the bill has been unpaid ("1 month and 11 days unpaid")
+	// on the till's calendar, in place of Subtitle.
+	UnpaidSince string `json:"unpaid_since"`
 }
 
 const (
@@ -44,10 +48,8 @@ func normalizePaymentReminder(r PaymentReminder) PaymentReminder {
 	r.Title = strings.TrimSpace(r.Title)
 	r.Subtitle = strings.TrimSpace(r.Subtitle)
 	r.Message = strings.TrimSpace(r.Message)
-	r.StopDate = strings.TrimSpace(r.StopDate)
-	if _, err := time.Parse("2006-01-02", r.StopDate); err != nil {
-		r.StopDate = ""
-	}
+	r.StopDate = validReminderDate(r.StopDate)
+	r.UnpaidSince = validReminderDate(r.UnpaidSince)
 	if r.Badge == "" {
 		r.Badge = "PAYMENT OVERDUE"
 	}
@@ -63,6 +65,15 @@ func normalizePaymentReminder(r PaymentReminder) PaymentReminder {
 	r.LockSeconds = min(r.LockSeconds, paymentReminderMaxLock)
 	r.PrintDelaySeconds = max(0, min(r.PrintDelaySeconds, paymentReminderMaxDelay))
 	return r
+}
+
+// validReminderDate is the trimmed YYYY-MM-DD date, or "" when unreadable.
+func validReminderDate(s string) string {
+	s = strings.TrimSpace(s)
+	if _, err := time.Parse("2006-01-02", s); err != nil {
+		return ""
+	}
+	return s
 }
 
 // parsePaymentReminder reads the stored JSON; "" or anything unreadable is off.
