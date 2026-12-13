@@ -43,13 +43,14 @@ describe("reminderFromSettings", () => {
     }
   });
 
-  it("keeps the lock between 13 and 60 seconds", () => {
-    expect(reminderFromSettings({ ...card, lock_seconds: 0 })?.lockSeconds).toBe(13);
-    expect(reminderFromSettings({ ...card, lock_seconds: -5 })?.lockSeconds).toBe(13);
-    expect(reminderFromSettings({ ...card, lock_seconds: "abc" })?.lockSeconds).toBe(13);
-    expect(reminderFromSettings({ ...card, lock_seconds: 1 })?.lockSeconds).toBe(13);
-    expect(reminderFromSettings({ ...card, lock_seconds: 5 })?.lockSeconds).toBe(13);
-    expect(reminderFromSettings({ ...card, lock_seconds: 10 })?.lockSeconds).toBe(13);
+  it("keeps the lock between 10 and 60 seconds", () => {
+    expect(reminderFromSettings({ ...card, lock_seconds: 0 })?.lockSeconds).toBe(10);
+    expect(reminderFromSettings({ ...card, lock_seconds: -5 })?.lockSeconds).toBe(10);
+    expect(reminderFromSettings({ ...card, lock_seconds: "abc" })?.lockSeconds).toBe(10);
+    expect(reminderFromSettings({ ...card, lock_seconds: 1 })?.lockSeconds).toBe(10);
+    expect(reminderFromSettings({ ...card, lock_seconds: 5 })?.lockSeconds).toBe(10);
+    expect(reminderFromSettings({ ...card, lock_seconds: 10 })?.lockSeconds).toBe(10);
+    expect(reminderFromSettings({ ...card, lock_seconds: 13 })?.lockSeconds).toBe(13);
     expect(reminderFromSettings({ ...card, lock_seconds: 500 })?.lockSeconds).toBe(60);
   });
 });
@@ -173,14 +174,31 @@ describe("reminderSubtitle", () => {
     expect(on("2027-01-01", new Date(2026, 11, 13))).toBe("Unpaid: $41.82");
   });
 
-  it("leads with the amount due, with the months due in brackets", () => {
-    const due = (since: string, now: Date) => reminderSubtitle({ ...r, amountDueCents: 4148, unpaidSince: since }, now);
+  it("leaves the amount off the checkout card", () => {
+    const card13 = (since: string, now: Date) => reminderSubtitle({ ...r, amountDueCents: 4148, unpaidSince: since }, now);
+    expect(card13("2026-11-02", new Date(2026, 11, 13))).toBe("2 months due");
+    expect(card13("", new Date(2026, 11, 13))).toBe("Unpaid: $41.82");
+  });
+
+  it("leads the sync row with the amount due, with the months due in brackets", () => {
+    const due = (since: string, now: Date) => reminderSubtitle({ ...r, amountDueCents: 4148, unpaidSince: since }, now, true);
     expect(due("2026-11-02", new Date(2026, 11, 13))).toBe("41.48$ (2 months due)");
     expect(due("2026-11-02", new Date(2026, 11, 9))).toBe("41.48$ (1 month due)");
     expect(due("", new Date(2026, 11, 13))).toBe("41.48$ due");
     expect(due("2027-01-01", new Date(2026, 11, 13))).toBe("41.48$ due");
-    expect(reminderSubtitle({ ...r, amountDueCents: 8000, unpaidSince: "" }, new Date())).toBe("80.00$ due");
-    expect(reminderSubtitle({ ...r, amountDueCents: 5, unpaidSince: "" }, new Date())).toBe("0.05$ due");
+    expect(reminderSubtitle({ ...r, amountDueCents: 8000, unpaidSince: "" }, new Date(), true)).toBe("80.00$ due");
+    expect(reminderSubtitle({ ...r, amountDueCents: 5, unpaidSince: "" }, new Date(), true)).toBe("0.05$ due");
+    expect(reminderSubtitle({ ...r, amountDueCents: 0, unpaidSince: "2026-11-02" }, new Date(2026, 11, 13), true)).toBe("2 months due");
+  });
+
+  it("the sync row shows the amount the checkout card leaves off", () => {
+    const out = syncLightWithReminder(
+      { rows: [], tone: "ok", icon: "", word: "", sub: "", title: "", spinner: { on: false, pct: null } } as unknown as Summary,
+      { ...r, unpaidSince: "2026-11-02", amountDueCents: 4148 },
+      { word: "Hosting error", title: "t", label: "Server hosting", value: "Unpaid" },
+      new Date(2026, 11, 13),
+    );
+    expect(out.rows[0]?.detail).toBe("41.48$ (2 months due)");
   });
 
   it("the sync light's row says the same", () => {

@@ -29,13 +29,13 @@ type PaymentReminder struct {
 	// count the monthly bills due, one more on every 13th ("2 months due")
 	// on the till's calendar, in place of Subtitle.
 	UnpaidSince string `json:"unpaid_since"`
-	// AmountDueCents (USD cents), when above 0, leads the line under the
-	// title: "41.48$ (2 months due)".
+	// AmountDueCents (USD cents), when above 0, leads the sync dialog's
+	// hosting row: "41.48$ (2 months due)". The checkout card leaves it out.
 	AmountDueCents int64 `json:"amount_due_cents"`
 }
 
 const (
-	paymentReminderDefaultLock = 13 // also the least wait: a card sent with less waits this long
+	paymentReminderDefaultLock = 10 // also the least wait: a card sent with less waits this long
 	paymentReminderMaxLock     = 60
 	paymentReminderMaxDelay    = 30
 	// A logo is stored inline; anything bigger than this is refused rather

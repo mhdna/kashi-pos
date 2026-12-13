@@ -18,7 +18,7 @@ export interface PaymentReminder {
 }
 
 // The cashier always waits at least this long, whatever kashi sent.
-const minLockSeconds = 13;
+const minLockSeconds = 10;
 const maxLockSeconds = 60;
 
 // The card from the till's settings, or null when it is off. Anything odd in
@@ -93,13 +93,14 @@ export function unpaidFor(since: string, now: Date): { months: number; days: num
   return { months, days: Math.round(today - after(months)) };
 }
 
-// The line under the card's title: how many monthly bills are due, led by
-// the amount when kashi sent one ("41.48$ (2 months due)"). Without an
-// unpaid-since date (or before it): "41.48$ due", or kashi's own subtitle as
-// written.
-export function reminderSubtitle(r: PaymentReminder, now: Date): string {
+// The line under the card's title: how many monthly bills are due ("2 months
+// due"), or kashi's own subtitle as written without an unpaid-since date (or
+// before it). With withAmount (the sync dialog's row, never the checkout
+// card) it leads with the amount when kashi sent one: "41.48$ (2 months due)",
+// or "41.48$ due" without a date.
+export function reminderSubtitle(r: PaymentReminder, now: Date, withAmount = false): string {
   const months = monthsDue(r.unpaidSince, now);
-  const amount = r.amountDueCents > 0 ? formatAmountDue(r.amountDueCents) : "";
+  const amount = withAmount && r.amountDueCents > 0 ? formatAmountDue(r.amountDueCents) : "";
   if (!months) return amount ? t("{amount} due", { amount }) : r.subtitle;
   const due = months === 1 ? t("1 month due") : t("{n} months due", { n: months });
   return amount ? `${amount} (${due})` : due;
@@ -138,7 +139,7 @@ export function syncLightWithReminder(
   now: Date = new Date(),
 ): Summary {
   if (!reminder) return summary;
-  const row: Row = { key: "payment", label: words.label, state: "bad", value: words.value, detail: reminderSubtitle(reminder, now) || reminder.message };
+  const row: Row = { key: "payment", label: words.label, state: "bad", value: words.value, detail: reminderSubtitle(reminder, now, true) || reminder.message };
   return {
     ...summary,
     rows: [row, ...summary.rows],
