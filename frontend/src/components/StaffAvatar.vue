@@ -41,6 +41,8 @@ watch(
 <style scoped>
 .staff-avatar {
   overflow: hidden;
+  box-sizing: border-box;
+  border: 2px solid #000;
 }
 .staff-avatar__img {
   width: 100%;
