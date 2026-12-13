@@ -81,6 +81,10 @@ type branchSettingsPayload struct {
 	// for (see applySyncedSalesperson for the other direction).
 	SalespersonAttendanceIDs map[string]string `json:"salesperson_attendance_ids,omitempty"`
 
+	// The till's own staff records (no kashi id), for kashi's merge list
+	// (salesperson_merge_command.go). Report only.
+	TillOnlyStaff []tillOnlyStaffReport `json:"till_only_staff,omitempty"`
+
 	// The access log's state (attendance_access_log.go), for kashi's Access
 	// log page. Report only: kashi never sends it back.
 	AccessLogStatus *accessLogStatusReport `json:"access_log_status,omitempty"`
@@ -364,6 +368,7 @@ func (a *App) pushSettings(ctx context.Context, client *centralClient) error {
 		DisplayPrefs:              displayPrefs,
 	}
 	payload.SalespersonAttendanceIDs = salespersonAttendanceIDsForReport(ctx, a.store.Queries)
+	payload.TillOnlyStaff = a.tillOnlyStaffForReport(ctx)
 	payload.AccessLogStatus = a.accessLogStatusForReport(ctx)
 	payload.AttendanceStaff = a.attendanceStaffForReport(ctx)
 	payload.MachineUsers = a.machineUsersForReport()

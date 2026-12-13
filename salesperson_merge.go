@@ -63,20 +63,11 @@ func (a *App) mergeDuplicateSalespersons(ctx context.Context) (int, error) {
 	}
 
 	for _, p := range pairs {
-		moves := []struct{ sql string }{
-			{`UPDATE salesperson_attendance_events SET salesperson_id = ?2, salesperson_name = ?3 WHERE salesperson_id = ?1`},
-			{`UPDATE attendance_change_requests SET salesperson_id = ?2 WHERE salesperson_id = ?1`},
-			{`UPDATE attendance_event_audit SET salesperson_id = ?2 WHERE salesperson_id = ?1`},
-			{`UPDATE invoices SET salesperson_id = ?2 WHERE salesperson_id = ?1`},
-			{`UPDATE invoice_products SET salesperson_id = ?2 WHERE salesperson_id = ?1`},
-			{`UPDATE shifts SET closed_by_salesperson_id = ?2 WHERE closed_by_salesperson_id = ?1`},
-			{`DELETE FROM attendance_machine_staff WHERE salesperson_id = ?1`},
-			{`UPDATE salespersons SET is_active = 0, attendance_user_id = '' WHERE id = ?1`},
+		if err := moveSalespersonRecords(ctx, tx, p.from, p.to, p.name); err != nil {
+			return 0, err
 		}
-		for _, m := range moves {
-			if _, err := tx.ExecContext(ctx, m.sql, p.from, p.to, p.name); err != nil {
-				return 0, fmt.Errorf("merge salesperson %d into %d: %w", p.from, p.to, err)
-			}
+		if _, err := tx.ExecContext(ctx, `UPDATE salespersons SET is_active = 0, attendance_user_id = '' WHERE id = ?`, p.from); err != nil {
+			return 0, fmt.Errorf("merge salesperson %d into %d: %w", p.from, p.to, err)
 		}
 		log.Printf("staff: merged till-only record %d into %s (%d), same attendance ID", p.from, p.name, p.to)
 	}
@@ -84,6 +75,27 @@ func (a *App) mergeDuplicateSalespersons(ctx context.Context) (int, error) {
 		return 0, err
 	}
 	return len(pairs), nil
+}
+
+// moveSalespersonRecords hands everything that points at salesperson from
+// (punches, requests, audit rows, sales, shift closings) to salesperson to,
+// and drops from's machine bookkeeping.
+func moveSalespersonRecords(ctx context.Context, tx *sql.Tx, from, to int64, toName string) error {
+	moves := []string{
+		`UPDATE salesperson_attendance_events SET salesperson_id = ?2, salesperson_name = ?3 WHERE salesperson_id = ?1`,
+		`UPDATE attendance_change_requests SET salesperson_id = ?2 WHERE salesperson_id = ?1`,
+		`UPDATE attendance_event_audit SET salesperson_id = ?2 WHERE salesperson_id = ?1`,
+		`UPDATE invoices SET salesperson_id = ?2 WHERE salesperson_id = ?1`,
+		`UPDATE invoice_products SET salesperson_id = ?2 WHERE salesperson_id = ?1`,
+		`UPDATE shifts SET closed_by_salesperson_id = ?2 WHERE closed_by_salesperson_id = ?1`,
+		`DELETE FROM attendance_machine_staff WHERE salesperson_id = ?1`,
+	}
+	for _, m := range moves {
+		if _, err := tx.ExecContext(ctx, m, from, to, toName); err != nil {
+			return fmt.Errorf("merge salesperson %d into %d: %w", from, to, err)
+		}
+	}
+	return nil
 }
 
 // mergeDuplicateSalespersonsLogged runs the merge where a failure must not

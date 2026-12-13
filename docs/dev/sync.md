@@ -433,6 +433,21 @@ Central used to get only the salesperson's name on a sale, so renaming one split
 them in two. Sales now carry central's salesperson id, and each till reported
 the ids of all its past sales once in bulk.
 
+## Merging till-only staff from kashi
+
+A till that sold before it was linked to kashi keeps staff records of its own
+(no `remote_id`, "Not synced" on Settings), often the same people kashi sends
+under another spelling. The automatic merge (`salesperson_merge.go`) only pairs
+records with the same attendance ID. For the rest:
+
+| Step | Where |
+|---|---|
+| The till lists its own records with their sale counts | `till_only_staff` in the settings report (`tillOnlyStaffForReport`) |
+| An admin picks the kashi salesperson for each | kashi, Branches, Staff dialog |
+| kashi sends `merge_salesperson` `{local_id, salesperson_id}` to that till | `executeMergeSalespersonCommand` |
+| Sales, sale lines, shift closings, punches, requests and audit rows move over; the till's record is deleted | one transaction |
+| `salesperson_ids_reported_at` is cleared, so the till reports its past sales' salesperson ids again | `reportInvoiceSalespersons` |
+
 ## Debugging a till that won't sync
 
 1. Tap the light: the dialog names which fact is down and since when.
