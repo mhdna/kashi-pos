@@ -32,7 +32,7 @@ export function reminderFromSettings(raw: unknown): PaymentReminder | null {
     title: text(r.title),
     subtitle: text(r.subtitle),
     message: text(r.message),
-    lockSeconds: Number.isFinite(lock) && lock > 0 ? Math.min(lock, maxLockSeconds) : 5,
+    lockSeconds: Number.isFinite(lock) && lock > 0 ? Math.min(lock, maxLockSeconds) : 10,
     stopDate: /^\d{4}-\d{2}-\d{2}$/.test(text(r.stop_date)) ? text(r.stop_date) : "",
     unpaidSince: /^\d{4}-\d{2}-\d{2}$/.test(text(r.unpaid_since)) ? text(r.unpaid_since) : "",
   };
