@@ -42,7 +42,7 @@ watch(
 .staff-avatar {
   overflow: hidden;
   box-sizing: border-box;
-  border: 2px solid;
+  border: 3px solid;
 }
 .staff-avatar__img {
   width: 100%;
