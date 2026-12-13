@@ -120,9 +120,7 @@
           rounded="lg"
         >
           <template #prepend>
-            <StaffAvatar
-              :salesperson-id="item.employeeId"
-              :view-photo-sha="item.viewPhotoSha"
+            <InitialsAvatar
               :name="item.employeeName || '?'"
               :color="salespersonColor({ color: item.color, fullName: item.employeeName })"
               :size="48"
@@ -274,7 +272,7 @@ import { onSalespersonsSynced } from "@/lib/salespersonsSync";
 import { useAuthStore } from "@/stores/auth";
 import { salespersonColor } from "@/lib/salespersonColor";
 import NumberPadMenu from "@/components/NumberPadMenu.vue";
-import StaffAvatar from "@/components/StaffAvatar.vue";
+import InitialsAvatar from "@/components/InitialsAvatar.vue";
 import { useAttendanceStatus } from "@/composables/useAttendanceStatus";
 import { EventsOn } from "../../wailsjs/runtime/runtime";
 import { t } from "@/i18n";
@@ -363,7 +361,6 @@ async function loadRows() {
       employeeId: u.id,
       employeeName: u.fullName,
       color: u.color,
-      viewPhotoSha: u.viewPhotoSha,
       userId: u.attendanceUserId,
       events: [],
     }),
@@ -375,7 +372,6 @@ async function loadRows() {
         employeeId: e.employeeId,
         employeeName: u?.fullName || e.employeeName,
         color: u?.color,
-        viewPhotoSha: u?.viewPhotoSha,
         userId: u?.attendanceUserId,
         events: [],
       });
