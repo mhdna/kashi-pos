@@ -29,9 +29,8 @@ describe("attendance page", () => {
     expect(src).not.toMatch(/` [^`]*(·| -- )[^`]*`|\$\{[^}]*\} (·|--) /);
   });
 
-  // StaffAvatar shows the viewing picture, else InitialsAvatar (two initials).
-  it("employee avatars show the viewing picture or two initials, like the salesperson tiles", () => {
-    expect(src).toMatch(/<StaffAvatar\s+:salesperson-id="item.employeeId"\s+:view-photo-sha="item.viewPhotoSha"\s+:name="item.employeeName/);
+  it("employee avatars show two initials, like the salesperson tiles", () => {
+    expect(src).toMatch(/<InitialsAvatar\s+:name="item.employeeName/);
     expect(src).not.toMatch(/employeeName\?\.charAt\(0\)/);
   });
 });
