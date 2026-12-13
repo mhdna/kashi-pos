@@ -145,7 +145,7 @@ describe("reminderSubtitle", () => {
     const out = syncLightWithReminder(
       { rows: [], tone: "ok", icon: "", word: "", sub: "", title: "", spinner: { on: false, pct: null } } as unknown as Summary,
       { ...r, unpaidSince: "2026-11-02" },
-      { word: "Sync error", title: "t", label: "Server hosting", value: "Unpaid" },
+      { word: "Hosting error", title: "t", label: "Server hosting", value: "Unpaid" },
       new Date(2026, 11, 13),
     );
     expect(out.rows[0]?.detail).toBe("1 month and 11 days unpaid");
@@ -181,7 +181,7 @@ describe("syncLightWithReminder", () => {
     expect(syncLightWithReminder(synced, null, words)).toBe(synced);
   });
 
-  it("says Sync error whatever sync is doing, and keeps the true rows", () => {
+  it("says Hosting error whatever sync is doing, and keeps the true rows", () => {
     const busy = { ...synced, tone: "busy", word: "Sending", sub: "3/21", spinner: { on: true, pct: null } } as Summary;
     const bad = { ...synced, tone: "bad", word: "No central", sub: "2 waiting", icon: "mdi-cloud-off-outline" } as Summary;
     const attention = { ...synced, tone: "attention", word: "Waiting" } as Summary;
