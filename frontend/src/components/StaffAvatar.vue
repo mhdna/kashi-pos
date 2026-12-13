@@ -47,7 +47,7 @@ watch(
   height: 100%;
   object-fit: cover;
   object-position: center;
-  filter: grayscale(1);
+  filter: grayscale(1) contrast(1.3);
   display: block;
 }
 </style>
