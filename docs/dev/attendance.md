@@ -155,7 +155,7 @@ Code: `attendance_staff.go`. kashi is where staff are added and edited (Branches
 | Machine users | Every staff pass (2 min) reads `/api/user/get` and the settings report carries `machine_users` (`user_id`, `name`; IDs that aren't 1 to 11 digits left out). kashi's Staff dialog uses it to add people enrolled at the machine itself (`TestMachineUsersReachTheReport`). |
 | Never | Deletes users or wipes faces. Inactive staff and a removed photo leave the machine as it is. |
 | Punch photos | kashi may take a person's photo from their face punch (`photo_source` = `punch`). The pull stores no `photo_sha` for it, so it is never sent back to the machine (kashi also refuses to serve it to a till). |
-| Viewing pictures | A separate avatar-only picture from kashi (`view_photo_sha` in the salespersons feed, migration 158). Synced and fetchable but not shown yet: the Attendance page keeps initials; the branch `staff-view-photos` puts it there in black and white (`StaffAvatar.vue`, `GetSalespersonViewPhoto` in `salesperson_view_photo.go`, fetched from `/branch/salesperson_view_photos/:id?v=<sha>` through the photo cache). Never sent to the machine. |
+| Viewing pictures | A separate avatar-only picture from kashi (`view_photo_sha` in the salespersons feed, migration 158). The Attendance page shows it in black and white instead of initials (`StaffAvatar.vue`, `GetSalespersonViewPhoto` in `salesperson_view_photo.go`, fetched from `/branch/salesperson_view_photos/:id?v=<sha>` through the photo cache). Never sent to the machine. |
 
 ## Access log to kashi
 
