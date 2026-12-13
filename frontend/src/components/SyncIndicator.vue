@@ -27,11 +27,12 @@ const summary = computed(() =>
     describeLink(link.value, syncStatus.value, { running: resync.running, progress: resync.progress }, now.value),
     reminder.value,
     {
-      word: t("Payment required"),
+      word: t("Sync error"),
       title: t("Server hosting is unpaid."),
       label: t("Server hosting"),
       value: t("Unpaid"),
     },
+    new Date(now.value),
   ),
 );
 

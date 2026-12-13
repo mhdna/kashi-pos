@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Summary } from "./linkStatus";
-import { canClose, reminderFromSettings, safeLogo, stopCountdown, syncLightWithReminder } from "./paymentReminder";
+import { canClose, reminderFromSettings, reminderSubtitle, safeLogo, stopCountdown, syncLightWithReminder, unpaidFor } from "./paymentReminder";
 
 // What GetAppSettings sends for an enabled card (payment_reminder.go).
 const card = {
@@ -25,6 +25,7 @@ describe("reminderFromSettings", () => {
       message: "Past due since 01/11/2026",
       lockSeconds: 15,
       stopDate: "2026-12-20",
+      unpaidSince: "",
     });
   });
 
@@ -77,6 +78,80 @@ describe("stopCountdown", () => {
   });
 });
 
+describe("unpaidFor", () => {
+  const at = (y: number, m: number, d: number, h = 12) => new Date(y, m - 1, d, h);
+
+  it("counts 02/11/2026 to 13/12/2026 as 1 month and 11 days, whatever the hour", () => {
+    for (const h of [0, 12, 23]) expect(unpaidFor("2026-11-02", at(2026, 12, 13, h))).toEqual({ months: 1, days: 11 });
+  });
+
+  it("goes up by the calendar", () => {
+    expect(unpaidFor("2026-11-02", at(2026, 11, 2))).toEqual({ months: 0, days: 0 });
+    expect(unpaidFor("2026-11-02", at(2026, 11, 3))).toEqual({ months: 0, days: 1 });
+    expect(unpaidFor("2026-11-02", at(2026, 12, 1))).toEqual({ months: 0, days: 29 });
+    expect(unpaidFor("2026-11-02", at(2026, 12, 2))).toEqual({ months: 1, days: 0 });
+    expect(unpaidFor("2026-11-02", at(2027, 1, 1))).toEqual({ months: 1, days: 30 });
+    expect(unpaidFor("2026-11-02", at(2027, 1, 2))).toEqual({ months: 2, days: 0 });
+    expect(unpaidFor("2026-11-02", at(2027, 11, 5))).toEqual({ months: 12, days: 3 });
+  });
+
+  it("takes a month after the 31st as the end of a short month", () => {
+    expect(unpaidFor("2027-01-31", at(2027, 2, 28))).toEqual({ months: 1, days: 0 });
+    expect(unpaidFor("2027-01-31", at(2027, 3, 1))).toEqual({ months: 1, days: 1 });
+    expect(unpaidFor("2027-01-31", at(2027, 3, 31))).toEqual({ months: 2, days: 0 });
+    expect(unpaidFor("2028-01-31", at(2028, 2, 29))).toEqual({ months: 1, days: 0 });
+  });
+
+  it("never goes backwards day to day over two years", () => {
+    let prev = -1;
+    for (let i = 0; i < 730; i++) {
+      const span = unpaidFor("2026-01-31", at(2026, 1, 31 + i))!;
+      const total = span.months * 100 + span.days;
+      expect(span.days).toBeLessThan(31);
+      expect(total).toBeGreaterThan(prev);
+      prev = total;
+    }
+  });
+
+  it("is null before the date or without a readable one", () => {
+    expect(unpaidFor("2026-12-20", at(2026, 12, 13))).toBeNull();
+    for (const bad of ["", "02/11/2026", "soon", "2026-13-01"]) expect(unpaidFor(bad, at(2026, 12, 13))).toBeNull();
+    expect(reminderFromSettings({ ...card, unpaid_since: "02/11/2026" })?.unpaidSince).toBe("");
+    expect(reminderFromSettings({ ...card, unpaid_since: " 2026-11-02 " })?.unpaidSince).toBe("2026-11-02");
+  });
+});
+
+describe("reminderSubtitle", () => {
+  const r = reminderFromSettings({ ...card, subtitle: "Unpaid: $41.82" })!;
+  const on = (since: string, now: Date) => reminderSubtitle({ ...r, unpaidSince: since }, now);
+
+  it("counts from the unpaid-since date in place of kashi's subtitle", () => {
+    expect(on("2026-11-02", new Date(2026, 11, 13))).toBe("1 month and 11 days unpaid");
+    expect(on("2026-11-02", new Date(2026, 11, 3))).toBe("1 month and 1 day unpaid");
+    expect(on("2026-11-02", new Date(2026, 11, 2))).toBe("1 month unpaid");
+    expect(on("2026-11-02", new Date(2027, 0, 2))).toBe("2 months unpaid");
+    expect(on("2026-11-02", new Date(2027, 0, 9))).toBe("2 months and 7 days unpaid");
+    expect(on("2026-11-02", new Date(2026, 10, 3))).toBe("1 day unpaid");
+    expect(on("2026-11-02", new Date(2026, 10, 20))).toBe("18 days unpaid");
+    expect(on("2026-11-02", new Date(2026, 10, 2))).toBe("Unpaid since today");
+  });
+
+  it("keeps kashi's subtitle without a date, or before it", () => {
+    expect(on("", new Date(2026, 11, 13))).toBe("Unpaid: $41.82");
+    expect(on("2027-01-01", new Date(2026, 11, 13))).toBe("Unpaid: $41.82");
+  });
+
+  it("the sync light's row says the same", () => {
+    const out = syncLightWithReminder(
+      { rows: [], tone: "ok", icon: "", word: "", sub: "", title: "", spinner: { on: false, pct: null } } as unknown as Summary,
+      { ...r, unpaidSince: "2026-11-02" },
+      { word: "Sync error", title: "t", label: "Server hosting", value: "Unpaid" },
+      new Date(2026, 11, 13),
+    );
+    expect(out.rows[0].detail).toBe("1 month and 11 days unpaid");
+  });
+});
+
 describe("canClose", () => {
   it("only once the countdown is over", () => {
     expect(canClose(3)).toBe(false);
@@ -106,7 +181,7 @@ describe("syncLightWithReminder", () => {
     expect(syncLightWithReminder(synced, null, words)).toBe(synced);
   });
 
-  it("says Payment required whatever sync is doing, and keeps the true rows", () => {
+  it("says Sync error whatever sync is doing, and keeps the true rows", () => {
     const busy = { ...synced, tone: "busy", word: "Sending", sub: "3/21", spinner: { on: true, pct: null } } as Summary;
     const bad = { ...synced, tone: "bad", word: "No central", sub: "2 waiting", icon: "mdi-cloud-off-outline" } as Summary;
     const attention = { ...synced, tone: "attention", word: "Waiting" } as Summary;

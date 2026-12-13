@@ -8,7 +8,7 @@
         <span>{{ reminder.badge }}</span>
       </div>
       <div class="payment-reminder__title" data-test="reminder-title">{{ reminder?.title }}</div>
-      <div v-if="reminder?.subtitle" class="payment-reminder__subtitle" data-test="reminder-subtitle">{{ reminder.subtitle }}</div>
+      <div v-if="subtitle" class="payment-reminder__subtitle" data-test="reminder-subtitle">{{ subtitle }}</div>
       <div class="payment-reminder__message" data-test="reminder-message">{{ reminder?.message }}</div>
       <div v-if="stopNote" class="payment-reminder__stop" data-test="reminder-stop">{{ stopNote }}</div>
       <div class="d-flex justify-end mt-6">
@@ -23,7 +23,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref } from "vue";
 import { t } from "@/i18n";
-import { canClose, stopCountdown, type PaymentReminder } from "@/lib/paymentReminder";
+import { canClose, reminderSubtitle, stopCountdown, type PaymentReminder } from "@/lib/paymentReminder";
 
 const reminder = ref<PaymentReminder | null>(null);
 const open = ref(false);
@@ -38,6 +38,8 @@ const stopNote = computed(() => {
   if (left.days === 1) return t("This till stops working tomorrow, {date}.", { date: left.date });
   return t("This till stops working in {days} days, on {date}.", { days: left.days, date: left.date });
 });
+// kashi's subtitle, or "1 month and 11 days unpaid" counted from its date.
+const subtitle = computed(() => (reminder.value ? reminderSubtitle(reminder.value, shownAt.value) : ""));
 let timer: ReturnType<typeof setInterval> | undefined;
 
 function stop() {
