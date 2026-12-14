@@ -3,6 +3,17 @@
 One entry per bug fixed in kashi-pos, newest first: what went wrong, why,
 and what changed. Add an entry in the same change as the fix (see AGENTS.md).
 
+## 2026-12-14: "Price error" and other checkout notices showed at the bottom
+
+**Symptom:** pressing Check Out with a price problem showed "Price error" low
+on the screen, half over the Cancel/Note/Hold buttons, instead of in the middle.
+
+**Cause:** home.vue asks for `location="center"`, but the kit's snackbar only
+knew top and bottom, and anything not "top" went to the bottom host.
+
+**Fix:** `src/ui/KSnackbar.vue` has a centre host and `src/ui/ui.css` centres it
+(`.k-snackbar-host--center`). Covered by `src/ui/KSnackbar.center.test.ts`.
+
 ## 2026-12-12: Rama's photo from kashi never reached the attendance machine
 
 **Symptom:** Rama, added in kashi with a clear face photo, was never recognized
