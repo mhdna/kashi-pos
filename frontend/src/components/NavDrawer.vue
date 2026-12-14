@@ -352,7 +352,7 @@ const items = computed(() => {
   padding: 4px 0 5px;
   background: rgba(0, 0, 0, 0.35);
   border: 1px solid #262626;
-  border-radius: 0;
+  border-radius: 8px;
   cursor: pointer;
 }
 .device-status {
@@ -403,7 +403,7 @@ const items = computed(() => {
 
 .nav-items-group::-webkit-scrollbar-thumb {
   background-color: #555555;
-  border-radius: 0;
+  border-radius: 2px;
 }
 
 /* Grow to share spare height up to 60px, but never shrink below 52px. */

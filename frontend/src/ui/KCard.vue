@@ -23,7 +23,7 @@ const variant = computed(() => props.variant ?? "elevated");
 const hasItem = computed(() => !!(props.title || props.subtitle || slots.title || slots.subtitle || slots.prepend || slots.append));
 const style = computed(() => {
   const s: Record<string, string | undefined> = { ...colorVars(props.color) };
-  // Cards are always square in this app (ui.css), whatever rounded= says.
+  // Cards all have the same 8px corners (ui.css), whatever rounded= says.
   if (props.elevation !== undefined) s.boxShadow = `var(--k-elevation-${props.elevation})`;
   if (props.elevation !== undefined && Number(props.elevation) === 0) s.boxShadow = "none";
   s.width = toUnit(props.width);

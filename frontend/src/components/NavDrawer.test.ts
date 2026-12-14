@@ -130,7 +130,7 @@ describe("Devices box", () => {
     const { readFileSync } = await import("node:fs");
     const { resolve } = await import("node:path");
     const src = readFileSync(resolve(__dirname, "NavDrawer.vue"), "utf8");
-    expect(src).toMatch(/\.device-panel \{[^}]*border-radius: 0;/);
+    expect(src).toMatch(/\.device-panel \{[^}]*border-radius: 8px;/);
   });
 
   it("the selected tab is one flat colour, not a gradient", async () => {

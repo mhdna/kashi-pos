@@ -3859,7 +3859,7 @@ async function deleteUser() {
 }
 .qa-color-row__preview {
   border: 1px solid rgba(var(--k-border-color), 0.12);
-  border-radius: 0;
+  border-radius: 8px;
   flex: 0 0 160px;
   line-height: 1.2;
   min-width: 0;
@@ -3914,7 +3914,7 @@ async function deleteUser() {
   display: inline-block;
   width: 14px;
   height: 14px;
-  border-radius: 0;
+  border-radius: 4px;
   border: 1px solid rgba(var(--k-theme-on-surface), 0.2);
 }
 
@@ -3973,7 +3973,7 @@ async function deleteUser() {
 }
 
 .settings-search :deep(.k-field) {
-  border-radius: 0;
+  border-radius: 10px;
 }
 
 .settings-empty {
@@ -4074,7 +4074,7 @@ async function deleteUser() {
   min-width: 0;
   background: transparent !important;
   border: 1px solid rgba(var(--k-border-color), var(--k-border-opacity));
-  border-radius: 0;
+  border-radius: 12px;
   box-shadow: none !important;
 }
 

@@ -718,7 +718,7 @@ function reset() {
   align-items: center;
   background: transparent;
   border: 1px solid rgba(var(--k-border-color), 0.55);
-  border-radius: 0;
+  border-radius: 4px;
   color: inherit;
   cursor: pointer;
   display: grid;
@@ -759,7 +759,7 @@ function reset() {
   align-items: center;
   /* Text only, no fill, so it isn't mistaken for Continue. */
   background: transparent;
-  border-radius: 0;
+  border-radius: 4px;
   color: rgb(var(--k-theme-on-surface));
   display: flex;
   font-size: 0.95rem;
@@ -847,7 +847,7 @@ function reset() {
   align-items: center;
   background: transparent;
   border: 1px solid rgba(var(--k-border-color), 0.18);
-  border-radius: 0;
+  border-radius: 8px;
   color: inherit;
   cursor: pointer;
   display: grid;

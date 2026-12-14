@@ -390,7 +390,7 @@ watch(
   display: flex;
   height: 220px;
   gap: 2px;
-  border-radius: 0;
+  border-radius: 4px;
   overflow: hidden;
 }
 
