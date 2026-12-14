@@ -85,7 +85,7 @@ function openSyncSettings() {
       :class="['sync-status-icon', { 'sync-status-icon--busy': shown.spinner.on }, `sync-status-icon--${motion}`]"
       :data-test="shown.spinner.on ? 'sync-spinner' : undefined"
     >
-      <k-icon :icon="shown.icon" size="20" class="sync-status-glyph" />
+      <k-icon :icon="shown.icon" size="17" class="sync-status-glyph" />
     </span>
     <span class="sync-status-word" data-test="sync-word">{{ shown.word }}</span>
     <!-- Always takes its line, so the word and the pill below never move. -->
@@ -138,8 +138,8 @@ function openSyncSettings() {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
-  padding: 4px 4px 4px;
+  gap: 1px;
+  padding: 1px 4px;
   cursor: pointer;
   text-align: center;
 }
@@ -149,27 +149,27 @@ function openSyncSettings() {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   overflow: visible;
 }
 /* No animation while it works: the icon (down for Updating, up for Sending)
    and the word say what is happening. */
 .sync-status-word {
-  font-size: 0.78rem;
+  font-size: 0.68rem;
   font-weight: 700;
   line-height: 1.15;
-  margin-top: 2px;
+  margin-top: 0;
 }
 .sync-status-subslot {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 0.8rem;
+  height: 0.7rem;
 }
 .sync-status-sub {
-  font-size: 0.62rem;
+  font-size: 0.56rem;
   line-height: 1.15;
   opacity: 0.8;
   max-width: 64px;
