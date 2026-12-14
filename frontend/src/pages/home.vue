@@ -236,18 +236,15 @@
             z-index: 10;
           "
         >
-          <k-card
-            class="empty-cart-card pa-0 text-center d-flex flex-column align-center justify-center"
-            rounded="lg"
-            width="180"
-            height="110"
-            elevation="0"
-          >
-            <k-icon icon="mdi-barcode-scan" size="42" class="mb-2" />
-            <div class="empty-cart-label text-subtitle-2">
-              {{ t("Scan a barcode") }}<br />{{ scanByCodeEnabled ? t("or type a code") : t("to add a product") }}
+          <div class="empty-cart-card" data-test="empty-cart-card">
+            <!-- A scanner window: the barcode with a red laser line sweeping it. -->
+            <div class="empty-cart-scanner" aria-hidden="true">
+              <k-icon icon="mdi-barcode" size="46" />
+              <span class="empty-cart-laser" />
             </div>
-          </k-card>
+            <div class="empty-cart-title">{{ t("Scan a barcode") }}</div>
+            <div class="empty-cart-hint">{{ scanByCodeEnabled ? t("or type a code") : t("to add a product") }}</div>
+          </div>
         </div>
         <!--
         <div class="invoice-total-summary d-flex flex-column align-center mx-2 mt-1 px-1">
@@ -1997,14 +1994,78 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .empty-cart-card {
-  background-color: rgb(var(--k-theme-surface)) !important;
-  border: 1px solid rgba(var(--k-border-color), var(--k-border-opacity));
-  gap: 0 !important;
-  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 230px;
+  padding: 20px 28px 18px;
+  border-radius: 20px;
+  background: rgb(var(--k-theme-surface));
+  border: 1px solid rgba(var(--k-border-color), 0.08);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.06),
+    0 12px 32px rgba(0, 0, 0, 0.14);
+  text-align: center;
 }
 
-.empty-cart-label {
+.empty-cart-scanner {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 64px;
+  margin-bottom: 10px;
+  border-radius: 14px;
+  background: rgba(var(--k-theme-on-surface), 0.05);
+  color: rgba(var(--k-theme-on-surface), 0.85);
+  overflow: hidden;
+}
+/* Scanner corners. */
+.empty-cart-scanner::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 8px;
+  background:
+    linear-gradient(currentColor, currentColor) top left / 12px 2px no-repeat,
+    linear-gradient(currentColor, currentColor) top left / 2px 12px no-repeat,
+    linear-gradient(currentColor, currentColor) top right / 12px 2px no-repeat,
+    linear-gradient(currentColor, currentColor) top right / 2px 12px no-repeat,
+    linear-gradient(currentColor, currentColor) bottom left / 12px 2px no-repeat,
+    linear-gradient(currentColor, currentColor) bottom left / 2px 12px no-repeat,
+    linear-gradient(currentColor, currentColor) bottom right / 12px 2px no-repeat,
+    linear-gradient(currentColor, currentColor) bottom right / 2px 12px no-repeat;
+  opacity: 0.45;
+}
+.empty-cart-laser {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: #e53935;
+  box-shadow: 0 0 8px 1px rgba(229, 57, 53, 0.7);
+  animation: empty-cart-laser 2.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .empty-cart-laser { animation: none; transform: translateY(31px); }
+}
+@keyframes empty-cart-laser {
+  0%, 100% { transform: translateY(14px); }
+  50% { transform: translateY(48px); }
+}
+
+.empty-cart-title {
+  font-size: 1.05rem;
+  font-weight: 700;
   letter-spacing: 0.01em;
+}
+
+.empty-cart-hint {
+  font-size: 0.9rem;
+  color: rgba(var(--k-theme-on-surface), 0.6);
 }
 
 .invoice-total-summary {
