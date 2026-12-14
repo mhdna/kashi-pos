@@ -328,7 +328,7 @@ async function confirmManager() {
   margin: 12px calc(var(--income-inset) * -1) 4px;
   padding: 14px var(--income-inset);
   border-top: 1px solid rgba(var(--k-border-color), var(--k-border-opacity));
-  border-radius: 0;
+  border-radius: 8px;
   background: rgba(67, 160, 71, 0.13);
 }
 .payment-icon-slot {

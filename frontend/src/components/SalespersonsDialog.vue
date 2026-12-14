@@ -93,7 +93,7 @@ async function loadSalespersons() {
 }
 .missing-selection-pulse {
   animation: missing-selection-pulse 700ms ease-in-out 2;
-  border-radius: 0;
+  border-radius: 12px;
 }
 
 @keyframes missing-selection-pulse {

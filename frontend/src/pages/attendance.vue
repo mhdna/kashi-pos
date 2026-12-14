@@ -757,7 +757,7 @@ onUnmounted(() => {
   min-height: 40px;
   padding: 0 12px;
   border: 1px solid rgba(var(--k-border-color), var(--k-border-opacity));
-  border-radius: 0;
+  border-radius: 4px;
 }
 .attendance-correction-row {
   display: flex;

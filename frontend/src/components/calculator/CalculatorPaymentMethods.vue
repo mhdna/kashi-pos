@@ -8,7 +8,7 @@
     <k-card
       v-for="method in methods"
       :key="method.name"
-      class="calculator-type-card k-card--round"
+      class="calculator-type-card"
       :class="{ 'calculator-type-card--active': modelValue === method.name }"
       :style="{ '--payment-accent': paymentAccentColor(method) }"
       elevation="0"
@@ -63,7 +63,7 @@ defineEmits<{ select: [methodName: string] }>();
   box-shadow: none !important;
   border: 1px solid rgba(var(--k-border-color), 0.18);
   border-top: 10px solid var(--payment-accent);
-  border-radius: 0;
+  border-radius: 8px;
   height: 62px;
   min-height: 62px;
   max-height: 62px;

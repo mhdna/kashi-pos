@@ -398,7 +398,7 @@ defineExpose({ focus });
   align-items: baseline;
   background: transparent;
   border: 0;
-  border-radius: 0;
+  border-radius: 6px;
   color: inherit;
   cursor: pointer;
   display: inline-flex;

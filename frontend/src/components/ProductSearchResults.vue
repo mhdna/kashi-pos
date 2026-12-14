@@ -393,7 +393,7 @@ onBeforeUnmount(() => resizer.disconnect());
 .search-hit {
   background-color: #ffe066;
   color: #1f1f1f;
-  border-radius: 0;
+  border-radius: 3px;
   box-decoration-break: clone;
 }
 
@@ -412,7 +412,7 @@ onBeforeUnmount(() => resizer.disconnect());
   gap: 1px;
   min-width: 0;
   padding: 6px 14px;
-  border-radius: 0;
+  border-radius: 8px;
   background: rgba(var(--k-theme-on-surface), 0.045);
 }
 

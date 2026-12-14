@@ -2107,7 +2107,7 @@ onBeforeUnmount(() => {
 }
 
 .required-assignees {
-  border-radius: 0;
+  border-radius: 12px;
   padding: 2px;
 }
 
@@ -2130,7 +2130,7 @@ onBeforeUnmount(() => {
 .barcode-flash-success .k-field,
 .barcode-flash-error .k-field {
   transition: background-color 150ms ease;
-  border-radius: 0;
+  border-radius: 4px;
 }
 .barcode-flash-success .k-field {
   /* Green for a scan that worked (red below for one that didn't). */
@@ -2161,12 +2161,12 @@ onBeforeUnmount(() => {
 .sale-option-tile {
   text-transform: none;
   letter-spacing: normal;
-  border-radius: 0;
+  border-radius: 12px;
 }
 
 .sale-option-discount {
   padding: 1px 10px;
-  border-radius: 0;
+  border-radius: 999px;
   background: #ffffff;
   color: #212121;
   font-size: 0.95rem;

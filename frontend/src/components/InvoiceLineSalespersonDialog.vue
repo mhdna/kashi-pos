@@ -268,7 +268,7 @@ async function save() {
 }
 .line-sp-item {
   border: 1px solid rgba(var(--k-border-color), 0.2);
-  border-radius: 0;
+  border-radius: 10px;
   overflow: hidden;
 }
 .line-sp-item--open {

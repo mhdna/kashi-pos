@@ -398,7 +398,7 @@ onMounted(() => {
 }
 .days {
   border: 1px solid rgba(var(--k-border-color), var(--k-border-opacity));
-  border-radius: 0;
+  border-radius: 8px;
 }
 .day {
   display: grid;
