@@ -69,7 +69,7 @@
       @click="$emit('checkout')"
     >
       <span class="checkout-content">
-        <k-icon :icon="mode === 'exchange' ? 'mdi-swap-horizontal' : 'mdi-cash-register'" size="34" class="checkout-icon" />
+        <k-icon :icon="mode === 'exchange' ? 'mdi-swap-horizontal' : 'mdi-cash-register'" size="26" class="checkout-icon" />
         <span class="checkout-label">{{ checkoutLabel }}</span>
       </span>
     </button>
@@ -171,10 +171,10 @@ function doConfirm() {
   --key-top: #4caf50;
   --key-bottom: #2e7d32;
   --key-lip: #1b5e20;
-  flex: 1.4 1 0;
+  flex: 1.1 1 0;
   min-width: 0;
-  height: 92px;
-  margin-bottom: 6px;
+  height: 72px;
+  margin-bottom: 10px;
   position: relative;
   border: 0;
   border-radius: 16px;
@@ -220,8 +220,8 @@ function doConfirm() {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  font-size: 1.15rem;
+  gap: 0;
+  font-size: 1.05rem;
   font-weight: 800;
   letter-spacing: 0.02em;
 }
