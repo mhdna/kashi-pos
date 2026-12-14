@@ -293,7 +293,7 @@ const sources = ref<ClientSourceOption[]>([]);
 const pickedSource = ref("");
 // The new-client step widens to fit the options in a column on its right.
 const dialogWidth = computed(() => {
-  if (step.value === "phone" && !countryPickerOpen.value) return 720;
+  if (step.value === "phone" && !countryPickerOpen.value) return 860;
   return step.value === "new" && sources.value.length > 0 ? 1000 : 760;
 });
 
