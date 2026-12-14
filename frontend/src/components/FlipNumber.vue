@@ -108,7 +108,7 @@ watch(
   border-radius: 8px;
   background: #050505;
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.08);
-  font-size: min(1.4rem, calc(var(--cell) * 1.5));
+  font-size: min(1.2rem, calc(var(--cell) * 1.3));
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   color: #fff;
