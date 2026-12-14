@@ -364,6 +364,7 @@ defineExpose({ loadInfo });
   gap: 2px;
   padding: 12px;
   border: 2px solid rgba(var(--k-theme-on-surface), 0.12);
+  border-radius: 12px;
   text-align: left;
   color: inherit;
   font: inherit;
