@@ -61,20 +61,18 @@
         </div>
       </k-btn>
     </div>
-    <k-btn
-      class="checkout-button d-flex justify-center align-center font-weight-bold"
-      height="96"
-      :color="checkoutColor"
-      variant="outlined"
-      :style="checkoutButtonStyle"
-      :class="{ 'checkout-button--blocked': !canCheckout }"
+    <!-- A raised key, like a real till's: it sinks onto its lip when pressed. -->
+    <button
+      type="button"
+      class="checkout-button"
+      :class="[`checkout-button--${mode === 'exchange' ? 'exchange' : 'sale'}`, { 'checkout-button--blocked': !canCheckout }]"
       @click="$emit('checkout')"
     >
-      <div class="checkout-content d-flex flex-column align-center">
-        <k-icon icon="mdi-cash" size="34" class="mb-1" />
-        {{ checkoutLabel }}
-      </div>
-    </k-btn>
+      <span class="checkout-content">
+        <k-icon :icon="mode === 'exchange' ? 'mdi-swap-horizontal' : 'mdi-cash-register'" size="34" class="checkout-icon" />
+        <span class="checkout-label">{{ checkoutLabel }}</span>
+      </span>
+    </button>
   </div>
 
   <k-dialog v-model="dialog" max-width="350">
@@ -130,12 +128,6 @@ const mode = computed(() => props.mode ?? "sale");
 const checkoutLabel = computed(() =>
   mode.value === "exchange" ? t("Exchange") : mode.value === "settlement" ? t("Change Settlement") : t("Check Out"),
 );
-const checkoutColor = computed(() => (mode.value === "exchange" ? "orange-darken-3" : "green-darken-3"));
-const checkoutButtonStyle = computed(() =>
-  mode.value === "exchange"
-    ? "background-color: transparent !important; border-color: rgba(255, 152, 0, 0.5) !important"
-    : "background-color: transparent !important; border-color: #2e7d32 !important; border-width: 2px !important",
-);
 
 const dialog = ref(false);
 const action = ref<"hold" | "void">("hold");
@@ -175,13 +167,66 @@ function doConfirm() {
 }
 
 .checkout-button {
-  border-radius: 8px;
+  /* Sale: a green key. Exchange swaps the three colours for amber. */
+  --key-top: #4caf50;
+  --key-bottom: #2e7d32;
+  --key-lip: #1b5e20;
   flex: 1.4 1 0;
   min-width: 0;
+  height: 92px;
+  margin-bottom: 6px;
+  position: relative;
+  border: 0;
+  border-radius: 16px;
+  color: #fff;
+  cursor: pointer;
+  background: linear-gradient(180deg, var(--key-top) 0%, var(--key-bottom) 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.18),
+    0 6px 0 var(--key-lip),
+    0 10px 14px rgba(0, 0, 0, 0.28);
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.35);
+  transition: transform 0.06s ease, box-shadow 0.06s ease, filter 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Gloss on the top half of the key. */
+.checkout-button::before {
+  content: "";
+  position: absolute;
+  inset: 3px 6px 50% 6px;
+  border-radius: 13px 13px 40% 40% / 13px 13px 12px 12px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+.checkout-button:hover {
+  filter: brightness(1.05);
+}
+.checkout-button:active {
+  transform: translateY(5px);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.25),
+    0 1px 0 var(--key-lip),
+    0 2px 4px rgba(0, 0, 0, 0.25);
+}
+.checkout-button--exchange {
+  --key-top: #ffa726;
+  --key-bottom: #ef6c00;
+  --key-lip: #b34700;
 }
 
 .checkout-content {
-  font-size: 1rem;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.checkout-icon {
+  filter: drop-shadow(0 -1px 0 rgba(0, 0, 0, 0.3));
 }
 
 .checkout-total-line {
@@ -201,8 +246,15 @@ function doConfirm() {
   font-size: 1.05rem;
   line-height: 1.2;
 }
-/* Not disabled: a click while blocked tells the cashier what's missing. */
+/* Not disabled: a click while blocked tells the cashier what's missing. It
+   looks like an unlit key: grey, flatter, no gloss. */
 .checkout-button--blocked {
-  opacity: 0.45;
+  --key-top: #bdbdbd;
+  --key-bottom: #9e9e9e;
+  --key-lip: #757575;
+  text-shadow: none;
+}
+.checkout-button--blocked::before {
+  opacity: 0.4;
 }
 </style>
