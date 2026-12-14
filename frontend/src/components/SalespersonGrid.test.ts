@@ -1,8 +1,10 @@
 // @vitest-environment happy-dom
-import { describe, expect, it } from "vitest";
-import { mount } from "@vue/test-utils";
+import { describe, expect, it, vi } from "vitest";
+import { flushPromises, mount } from "@vue/test-utils";
 import ui from "@/ui";
 import SalespersonGrid from "./SalespersonGrid.vue";
+
+vi.mock("../../wailsjs/go/main/App", () => ({ GetSalespersonViewPhoto: async (id: number) => `data:image/jpeg;base64,${id}` }));
 
 const PEOPLE = [
   { id: 3, fullName: "Ali A" },
@@ -59,5 +61,14 @@ describe("SalespersonGrid", () => {
   it("draws smaller tiles when dense", () => {
     expect(mountGrid().find(".sp-grid--dense").exists()).toBe(false);
     expect(mountGrid({ dense: true }).find(".sp-grid--dense").exists()).toBe(true);
+  });
+
+  it("shows a person's viewing picture in black and white, initials for the rest", async () => {
+    const w = mountGrid({ salespersons: [{ id: 3, fullName: "Ali A", viewPhotoSha: "abc" }, { id: 5, fullName: "Fatima G" }] });
+    await flushPromises();
+    const img = w.find("[data-test=sp-3] [data-test=staff-photo] img");
+    expect(img.attributes("src")).toBe("data:image/jpeg;base64,3");
+    expect(w.find("[data-test=sp-5] [data-test=staff-initials]").exists()).toBe(true);
+    expect(w.find("[data-test=sp-5]").text()).toContain("FG");
   });
 });

@@ -32,19 +32,27 @@
       :data-test="`sp-${person.id}`"
       @click="emit('update:modelValue', person.id)"
     >
-      <InitialsAvatar :name="person.fullName ?? ''" :color="salespersonColor(person)" :size="dense ? 40 : 48" class="flex-shrink-0" />
+      <StaffAvatar
+        :salesperson-id="person.id"
+        :view-photo-sha="person.viewPhotoSha ?? ''"
+        :name="person.fullName ?? ''"
+        :color="salespersonColor(person)"
+        :size="dense ? 40 : 48"
+        class="flex-shrink-0"
+      />
       <span class="sp-name">{{ person.fullName }}</span>
     </button>
   </div>
 </template>
 
 <script setup lang="ts">
-import InitialsAvatar from "@/components/InitialsAvatar.vue";
+import StaffAvatar from "@/components/StaffAvatar.vue";
 import { t } from "@/i18n";
 import { salespersonColor } from "@/lib/salespersonColor";
 
 defineProps<{
-  salespersons: { id: number; fullName: string; color?: string | null }[];
+  // viewPhotoSha (from ListSalespersons) shows their viewing picture.
+  salespersons: { id: number; fullName: string; color?: string | null; viewPhotoSha?: string }[];
   // The picked salesperson's id; 0 is the "default" tile, null/-1 is none.
   modelValue: number | null;
   // Adds a first tile that stands for "nobody in particular" (id 0), e.g.

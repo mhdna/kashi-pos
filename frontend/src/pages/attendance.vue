@@ -120,10 +120,12 @@
           rounded="lg"
         >
           <template #prepend>
-            <InitialsAvatar
+            <StaffAvatar
+              :salesperson-id="item.employeeId"
+              :view-photo-sha="item.viewPhotoSha"
               :name="item.employeeName || '?'"
               :color="salespersonColor({ color: item.color, fullName: item.employeeName })"
-              :size="48"
+              :size="60"
               class="me-3"
             />
           </template>
@@ -272,7 +274,7 @@ import { onSalespersonsSynced } from "@/lib/salespersonsSync";
 import { useAuthStore } from "@/stores/auth";
 import { salespersonColor } from "@/lib/salespersonColor";
 import NumberPadMenu from "@/components/NumberPadMenu.vue";
-import InitialsAvatar from "@/components/InitialsAvatar.vue";
+import StaffAvatar from "@/components/StaffAvatar.vue";
 import { useAttendanceStatus } from "@/composables/useAttendanceStatus";
 import { EventsOn } from "../../wailsjs/runtime/runtime";
 import { t } from "@/i18n";
@@ -354,13 +356,16 @@ onSalespersonsSynced(() => loadRows().catch(() => {}));
 async function loadRows() {
   const [events, employees] = await Promise.all([ListAttendance(selectedDate.value), ListSalespersons()]);
   const configured = employees.filter((u: any) => u.attendanceUserId);
-  const byId = new Map(configured.map((u: any) => [u.id, u]));
+  // Everyone, so a punch from someone without a machine id still gets their
+  // name, colour and picture.
+  const byId = new Map(employees.map((u: any) => [u.id, u]));
   const grouped = new Map<number, any>();
   configured.forEach((u: any) =>
     grouped.set(u.id, {
       employeeId: u.id,
       employeeName: u.fullName,
       color: u.color,
+      viewPhotoSha: u.viewPhotoSha,
       userId: u.attendanceUserId,
       events: [],
     }),
@@ -372,6 +377,7 @@ async function loadRows() {
         employeeId: e.employeeId,
         employeeName: u?.fullName || e.employeeName,
         color: u?.color,
+        viewPhotoSha: u?.viewPhotoSha,
         userId: u?.attendanceUserId,
         events: [],
       });

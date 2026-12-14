@@ -4,7 +4,7 @@
   (or it can't be loaded). Same size either way.
 -->
 <template>
-  <k-avatar v-if="url" :size="size" class="staff-avatar" data-test="staff-photo">
+  <k-avatar v-if="url" :size="size" class="staff-avatar" :style="{ borderColor: color || '#000' }" data-test="staff-photo">
     <img :src="url" :alt="name" class="staff-avatar__img" />
   </k-avatar>
   <InitialsAvatar v-else :name="name || '?'" :color="color" :size="size" data-test="staff-initials" />
@@ -41,13 +41,15 @@ watch(
 <style scoped>
 .staff-avatar {
   overflow: hidden;
+  box-sizing: border-box;
+  border: 3px solid;
 }
 .staff-avatar__img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: center;
-  filter: grayscale(1);
+  filter: grayscale(1) contrast(1.45);
   display: block;
 }
 </style>
