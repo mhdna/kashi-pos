@@ -75,7 +75,7 @@
         @click="optionsOpen = true"
       >
         <div class="nav-item-content">
-          <k-icon icon="mdi-logout" size="24" />
+          <k-icon icon="mdi-logout" size="20" />
           <span class="nav-item-label text-center mt-1">{{ t("Quit") }}</span>
         </div>
       </k-list-item>
