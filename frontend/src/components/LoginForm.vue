@@ -434,7 +434,7 @@ onBeforeUnmount(() => {
 
 .pin-key {
   border: 1px solid rgba(var(--k-border-color), 0.18);
-  border-radius: 14px;
+  border-radius: var(--kashi-key-radius);
   height: 100%;
   min-width: 0;
   padding: 0;

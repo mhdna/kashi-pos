@@ -13,6 +13,9 @@
 }
 
 :root {
+  /* Every keypad key in the app (sale keypad, PIN, phone, price, number pad,
+     on-screen keyboard) has these corners. */
+  --kashi-key-radius: 14px;
   --kashi-font-family: "Twemoji Country Flags", "Inter", "Roboto", "Helvetica Neue", Arial, sans-serif;
   --kashi-app-background: #f7f7f7;
   --kashi-font-size-base: 0.95rem;
