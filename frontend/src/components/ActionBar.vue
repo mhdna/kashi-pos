@@ -1,6 +1,6 @@
 <template>
   <k-divider class="mx-4" />
-  <div class="d-flex align-end ga-5 w-100 px-4 py-3 action-bar-row">
+  <div class="d-flex align-center ga-5 w-100 px-4 py-3 action-bar-row">
     <!--
     <k-card class="checkout-total-summary pa-3" variant="outlined" rounded="lg">
       <div class="checkout-total-line">
@@ -173,7 +173,7 @@ function doConfirm() {
   --key-lip: #1b5e20;
   flex: 0 0 auto;
   width: 180px;
-  margin-inline-start: auto;
+  margin-inline: auto;
   min-width: 0;
   height: 72px;
   margin-bottom: 10px;
