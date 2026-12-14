@@ -39,6 +39,7 @@
         :color="salespersonColor(person)"
         :size="dense ? 40 : 48"
         :colored="modelValue === person.id"
+        :no-border="modelValue != null && modelValue !== person.id"
         class="flex-shrink-0"
       />
       <span class="sp-name">{{ person.fullName }}</span>

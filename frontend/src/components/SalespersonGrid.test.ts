@@ -82,4 +82,14 @@ describe("SalespersonGrid", () => {
     expect(w.find("[data-test=sp-3] img").classes()).not.toContain("staff-avatar__img--colored");
     expect(w.find("[data-test=sp-5] img").classes()).toContain("staff-avatar__img--colored");
   });
+
+  it("once someone is picked, the others' pictures lose their coloured ring", async () => {
+    const people = [{ id: 3, fullName: "Ali A", viewPhotoSha: "abc" }, { id: 5, fullName: "Fatima G", viewPhotoSha: "def" }];
+    const w = mountGrid({ salespersons: people, modelValue: null });
+    await flushPromises();
+    expect(w.findAll(".staff-avatar--no-border")).toHaveLength(0);
+    await w.setProps({ modelValue: 3 });
+    expect(w.find("[data-test=sp-3] [data-test=staff-photo]").classes()).not.toContain("staff-avatar--no-border");
+    expect(w.find("[data-test=sp-5] [data-test=staff-photo]").classes()).toContain("staff-avatar--no-border");
+  });
 });

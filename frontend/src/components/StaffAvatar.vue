@@ -4,7 +4,14 @@
   (or it can't be loaded). Same size either way.
 -->
 <template>
-  <k-avatar v-if="url" :size="size" class="staff-avatar" :style="{ borderColor: color || '#000' }" data-test="staff-photo">
+  <k-avatar
+    v-if="url"
+    :size="size"
+    class="staff-avatar"
+    :class="{ 'staff-avatar--no-border': noBorder }"
+    :style="{ borderColor: color || '#000' }"
+    data-test="staff-photo"
+  >
     <img :src="url" :alt="name" class="staff-avatar__img" :class="{ 'staff-avatar__img--colored': colored }" />
   </k-avatar>
   <InitialsAvatar v-else :name="name || '?'" :color="color" :size="size" data-test="staff-initials" />
@@ -17,8 +24,8 @@ import { viewPhotoUrl } from "@/lib/viewPhotos";
 import { GetSalespersonViewPhoto } from "../../wailsjs/go/main/App";
 
 const props = withDefaults(
-  defineProps<{ salespersonId: number; viewPhotoSha?: string; name: string; color?: string; size?: number; colored?: boolean }>(),
-  { viewPhotoSha: "", color: undefined, size: 48, colored: false },
+  defineProps<{ salespersonId: number; viewPhotoSha?: string; name: string; color?: string; size?: number; colored?: boolean; noBorder?: boolean }>(),
+  { viewPhotoSha: "", color: undefined, size: 48, colored: false, noBorder: false },
 );
 
 const url = ref("");
@@ -52,6 +59,10 @@ watch(
   filter: grayscale(1) contrast(1.45);
   transition: filter 0.2s ease;
   display: block;
+}
+/* In the salesperson picker, once someone is picked the others lose their ring. */
+.staff-avatar--no-border {
+  border-width: 0;
 }
 /* The selected person (salesperson picker) shows in colour. */
 .staff-avatar__img--colored {
