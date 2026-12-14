@@ -13,10 +13,3 @@ export function isSpecialPaymentMethod(name: unknown): boolean {
 export function isCashPaymentMethod(name: unknown): boolean {
   return String(name ?? "").trim().toLowerCase().startsWith("cash");
 }
-
-// What the payment button says. The account itself stays "Cash $$" (tills
-// and kashi match accounts by name, so renaming it would retire the drawer
-// and start an empty one); the cashier just sees "Cash $".
-export function paymentMethodLabel(name: unknown): string {
-  return String(name ?? "").replace(/\$\$/g, "$");
-}
