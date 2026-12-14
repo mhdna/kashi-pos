@@ -519,9 +519,9 @@ const items = computed(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 9px;
   margin: 2px 6px 6px;
-  padding: 6px 0;
+  padding: 6px 0 10px;
   color: #ffffff;
   /* One panel, like the devices box under it. */
   background: rgba(0, 0, 0, 0.35);
@@ -533,18 +533,29 @@ const items = computed(() => {
   width: 56px;
   height: 32px;
   color: #ffffff !important;
-  background-color: #5d4037 !important;
+  background: linear-gradient(180deg, #8d6e63 0%, #6d4c41 45%, #4e342e 100%) !important;
   border-radius: 8px !important;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.18) inset, 0 2px 4px rgba(0, 0, 0, 0.35) !important;
-  transition: transform 0.08s ease, filter 0.15s ease;
+  /* A raised key: light top edge, dark bottom lip, shadow under it. */
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.35) inset,
+    0 -2px 0 rgba(0, 0, 0, 0.25) inset,
+    0 4px 0 #2e1f1b,
+    0 6px 8px rgba(0, 0, 0, 0.55) !important;
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.4);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
 }
 
 .visitor-counter-btn:hover {
   filter: brightness(1.1);
 }
 
+/* Pressed: the key goes down onto its lip. */
 .visitor-counter-btn:active {
-  transform: scale(0.94);
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.2) inset,
+    0 2px 4px rgba(0, 0, 0, 0.45) inset,
+    0 1px 0 #2e1f1b !important;
 }
 
 .visitor-counter-btn :deep(.k-icon) {
