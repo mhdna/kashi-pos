@@ -948,6 +948,7 @@ function reset() {
 .client-phone-action-button {
   font-size: 1rem;
   min-height: 52px;
+  border-radius: 14px;
 }
 
 .client-phone-error {
