@@ -71,4 +71,15 @@ describe("SalespersonGrid", () => {
     expect(w.find("[data-test=sp-5] [data-test=staff-initials]").exists()).toBe(true);
     expect(w.find("[data-test=sp-5]").text()).toContain("FG");
   });
+
+  it("shows the picked person's picture in colour, the others in black and white", async () => {
+    const people = [{ id: 3, fullName: "Ali A", viewPhotoSha: "abc" }, { id: 5, fullName: "Fatima G", viewPhotoSha: "def" }];
+    const w = mountGrid({ salespersons: people, modelValue: 3 });
+    await flushPromises();
+    expect(w.find("[data-test=sp-3] img").classes()).toContain("staff-avatar__img--colored");
+    expect(w.find("[data-test=sp-5] img").classes()).not.toContain("staff-avatar__img--colored");
+    await w.setProps({ modelValue: 5 });
+    expect(w.find("[data-test=sp-3] img").classes()).not.toContain("staff-avatar__img--colored");
+    expect(w.find("[data-test=sp-5] img").classes()).toContain("staff-avatar__img--colored");
+  });
 });

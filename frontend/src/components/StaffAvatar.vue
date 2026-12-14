@@ -5,7 +5,7 @@
 -->
 <template>
   <k-avatar v-if="url" :size="size" class="staff-avatar" :style="{ borderColor: color || '#000' }" data-test="staff-photo">
-    <img :src="url" :alt="name" class="staff-avatar__img" />
+    <img :src="url" :alt="name" class="staff-avatar__img" :class="{ 'staff-avatar__img--colored': colored }" />
   </k-avatar>
   <InitialsAvatar v-else :name="name || '?'" :color="color" :size="size" data-test="staff-initials" />
 </template>
@@ -17,8 +17,8 @@ import { viewPhotoUrl } from "@/lib/viewPhotos";
 import { GetSalespersonViewPhoto } from "../../wailsjs/go/main/App";
 
 const props = withDefaults(
-  defineProps<{ salespersonId: number; viewPhotoSha?: string; name: string; color?: string; size?: number }>(),
-  { viewPhotoSha: "", color: undefined, size: 48 },
+  defineProps<{ salespersonId: number; viewPhotoSha?: string; name: string; color?: string; size?: number; colored?: boolean }>(),
+  { viewPhotoSha: "", color: undefined, size: 48, colored: false },
 );
 
 const url = ref("");
@@ -50,6 +50,11 @@ watch(
   object-fit: cover;
   object-position: center;
   filter: grayscale(1) contrast(1.45);
+  transition: filter 0.2s ease;
   display: block;
+}
+/* The selected person (salesperson picker) shows in colour. */
+.staff-avatar__img--colored {
+  filter: none;
 }
 </style>

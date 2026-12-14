@@ -38,6 +38,7 @@
         :name="person.fullName ?? ''"
         :color="salespersonColor(person)"
         :size="dense ? 40 : 48"
+        :colored="modelValue === person.id"
         class="flex-shrink-0"
       />
       <span class="sp-name">{{ person.fullName }}</span>
