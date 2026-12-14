@@ -406,11 +406,11 @@ const items = computed(() => {
   border-radius: 0;
 }
 
-/* Grow to share spare height up to 80px, but never shrink below 64px. */
+/* Grow to share spare height up to 60px, but never shrink below 52px. */
 .nav-item {
-  flex: 1 0 64px;
-  min-height: 64px;
-  max-height: 80px;
+  flex: 1 0 52px;
+  min-height: 52px;
+  max-height: 60px;
   position: relative;
   /* Quieter than the active page, so the current one stands out. */
   color: #b8b8b8;
