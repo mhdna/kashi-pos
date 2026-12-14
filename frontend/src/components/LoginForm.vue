@@ -11,8 +11,9 @@
       />
     </div>
 
+    <!-- Only in admin sign-in (tap the logo): a cashier never picks a branch. -->
     <k-select
-      v-if="branches.length > 1"
+      v-if="mode === 'admin' && branches.length > 1"
       class="pin-branch-select"
       :model-value="activeBranchCode"
       density="compact"
