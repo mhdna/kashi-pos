@@ -63,7 +63,7 @@
             :icon="device.icon"
             :class="`device-status--${device.state}`"
             :title="device.title"
-            size="20"
+            size="17"
           />
         </div>
       </div>
