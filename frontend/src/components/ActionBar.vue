@@ -149,14 +149,16 @@ function doConfirm() {
   flex-shrink: 0;
 }
 
+/* Cancel, Note and Hold sit together on the left, close to each other. */
 .hold-void-column {
-  flex: 0.8 1 0;
-  min-width: 0;
+  flex: 0 0 auto;
+  gap: 2px !important;
 }
 
 .hold-void-column > .k-btn {
-  flex: 1 1 0;
-  min-width: 0;
+  flex: 0 0 auto;
+  min-width: 60px;
+  padding-inline: 8px;
 }
 
 .checkout-total-summary {
