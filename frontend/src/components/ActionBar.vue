@@ -2,7 +2,7 @@
   <k-divider class="mx-4" />
   <div class="d-flex align-end ga-5 w-100 px-4 py-3 action-bar-row">
     <!--
-    <k-card class="checkout-total-summary pa-3" variant="outlined" rounded="lg">
+    <k-card class="checkout-total-summary k-card--round pa-3" variant="outlined" rounded="lg">
       <div class="checkout-total-line">
         <span class="checkout-total-label text-medium-emphasis">Total USD</span>
         <span class="checkout-total-value">{{ totalSummary.first }}</span>
@@ -65,7 +65,6 @@
       class="checkout-button d-flex justify-center align-center font-weight-bold"
       height="96"
       :color="checkoutColor"
-      rounded="0"
       variant="outlined"
       :style="checkoutButtonStyle"
       :class="{ 'checkout-button--blocked': !canCheckout }"
@@ -176,6 +175,7 @@ function doConfirm() {
 }
 
 .checkout-button {
+  border-radius: 8px;
   flex: 1.4 1 0;
   min-width: 0;
 }

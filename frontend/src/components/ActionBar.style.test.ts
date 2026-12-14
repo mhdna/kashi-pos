@@ -22,9 +22,11 @@ describe("action bar buttons", () => {
 });
 
 describe("Check Out corners", () => {
-  it("are square", () => {
+  it("are rounded like the keypad and payment cards", () => {
     const src = readFileSync(resolve(__dirname, "ActionBar.vue"), "utf8");
     const block = src.slice(src.indexOf('class="checkout-button'), src.indexOf('@click="$emit(\'checkout\')"'));
-    expect(block).toContain('rounded="0"');
+    // rounded="0" would set an inline radius of 0 over the stylesheet's.
+    expect(block).not.toContain('rounded="0"');
+    expect(src).toMatch(/\.checkout-button \{[^}]*border-radius: 8px;/);
   });
 });

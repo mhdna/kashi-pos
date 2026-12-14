@@ -38,7 +38,7 @@
       ><k-icon icon="mdi-minus" size="26"
     /></k-btn>
     -->
-    <k-card class="calculator-display pa-2" variant="outlined" rounded="lg">
+    <k-card class="calculator-display k-card--round pa-2" variant="outlined" rounded="lg">
       <k-btn
         class="calculator-display-clear"
         icon
@@ -80,7 +80,7 @@
         />
         <div class="calculator-action-cards" role="list" :aria-label="t('Other actions')">
           <k-card
-            class="calculator-type-card d-flex flex-column" style="--payment-accent: #757575"
+            class="calculator-type-card k-card--round d-flex flex-column" style="--payment-accent: #757575"
             :class="{ 'calculator-type-card--disabled': !hasItems || restricted }"
             elevation="0"
             role="button"
@@ -94,7 +94,7 @@
             </k-card-text>
           </k-card>
           <k-card
-            class="calculator-type-card d-flex flex-column" style="--payment-accent: #757575"
+            class="calculator-type-card k-card--round d-flex flex-column" style="--payment-accent: #757575"
             :class="{ 'calculator-type-card--disabled': restricted }"
             elevation="0"
             role="button"

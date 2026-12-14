@@ -8,7 +8,7 @@
     <k-card
       v-for="method in methods"
       :key="method.name"
-      class="calculator-type-card"
+      class="calculator-type-card k-card--round"
       :class="{ 'calculator-type-card--active': modelValue === method.name }"
       :style="{ '--payment-accent': paymentAccentColor(method) }"
       elevation="0"

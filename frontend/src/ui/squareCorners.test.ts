@@ -41,10 +41,11 @@ describe("nothing is rounded", () => {
     const { globSync } = (await import("node:fs")) as any;
     const files: string[] = globSync("src/{components,pages}/**/*.vue", { cwd: process.cwd() });
     expect(files.length).toBeGreaterThan(50);
-    // The visitor counter in the nav keeps its rounded look on purpose.
+    // Kept round on purpose: the visitor counter in the nav, and the till's
+    // keypad and Check Out button (cards round with .k-card--round).
     const keptRound = /FlipNumber\.vue$/;
     for (const f of files.filter((name) => !keptRound.test(name))) {
-      const src = readFileSync(resolve(process.cwd(), f), "utf8").replace(/\.(visitor-counter(-btn)?) \{[^}]*\}/g, "");
+      const src = readFileSync(resolve(process.cwd(), f), "utf8").replace(/\.(visitor-counter(-btn)?|keypad-button|checkout-button) \{[^}]*\}/g, "");
       expect(src, f).not.toMatch(/border-radius: *(?!0[;\s!])\d+(\.\d+)?(px|rem|em)/);
     }
   });
