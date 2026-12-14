@@ -519,7 +519,7 @@ const items = computed(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 9px;
+  gap: 7px;
   margin: 2px 6px 6px;
   padding: 6px 0 10px;
   color: #ffffff;
@@ -531,15 +531,15 @@ const items = computed(() => {
 
 .visitor-counter-btn {
   width: 56px;
-  height: 32px;
+  height: 24px;
   color: #ffffff !important;
-  background: linear-gradient(180deg, #8d6e63 0%, #6d4c41 45%, #4e342e 100%) !important;
+  background: linear-gradient(180deg, #c98a52 0%, #a8652f 50%, #85491c 100%) !important;
   border-radius: 8px !important;
   /* A raised key: light top edge, dark bottom lip, shadow under it. */
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.35) inset,
     0 -2px 0 rgba(0, 0, 0, 0.25) inset,
-    0 4px 0 #2e1f1b,
+    0 3px 0 #5a3012,
     0 6px 8px rgba(0, 0, 0, 0.55) !important;
   text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.4);
   transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
@@ -551,15 +551,15 @@ const items = computed(() => {
 
 /* Pressed: the key goes down onto its lip. */
 .visitor-counter-btn:active {
-  transform: translateY(3px);
+  transform: translateY(2px);
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.2) inset,
     0 2px 4px rgba(0, 0, 0, 0.45) inset,
-    0 1px 0 #2e1f1b !important;
+    0 1px 0 #5a3012 !important;
 }
 
 .visitor-counter-btn :deep(.k-icon) {
-  font-size: 28px;
+  font-size: 22px;
 }
 
 /* The number sits in a recessed field between the two buttons. */
