@@ -14,7 +14,7 @@
         >
           <div class="nav-item-content">
             <span class="nav-icon-wrap">
-              <k-icon :icon="item.icon" size="24" />
+              <k-icon :icon="item.icon" size="20" />
               <span
                 v-if="item.status"
                 :class="['nav-status-dot', `nav-status-dot--${item.status}`]"
