@@ -171,7 +171,9 @@ function doConfirm() {
   --key-top: #4caf50;
   --key-bottom: #2e7d32;
   --key-lip: #1b5e20;
-  flex: 1.1 1 0;
+  flex: 0 0 auto;
+  width: 180px;
+  margin-inline-start: auto;
   min-width: 0;
   height: 72px;
   margin-bottom: 10px;
