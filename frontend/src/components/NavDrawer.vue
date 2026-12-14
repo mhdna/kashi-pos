@@ -519,7 +519,7 @@ const items = computed(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 7px;
+  gap: 4px;
   margin: 2px 6px 6px;
   padding: 6px 0 10px;
   color: #ffffff;

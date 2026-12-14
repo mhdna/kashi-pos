@@ -86,7 +86,7 @@ watch(
 
 <style scoped>
 .flip-number {
-  --pad: 3px;
+  --pad: 2px;
   /* Cards touch: a digit is about 0.6em wide, so a 14px card fits it with no
      space around it. */
   --gap: 0px;
@@ -103,7 +103,7 @@ watch(
   justify-content: center;
   gap: var(--gap);
   width: 56px;
-  height: 40px;
+  height: 34px;
   padding: var(--pad);
   border-radius: 8px;
   background: #050505;
