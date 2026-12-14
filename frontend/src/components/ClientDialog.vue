@@ -6,12 +6,6 @@
       <k-card-title v-if="!countryPickerOpen" class="font-weight-bold">{{ t("Enter Phone Number") }}</k-card-title>
       <k-card-text v-if="!countryPickerOpen" class="client-phone-layout">
         <div class="client-phone-form">
-          <div
-            class="client-phone-error text-error text-caption text-center"
-            :class="{ 'client-phone-error--hidden': !phoneError && !phoneLengthHint }"
-          >
-            {{ phoneError || phoneLengthHint || " " }}
-          </div>
           <div class="client-phone-numpad">
           <div class="client-phone-numpad-display">
             <span class="client-phone-prefix" :aria-label="t('Country code')">+{{ selectedDialCode }}</span>
@@ -50,6 +44,12 @@
           >
             {{ t("Prefer not to say") }}
           </k-btn>
+          <div
+            class="client-phone-error text-error text-caption text-center"
+            :class="{ 'client-phone-error--hidden': !phoneError && !phoneLengthHint }"
+          >
+            {{ phoneError || phoneLengthHint || " " }}
+          </div>
         </div>
         <div class="client-phone-countries">
           <button
@@ -900,6 +900,7 @@ function reset() {
   display: flex;
   flex-direction: column;
   justify-content: center;
+  position: relative;
 }
 
 .client-phone-numpad {
@@ -956,11 +957,14 @@ function reset() {
 }
 
 .client-phone-error {
-  /* Two lines reserved, so a message never moves the number or the keypad. */
-  align-items: flex-end;
+  /* Laid over the space under the buttons, so a message never moves the
+     number or the keypad, and they stay centred in the dialog. */
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
   display: flex;
   justify-content: center;
-  min-height: 2.6em;
   line-height: 1.3;
 }
 
