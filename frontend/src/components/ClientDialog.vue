@@ -331,7 +331,7 @@ const frequentCountries = frequentCountryCodes
   .filter((country): country is (typeof countries)[number] => !!country);
 // Beside the numpad, twelve at a time with arrows to page through, so opening
 // the dialog draws a handful of cards rather than the whole list.
-const countryPageSize = 12;
+const countryPageSize = 10;
 const countryPageCount = Math.ceil(frequentCountries.length / countryPageSize);
 const countryPage = ref(0);
 const pagedFrequentCountries = computed(() =>
