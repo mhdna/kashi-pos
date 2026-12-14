@@ -26,7 +26,7 @@
         <k-card
           v-for="(item, index) in items"
           :key="item.barcode || item.code"
-          class="quick-access__item pa-2"
+          class="quick-access__item k-card--round pa-2"
           :class="{
             'quick-access__item--dragging': dragIndex === index,
             'quick-access__item--over': dragOverIndex === index && dragIndex !== index,
@@ -430,9 +430,8 @@ function onCardClick(item: QuickAccessItem, event: MouseEvent) {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   margin-top: 2px;
 }
-/* Rounded on purpose, unlike the rest of the square till. */
+/* Rounded on purpose (k-card--round), unlike the rest of the square till. */
 .quick-access__item {
-  border-radius: 8px !important;
   cursor: grab;
   min-width: 0;
   min-height: 50px;

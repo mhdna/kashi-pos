@@ -109,6 +109,8 @@
 
   /* ---------- card ---------- */
   .k-card { display: block; position: relative; overflow: hidden; border-radius: 0 !important; border: 0 solid rgba(var(--k-border-color), var(--k-border-opacity)); text-decoration: none; background: rgb(var(--k-theme-surface)); color: color-mix(in srgb, rgb(var(--k-theme-on-surface)) calc(var(--k-high-emphasis-opacity) * 100%), transparent); box-shadow: var(--k-elevation-1); }
+  /* The one exception to square cards: opt in with this class. */
+  .k-card.k-card--round { border-radius: 8px !important; }
   .k-card--flat { box-shadow: none; }
   .k-card--outlined { box-shadow: none; border-width: thin; background: transparent; color: inherit; }
   .k-card--text { box-shadow: none; background: transparent; color: inherit; }
