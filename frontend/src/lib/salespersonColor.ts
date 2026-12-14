@@ -1,9 +1,9 @@
-// Same palette central picks a random salesperson color from (migration
-// 000112_salesperson_color in the central repo) -- all readable under white
-// initials.
+// Same palette central picks a salesperson color from (migration
+// 000270_salesperson_diverse_colors in the central repo): hues spread around
+// the wheel, all readable under white initials.
 const PALETTE = [
-  "#E53935", "#D81B60", "#8E24AA", "#5E35B1", "#3949AB", "#1E88E5",
-  "#00838F", "#00897B", "#43A047", "#F4511E", "#6D4C41", "#546E7A",
+  "#1E88E5", "#43A047", "#EF6C00", "#8E24AA", "#00897B", "#D81B60",
+  "#6D4C41", "#3949AB", "#827717", "#E53935", "#546E7A", "#C79100",
 ];
 
 /**
