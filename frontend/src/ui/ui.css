@@ -151,6 +151,7 @@
   .k-avatar--colored { color: var(--k-c); }
   .k-avatar--variant-flat { background: var(--k-c, rgb(var(--k-theme-surface-light))); color: var(--k-on, inherit); }
   .k-avatar--variant-tonal { background: transparent; }
+  .k-avatar--variant-text { background: transparent; }
   .k-avatar--variant-tonal::before { content: ""; position: absolute; inset: 0; background: currentColor; opacity: var(--k-activated-opacity); }
   .k-avatar > * { position: relative; }
   .k-badge { position: relative; display: inline-flex; }

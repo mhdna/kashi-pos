@@ -2,8 +2,8 @@
   <k-dialog :model-value="modelValue" max-width="560" @update:model-value="$emit('update:modelValue', $event)">
     <k-card class="swap-dialog">
       <div class="swap-dialog__header">
-        <k-avatar color="primary" variant="tonal" size="40">
-          <k-icon icon="mdi-swap-horizontal" />
+        <k-avatar color="primary" variant="text" size="40">
+          <k-icon icon="mdi-swap-horizontal" size="28" />
         </k-avatar>
         <div>
           <div class="text-h6">{{ transfer ? t("Transfer balance") : t("Swap balance") }}</div>
@@ -31,8 +31,8 @@
             data-test="swap-source"
             @click="sourceId = item.accountId"
           >
-            <k-avatar :color="paymentAccentColor({ name: item.accountName, color: item.color })" variant="tonal" size="36">
-              <k-icon :icon="paymentIcon(item.accountName)" size="20" />
+            <k-avatar :color="paymentAccentColor({ name: item.accountName, color: item.color })" variant="text" size="36">
+              <k-icon :icon="paymentIcon(item.accountName)" size="26" />
             </k-avatar>
             <span class="swap-tile__text">
               <span class="swap-tile__name">{{ item.accountName }}</span>
@@ -60,8 +60,8 @@
             data-test="swap-destination"
             @click="destinationId = method.id"
           >
-            <k-avatar :color="paymentAccentColor({ name: method.name })" variant="tonal" size="36">
-              <k-icon :icon="paymentIcon(method.name)" size="20" />
+            <k-avatar :color="paymentAccentColor({ name: method.name })" variant="text" size="36">
+              <k-icon :icon="paymentIcon(method.name)" size="26" />
             </k-avatar>
             <span class="swap-tile__text">
               <span class="swap-tile__name">{{ method.displayName || method.name }}</span>
