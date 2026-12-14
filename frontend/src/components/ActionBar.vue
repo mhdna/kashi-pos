@@ -15,7 +15,7 @@
     -->
     <div class="d-flex flex-row ga-2 hold-void-column">
       <k-btn
-        height="96"
+        height="64"
         rounded="lg"
         variant="text"
         color="grey-darken-2"
@@ -23,12 +23,12 @@
         @click="ask('void')"
       >
         <div class="d-flex flex-column align-center">
-          <k-icon icon="mdi-close-circle-outline" size="28" class="mb-1" />
+          <k-icon icon="mdi-close-circle-outline" size="22" class="mb-1" />
           {{ t("Cancel") }}
         </div>
       </k-btn>
       <k-btn
-        height="96"
+        height="64"
         rounded="lg"
         variant="text"
         color="grey-darken-2"
@@ -40,7 +40,7 @@
           <k-icon
             :icon="hasNote ? 'mdi-check-circle' : 'mdi-note-text-outline'"
             :color="hasNote ? 'green-darken-2' : undefined"
-            size="28"
+            size="22"
             class="mb-1"
             data-test="note-icon"
           />
@@ -48,7 +48,7 @@
         </div>
       </k-btn>
       <k-btn
-        height="96"
+        height="64"
         rounded="lg"
         variant="text"
         color="grey-darken-2"
@@ -56,7 +56,7 @@
         @click="ask('hold')"
       >
         <div class="d-flex flex-column align-center">
-          <k-icon icon="mdi-pause" size="28" class="mb-1" />
+          <k-icon icon="mdi-pause" size="22" class="mb-1" />
           {{ t("Hold") }}
         </div>
       </k-btn>
@@ -152,13 +152,14 @@ function doConfirm() {
 /* Cancel, Note and Hold sit together on the left, close to each other. */
 .hold-void-column {
   flex: 0 0 auto;
-  gap: 2px !important;
+  gap: 0 !important;
 }
 
 .hold-void-column > .k-btn {
   flex: 0 0 auto;
-  min-width: 60px;
-  padding-inline: 8px;
+  min-width: 0 !important;
+  padding-inline: 6px !important;
+  font-size: 0.8rem;
 }
 
 .checkout-total-summary {
