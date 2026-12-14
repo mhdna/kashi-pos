@@ -44,7 +44,7 @@
             {{ t("Continue") }}
           </k-btn>
           <k-btn
-            class="client-phone-action-button w-100 mt-5"
+            class="client-phone-action-button w-100 mt-2"
             variant="tonal"
             @click="selectAnonymous"
           >
