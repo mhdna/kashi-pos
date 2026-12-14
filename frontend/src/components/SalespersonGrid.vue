@@ -39,7 +39,7 @@
         :color="salespersonColor(person)"
         :size="dense ? 40 : 48"
         :colored="modelValue === person.id"
-        :no-border="modelValue != null && modelValue !== person.id"
+        :no-border="someonePicked && modelValue !== person.id"
         class="flex-shrink-0"
       />
       <span class="sp-name">{{ person.fullName }}</span>
@@ -48,11 +48,12 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
 import StaffAvatar from "@/components/StaffAvatar.vue";
 import { t } from "@/i18n";
 import { salespersonColor } from "@/lib/salespersonColor";
 
-defineProps<{
+const props = defineProps<{
   // viewPhotoSha (from ListSalespersons) shows their viewing picture.
   salespersons: { id: number; fullName: string; color?: string | null; viewPhotoSha?: string }[];
   // The picked salesperson's id; 0 is the "default" tile, null/-1 is none.
@@ -66,6 +67,9 @@ defineProps<{
   dense?: boolean;
 }>();
 const emit = defineEmits<{ "update:modelValue": [id: number] }>();
+
+// A real person is picked (not nothing, and not the "no salesperson" tile).
+const someonePicked = computed(() => props.salespersons.some((p) => p.id === props.modelValue));
 </script>
 
 <style scoped>
