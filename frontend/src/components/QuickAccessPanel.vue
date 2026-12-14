@@ -430,7 +430,9 @@ function onCardClick(item: QuickAccessItem, event: MouseEvent) {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   margin-top: 2px;
 }
+/* Rounded on purpose, unlike the rest of the square till. */
 .quick-access__item {
+  border-radius: 8px !important;
   cursor: grab;
   min-width: 0;
   min-height: 50px;
