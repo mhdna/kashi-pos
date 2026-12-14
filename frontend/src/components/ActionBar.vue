@@ -175,7 +175,7 @@ function doConfirm() {
   --key-bottom: #2e7d32;
   --key-lip: #1b5e20;
   flex: 0 0 auto;
-  width: 180px;
+  width: 240px;
   margin-inline: auto;
   min-width: 0;
   height: 72px;
@@ -226,7 +226,7 @@ function doConfirm() {
   flex-direction: column;
   align-items: center;
   gap: 0;
-  font-size: 1.05rem;
+  font-size: 0.95rem;
   font-weight: 800;
   letter-spacing: 0.02em;
 }
