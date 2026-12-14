@@ -892,10 +892,14 @@ function reset() {
   opacity: 0.65;
 }
 
+/* The numpad and its buttons sit in the middle of the dialog's height. */
 .client-phone-form {
   width: 100%;
   min-width: 0;
   max-width: 280px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .client-phone-numpad {
