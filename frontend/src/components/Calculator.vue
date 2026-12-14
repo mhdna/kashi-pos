@@ -182,7 +182,7 @@ import CalculatorEntries from "@/components/calculator/CalculatorEntries.vue";
 import CalculatorKeypad from "@/components/calculator/CalculatorKeypad.vue";
 import CalculatorPaymentMethods from "@/components/calculator/CalculatorPaymentMethods.vue";
 import CalculatorStatus from "@/components/calculator/CalculatorStatus.vue";
-import { isCashPaymentMethod, isSpecialPaymentMethod } from "@/lib/paymentMethods";
+import { isCashPaymentMethod, isSpecialPaymentMethod, paymentMethodLabel } from "@/lib/paymentMethods";
 import { entryUnits, settledPaymentCents, type PaymentEntry } from "@/lib/cashPayments";
 import { t } from "@/i18n";
 
@@ -563,7 +563,7 @@ async function loadPaymentMethods() {
     paymentMethods.value = methods.map((method: any) => ({
       id: method.id,
       name: method.name,
-      displayName: method.displayName ?? method.name,
+      displayName: paymentMethodLabel(method.displayName ?? method.name),
       currencyCode: method.currencyCode,
       color: method.color ?? "",
     }));
