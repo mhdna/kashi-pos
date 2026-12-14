@@ -293,7 +293,7 @@ const sources = ref<ClientSourceOption[]>([]);
 const pickedSource = ref("");
 // The new-client step widens to fit the options in a column on its right.
 const dialogWidth = computed(() => {
-  if (step.value === "phone" && !countryPickerOpen.value) return 860;
+  if (step.value === "phone" && !countryPickerOpen.value) return 760;
   return step.value === "new" && sources.value.length > 0 ? 1000 : 760;
 });
 
@@ -718,7 +718,7 @@ function reset() {
   align-items: center;
   background: transparent;
   border: 1px solid rgba(var(--k-border-color), 0.55);
-  border-radius: 4px;
+  border-radius: 14px;
   color: inherit;
   cursor: pointer;
   display: grid;
@@ -759,7 +759,7 @@ function reset() {
   align-items: center;
   /* Text only, no fill, so it isn't mistaken for Continue. */
   background: transparent;
-  border-radius: 4px;
+  border-radius: 14px;
   color: rgb(var(--k-theme-on-surface));
   display: flex;
   font-size: 0.95rem;
@@ -847,7 +847,7 @@ function reset() {
   align-items: center;
   background: transparent;
   border: 1px solid rgba(var(--k-border-color), 0.18);
-  border-radius: 8px;
+  border-radius: 14px;
   color: inherit;
   cursor: pointer;
   display: grid;

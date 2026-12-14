@@ -24,7 +24,7 @@ describe("phone number screen colours", () => {
   });
 
   it("the country cards have rounded corners like every card", () => {
-    expect(rule(dialog, ".client-phone-country-card")).toMatch(/border-radius: 8px;/);
+    expect(rule(dialog, ".client-phone-country-card")).toMatch(/border-radius: 14px;/);
   });
 
   it("the C key has no red of its own", () => {
