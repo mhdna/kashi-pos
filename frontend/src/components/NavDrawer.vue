@@ -351,7 +351,7 @@ const items = computed(() => {
   margin: 0 6px 4px;
   padding: 4px 0 5px;
   background: rgba(0, 0, 0, 0.35);
-  border: 1px solid #262626;
+  border: 1px solid #243653;
   border-radius: 0;
   cursor: pointer;
 }
@@ -373,9 +373,9 @@ const items = computed(() => {
   color: #9e9e9e;
 }
 .nav-drawer {
-  background: linear-gradient(180deg, #141414 0%, #0a0a0a 100%);
+  background: linear-gradient(180deg, #13243d 0%, #0d1828 100%);
   border: 0 !important;
-  border-right: 1px solid #262626 !important;
+  border-right: 1px solid #243653 !important;
   box-shadow: none !important;
 }
 
@@ -394,7 +394,7 @@ const items = computed(() => {
   touch-action: pan-y;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: #555555 transparent;
+  scrollbar-color: #3a5378 transparent;
 }
 
 .nav-items-group::-webkit-scrollbar {
@@ -402,7 +402,7 @@ const items = computed(() => {
 }
 
 .nav-items-group::-webkit-scrollbar-thumb {
-  background-color: #555555;
+  background-color: #3a5378;
   border-radius: 0;
 }
 
@@ -413,13 +413,13 @@ const items = computed(() => {
   max-height: 80px;
   position: relative;
   /* Quieter than the active page, so the current one stands out. */
-  color: #b8b8b8;
+  color: #9fb3d1;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .nav-item:hover {
   background-color: rgba(255, 255, 255, 0.06);
-  color: #f0f0f0;
+  color: #e3ecf8;
 }
 
 /* The page you are on: lighter panel, bright text and an accent bar. */
@@ -472,7 +472,7 @@ const items = computed(() => {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  border: 2px solid #0f0f0f; /* matches the sidebar */
+  border: 2px solid #0f1b2d; /* matches the sidebar */
 }
 
 .nav-status-dot--up {
@@ -525,7 +525,7 @@ const items = computed(() => {
   color: #ffffff;
   /* One panel, like the devices box under it. */
   background: rgba(0, 0, 0, 0.35);
-  border: 1px solid #262626;
+  border: 1px solid #243653;
   border-radius: 12px;
 }
 

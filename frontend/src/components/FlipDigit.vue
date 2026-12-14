@@ -74,7 +74,7 @@ watch(
   --rl: 0px;
   --rr: 0px;
   border-radius: var(--rl) var(--rr) var(--rr) var(--rl);
-  --base-bg: #1c1c1c;
+  --base-bg: #16243b;
   background: var(--base-bg);
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
 }
