@@ -26,7 +26,7 @@ var gatedBalanceMethods = []string{"ReplaceShiftBalance", "PreviewShiftBalanceRe
 // The gated methods: each reads who is signed in (cashier or the separate
 // screen) through a caller. Keep in step with virtualTwins.
 var gatedMethods = []string{
-	"VerifyManagerPassword", "GetConversionReport", "SetExpenseFromCentral", "CancelInvoice",
+	"VerifyManagerPassword", "GetConversionReport", "GetManagerFeed", "SetExpenseFromCentral", "CancelInvoice",
 	"SetQuickAccessColor",
 	"CancelExpense", "CancelLoan", "PullBranchHistory", "SetQuickAccessMode",
 }

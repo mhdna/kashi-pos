@@ -414,6 +414,10 @@ export function GetLoanPhoto(arg1, arg2, arg3) {
   return window['go']['main']['App']['GetLoanPhoto'](arg1, arg2, arg3);
 }
 
+export function GetManagerFeed(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['GetManagerFeed'](arg1, arg2, arg3, arg4);
+}
+
 export function GetMonthSales(arg1) {
   return window['go']['main']['App']['GetMonthSales'](arg1);
 }

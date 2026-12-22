@@ -1,6 +1,7 @@
 <template>
   <div class="salespersons-page pa-4">
     <div class="d-flex align-center mb-4 ga-3">
+      <k-btn icon="mdi-arrow-left" variant="text" :aria-label="t('Back')" data-test="back-to-manager" @click="router.push('/manager')" />
       <h2 class="text-h6 font-weight-bold">{{ t("Salesmen") }}</h2>
       <k-spacer />
       <template v-if="auth.isAdmin">
@@ -87,6 +88,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
+import { useRouter } from "vue-router";
 import { t } from "@/i18n";
 import { ListSalespersonSalesSummary, ListSalespersons } from "../../wailsjs/go/main/App";
 import { onSalespersonsSynced } from "@/lib/salespersonsSync";
@@ -109,6 +111,7 @@ type SummaryRow = {
 type ScoredRow = SummaryRow & { score: number };
 
 const auth = useAuthStore();
+const router = useRouter();
 
 function monthStart() {
   const now = new Date();

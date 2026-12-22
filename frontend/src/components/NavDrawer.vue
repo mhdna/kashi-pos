@@ -9,7 +9,7 @@
           :key="item.value"
           class="nav-item"
           :value="item.value"
-          :active="route.path === item.to"
+          :active="route.path === item.to || route.path === item.also"
           @click.prevent="handleItemClick(item)"
         >
           <div class="nav-item-content">
@@ -304,12 +304,14 @@ const items = computed(() => {
       t: t("Products"),
       locked: !auth.isAdmin && !pageUnlocks.value.products,
     },
+    // Always there: the page itself asks for the manager password. Sales
+    // opens from it.
     {
-      value: "salespersons",
-      to: "/salespersons",
-      icon: "mdi-chart-bar",
-      t: t("Sales"),
-      locked: !auth.isAdmin && !pageUnlocks.value.salespersons,
+      value: "manager",
+      to: "/manager",
+      also: "/salespersons",
+      icon: "mdi-shield-account",
+      t: t("Manager"),
     },
     // Sales per visitor, so only while visitors are being counted (admins
     // keep it to look back). A manager opens it with the manager password.

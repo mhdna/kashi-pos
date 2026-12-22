@@ -4,6 +4,7 @@
  * Manual routes for ./src/pages/*.vue
  */
 import { createRouter, createWebHashHistory } from "vue-router";
+import { managerSessionLeft } from "@/composables/useManagerSession";
 
 const loadHome = () => import("@/pages/home.vue");
 const loadInvoicesList = () => import("@/pages/invoices-list.vue");
@@ -46,10 +47,16 @@ const router = createRouter({
           component: () => import("@/pages/products.vue"),
           meta: { lockable: "products" },
         },
+        // The Manager page asks for the manager password itself, and opens the
+        // Sales page below without asking again (see useManagerSession).
+        {
+          path: "manager",
+          component: () => import("@/pages/manager.vue"),
+        },
         {
           path: "salespersons",
           component: () => import("@/pages/salespersons.vue"),
-          meta: { lockable: "salespersons" },
+          meta: { lockable: "salespersons", managerSession: true },
         },
         // Admins see it outright; anyone else unlocks it with the manager
         // password on the page itself (see GetConversionReport).
@@ -130,6 +137,10 @@ router.beforeEach(async (to, from) => {
         return "/home";
       }
     }
+    if (to.meta.managerSession && !auth.isAdmin) {
+      const { managerSessionOpen } = await import("@/composables/useManagerSession");
+      if (managerSessionOpen()) return;
+    }
     if (lockable && !auth.isAdmin) {
       const { usePageUnlocks } = await import("@/composables/usePageUnlocks");
       const { pageUnlocks } = usePageUnlocks();
@@ -142,5 +153,9 @@ router.beforeEach(async (to, from) => {
     return true;
   }
 });
+
+// Leaving the manager's pages forgets the password, so the next visit asks
+// for it again.
+router.afterEach((to) => managerSessionLeft(to.path));
 
 export default router;

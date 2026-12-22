@@ -33,7 +33,7 @@ Bug history is in [`../FIXED_BUGS.md`](../FIXED_BUGS.md).
    imported**, not just future ones.
 7. **IN/OUT comes from the device**, not from punch order.
 8. **The "manager password" is the attendance approver's password**, and it
-   also unlocks Expenses, Loans and Conversion.
+   also unlocks Expenses, Loans, Conversion and the Manager page.
 9. **The PIN lockout survives restarts** and doubles each time (30 s up to
    30 min).
 10. **A missing feature flag means its default, and defaults differ** (some

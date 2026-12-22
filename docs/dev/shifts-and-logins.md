@@ -77,7 +77,7 @@ Code: `shifts.go`, `shift_upload_server.go`,
 - The admin password is hashed with plain unsalted SHA-256; the shared
   cashier PIN is stored as **plain text** (`auth_credentials.cashier_pin`).
 - The **manager password** is the attendance approver's password (see
-  `attendance.md`); it unlocks Expenses, Loans and Conversion for a non-admin.
+  `attendance.md`); it unlocks Expenses, Loans, Conversion and the Manager page for a non-admin.
 - Non-admin page access can be locked per page (Settings → Page access; central
   can push it).
 
@@ -107,3 +107,22 @@ Revenue targets come from central, read-only. Progress is central's branch-wide
 figure (all registers' synced sales) plus this till's sales central hasn't got
 yet, so a sale moves the bar at once and is never counted twice. Only targets
 overlapping the current month are shown.
+
+## The Manager page
+
+The nav drawer's **Manager** button (it replaced Sales) opens `/manager`, which
+asks for the manager password unless an admin is signed in.
+
+- Top row: the **Sales** card, which opens the salesmen's sales (`/salespersons`).
+- Under it, three lists of what was done to this branch in kashi: **Commands**,
+  **Unknown items** and **Other changes**, like kashi's home page.
+- `GetManagerFeed` (`manager_feed.go`) checks the password on ==every page it
+  loads==, then reads `GET /branch/manager_feed` live. Nothing is stored on the
+  till. kashi decides which entries are this branch's.
+- Offline, a kashi without the endpoint (404) and a till with no kashi each come
+  back as a `state`, shown as a calm line, never an error.
+- The typed password stays in memory while the screen is on `/manager` or
+  `/salespersons` (`useManagerSession.ts`), so Sales opens and comes back
+  without asking again. Any other page forgets it (`router.afterEach`).
+- The Page access switch for Salesmen still lets `/salespersons` open without
+  the password, but no longer puts a button in the drawer.

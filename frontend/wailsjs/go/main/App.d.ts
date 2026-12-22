@@ -208,6 +208,8 @@ export function GetLoanFirstPhoto(arg1:string,arg2:number):Promise<string>;
 
 export function GetLoanPhoto(arg1:string,arg2:number,arg3:number):Promise<string>;
 
+export function GetManagerFeed(arg1:string,arg2:string,arg3:number,arg4:string):Promise<main.ManagerFeedPage>;
+
 export function GetMonthSales(arg1:string):Promise<main.MonthSales>;
 
 export function GetNextInvoiceCode(arg1:string):Promise<string>;

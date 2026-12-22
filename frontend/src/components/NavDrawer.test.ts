@@ -8,8 +8,10 @@ globalThis.visualViewport ??= { width: 1024, height: 768, offsetTop: 0, offsetLe
 
 const push = vi.fn();
 const logout = vi.fn();
-vi.mock("vue-router", () => ({ useRoute: () => ({ path: "/home" }), useRouter: () => ({ push }) }));
-vi.mock("@/stores/auth", () => ({ useAuthStore: () => ({ isAdmin: true, logout }) }));
+const route = { path: "/home" };
+vi.mock("vue-router", () => ({ useRoute: () => route, useRouter: () => ({ push }) }));
+const auth = { isAdmin: true, logout };
+vi.mock("@/stores/auth", () => ({ useAuthStore: () => auth }));
 vi.mock("@/composables/usePageUnlocks", () => ({ usePageUnlocks: () => ({ pageUnlocks: ref({}) }) }));
 vi.mock("@/composables/useVisitorCounter", () => ({
   useVisitorCounter: () => ({ enabled: ref(false), count: ref(0), adjust: vi.fn() }),
@@ -37,6 +39,8 @@ afterEach(() => {
   wrapper?.unmount();
   wrapper = null;
   document.body.innerHTML = "";
+  route.path = "/home";
+  auth.isAdmin = true;
   vi.clearAllMocks();
 });
 
@@ -146,5 +150,39 @@ describe("Devices box", () => {
     wrapper = mount(NavDrawer, { global: { plugins: [ui] }, attachTo: document.body });
     await flushPromises();
     expect(q(".device-panel")!.textContent).not.toContain("Devices");
+  });
+});
+
+describe("Manager button", () => {
+  async function labels() {
+    wrapper = mount(NavDrawer, { global: { plugins: [ui] }, attachTo: document.body });
+    await flushPromises();
+    return [...document.body.querySelectorAll(".nav-items-group .nav-item")].map((e) => e.textContent!.trim());
+  }
+  const button = () => [...document.body.querySelectorAll<HTMLElement>(".nav-items-group .nav-item")].find((e) => e.textContent!.trim() === "Manager")!;
+
+  it("takes the place of Sales, and Stats stays", async () => {
+    const shown = await labels();
+    expect(shown).not.toContain("Sales");
+    expect(shown.indexOf("Stats")).toBe(shown.indexOf("Manager") + 1);
+  });
+
+  it("is there for a cashier too (the page asks for the password)", async () => {
+    auth.isAdmin = false;
+    expect(await labels()).toContain("Manager");
+    button().click();
+    expect(push).toHaveBeenCalledWith("/manager");
+  });
+
+  it.each([["/manager", true], ["/salespersons", true], ["/home", false]])("on %s it is lit: %s", async (path, lit) => {
+    route.path = path as string;
+    await labels();
+    expect(button().classList.contains("k-list-item--active")).toBe(lit);
+  });
+
+  it("has its own icon, not the chart Stats uses", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    expect(readFileSync(resolve(__dirname, "NavDrawer.vue"), "utf8")).toMatch(/also: "\/salespersons",\s*icon: "mdi-shield-account"/);
   });
 });

@@ -1,0 +1,92 @@
+{
+  "commands": {
+    "state": "ok",
+    "entries": [
+      {
+        "id": 42,
+        "at": "2026-12-14T09:30:00.123456+02:00",
+        "kind": "command",
+        "subject": "update_settings",
+        "detail": "",
+        "status": "success",
+        "registerCode": "CT1",
+        "userName": "Alex Smith",
+        "userColor": "#7e57c2",
+        "repeat": 1
+      },
+      {
+        "id": 41,
+        "at": "2026-12-14T09:29:00Z",
+        "kind": "command",
+        "subject": "restart",
+        "detail": "",
+        "status": "pending",
+        "registerCode": "CT2",
+        "userName": "",
+        "userColor": "",
+        "repeat": 1
+      }
+    ],
+    "hasMore": true
+  },
+  "other": {
+    "state": "ok",
+    "entries": [
+      {
+        "id": 7,
+        "at": "2026-12-12T08:00:00Z",
+        "kind": "settings",
+        "subject": "updated quick access of Hara",
+        "detail": "",
+        "status": "",
+        "registerCode": "",
+        "userName": "Alex Smith",
+        "userColor": "#7e57c2",
+        "repeat": 3
+      }
+    ],
+    "hasMore": false
+  },
+  "unknown": {
+    "state": "ok",
+    "entries": [
+      {
+        "id": 20,
+        "at": "2026-12-13T18:00:00Z",
+        "kind": "resolved",
+        "subject": "Blue shirt",
+        "detail": "SA/CT1/12",
+        "status": "",
+        "registerCode": "",
+        "userName": "",
+        "userColor": "",
+        "repeat": 1
+      },
+      {
+        "id": 19,
+        "at": "2026-12-13T17:00:00Z",
+        "kind": "waived",
+        "subject": "Unknown item 1",
+        "detail": "SA/CT1/11",
+        "status": "",
+        "registerCode": "",
+        "userName": "alex",
+        "userColor": "",
+        "repeat": 1
+      },
+      {
+        "id": 18,
+        "at": "2026-12-13T16:00:00Z",
+        "kind": "auto_resolved",
+        "subject": "Black belt",
+        "detail": "",
+        "status": "",
+        "registerCode": "",
+        "userName": "",
+        "userColor": "",
+        "repeat": 1
+      }
+    ],
+    "hasMore": false
+  }
+}

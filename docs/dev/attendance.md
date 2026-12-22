@@ -119,7 +119,7 @@ So `device_id` tells you where a punch came from: the device IP, `manual`
 There is one manager password per till, stored as
 `attendance_config.approver_password_hash`. Despite where it lives, it's the
 manager password for **everything**: attendance approvals, opening the
-Expenses and Loans pages, the Conversion page. An admin login skips it. It
+Expenses and Loans pages, the Conversion page, the Manager page. An admin login skips it. It
 never leaves the till (central has no column for it).
 
 Hashing is plain unsalted SHA-256 (`hashPassword` in `app.go`), the same as

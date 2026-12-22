@@ -737,6 +737,70 @@ export namespace main {
 	        this.hasMore = source["hasMore"];
 	    }
 	}
+	export class ManagerFeedEntry {
+	    id: number;
+	    at: string;
+	    kind: string;
+	    subject: string;
+	    detail: string;
+	    status: string;
+	    registerCode: string;
+	    userName: string;
+	    userColor: string;
+	    repeat: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new ManagerFeedEntry(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.at = source["at"];
+	        this.kind = source["kind"];
+	        this.subject = source["subject"];
+	        this.detail = source["detail"];
+	        this.status = source["status"];
+	        this.registerCode = source["registerCode"];
+	        this.userName = source["userName"];
+	        this.userColor = source["userColor"];
+	        this.repeat = source["repeat"];
+	    }
+	}
+	export class ManagerFeedPage {
+	    state: string;
+	    entries: ManagerFeedEntry[];
+	    hasMore: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new ManagerFeedPage(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.state = source["state"];
+	        this.entries = this.convertValues(source["entries"], ManagerFeedEntry);
+	        this.hasMore = source["hasMore"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 	export class MonthSales {
 	    days: DaySales[];
 	    total: number;

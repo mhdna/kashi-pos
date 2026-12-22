@@ -170,6 +170,7 @@ func (a *App) virtualTwins() map[string]any {
 		// The gates, run with the separate screen's sign-in.
 		"VerifyManagerPassword":          a.verifyManagerPasswordAs,
 		"GetConversionReport":            a.getConversionReportAs,
+		"GetManagerFeed":                 a.getManagerFeedAs,
 		"SetExpenseFromCentral":          a.setExpenseFromCentralAs,
 		"CancelInvoice":                  a.cancelInvoiceAs,
 		"ReplaceShiftBalance":            a.replaceShiftBalanceAs,
