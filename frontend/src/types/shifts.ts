@@ -28,6 +28,10 @@ export interface Balance {
   isOnCoupon?: boolean;
   isCollected?: boolean;
   isAutoCounted?: boolean;
+  // Set only on an account money was spent from (see lib/shiftIncome).
+  spentCents?: number;
+  spentAmount?: number;
+  leftAmount?: number;
 }
 
 export interface PaymentMethod {
@@ -45,6 +49,10 @@ export interface IncomeRow {
   color?: string;
   isOnAccount?: boolean;
   isCollected?: boolean;
+  // Set only on an account money was spent from (see lib/shiftIncome).
+  spentCents?: number;
+  spentAmount?: number;
+  leftAmount?: number;
 }
 
 export interface DayRow {

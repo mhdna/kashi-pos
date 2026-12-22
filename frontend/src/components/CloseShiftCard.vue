@@ -11,22 +11,30 @@
           <div
             v-for="b in balanceRows"
             :key="b.accountId"
-            class="d-flex justify-space-between py-1"
+            class="py-1"
+            data-test="close-balance"
           >
-            <span>
-              {{ b.accountName }}
-            </span>
-            <span class="font-weight-bold">
-              {{ formatBalance(b.balance, b.currencyCode ?? "USD", currencies, roundingMode) }}
-            </span>
+            <div class="d-flex justify-space-between">
+              <span>
+                {{ b.accountName }}
+              </span>
+              <!-- What is left to count; what was spent is under it. -->
+              <span class="font-weight-bold" :class="{ 'text-error': hasSpend(b) && b.leftAmount < 0 }" data-test="close-balance-amount">
+                {{ hasSpend(b) ? formatLeft(b, currencies) : formatBalance(b.balance, b.currencyCode ?? "USD", currencies, roundingMode) }}
+              </span>
+            </div>
+            <div v-if="hasSpend(b)" class="balance-spent" data-test="close-balance-spent">
+              <span class="text-medium-emphasis">{{ t("Before: {amount}", { amount: formatBalance(b.balance, b.currencyCode ?? "USD", currencies, roundingMode) }) }}</span>
+              <span class="balance-spent-pill"><k-icon icon="mdi-cash-minus" size="15" />{{ t("Spent") }} {{ formatSpent(b, currencies) }}</span>
+            </div>
           </div>
         </div>
       </template>
       <div v-else class="text-center text-medium-emphasis py-4">{{ t("No transactions this shift") }}</div>
-      <!-- Money paid out during the shift, listed under the sales balances
-           (which stay as they are). -->
+      <!-- Each payout of the shift. The balances above already have them
+           taken off. -->
       <div v-if="shiftSpend.length" class="shift-spend mt-3">
-        <div class="text-caption font-weight-bold text-medium-emphasis mb-1">{{ t("Expenses & loans this shift") }}</div>
+        <div class="text-caption font-weight-bold text-error mb-1">{{ t("Expenses & loans this shift") }}</div>
         <div v-for="row in shiftSpend" :key="row.key" class="d-flex justify-space-between py-1">
           <span class="text-truncate">
             <k-icon :icon="row.kind === 'loan' ? 'mdi-hand-coin-outline' : 'mdi-receipt-text-outline'" size="16" class="me-1" />
@@ -376,6 +384,7 @@ import {
 } from "../../wailsjs/go/main/App";
 import { onSalespersonsSynced } from "@/lib/salespersonsSync";
 import { formatSpendAmount } from "@/lib/spend";
+import { formatLeft, formatSpent, hasSpend } from "@/lib/shiftIncome";
 import { autofillCounts, countValid, fieldCents, usdDenominations } from "@/lib/closeShiftCount";
 import { EventsOn } from "../../wailsjs/runtime/runtime";
 
@@ -818,6 +827,34 @@ onBeforeUnmount(stopReceiptWatchers);
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 24px;
   margin-bottom: 12px;
+}
+
+.balance-spent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding-top: 2px;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.balance-spent-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 10px;
+  background: rgba(var(--k-theme-error), 0.12);
+  color: rgb(var(--k-theme-error));
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Money out: a red-tinted box, so it can't be read as more income. */
+.shift-spend {
+  padding: 8px 12px;
+  background: rgba(var(--k-theme-error), 0.07);
 }
 
 .electronic-count-grid {

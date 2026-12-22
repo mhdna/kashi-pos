@@ -63,6 +63,24 @@ async function mountCard(props: Record<string, unknown> = {}) {
 const row = (w: VueWrapper<any>, d: string) => w.find(`[data-day="${d}"]`);
 
 describe("month list", () => {
+  it("an opened shift's accounts show what was spent and what is left", async () => {
+    const w = await mountCard({
+      rows: [day("11/11/2026", 288300, [{ id: 9, total: 288300, isClosed: false, createdAt: "2026-11-11 08:00:00" }])],
+      expandedDays: ["11/11/2026"],
+      shiftExpanded: new Set([9]),
+      balanceCache: {
+        9: [
+          { accountId: 1, accountName: "Cash $$", balance: 25000, currencyCode: "USD", spentCents: 2000, spentAmount: 2000, leftAmount: 23000 },
+          { accountId: 2, accountName: "Visa", balance: 4000, currencyCode: "USD" },
+        ],
+      },
+    });
+    const spent = w.findAll('[data-test="account-spent"]');
+    expect(spent).toHaveLength(1);
+    expect(spent[0]!.text()).toContain("−$20.00");
+    expect(spent[0]!.text()).toContain("Left $230.00");
+    expect(w.text()).toContain("$250.00");
+  });
   it("lists every day with its date and total, as before", async () => {
     const w = await mountCard();
     expect(w.findAll(".monthly-income-row")).toHaveLength(5);

@@ -171,6 +171,9 @@ const shiftIncome = computed<IncomeRow[]>(() =>
     total: Number(income.total) || 0,
     isOnAccount: income.isOnAccount,
     isCollected: income.isCollected,
+    spentCents: income.spentCents,
+    spentAmount: income.spentAmount,
+    leftAmount: income.leftAmount,
   })),
 );
 

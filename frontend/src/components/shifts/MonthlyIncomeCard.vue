@@ -163,7 +163,8 @@
                 <div class="text-caption font-weight-bold mb-1">{{ t("Balances") }}</div>
                 <k-progress-linear v-if="balanceLoading[shift.id]" indeterminate />
                 <k-list v-else-if="balanceCache[shift.id]?.length" density="compact" class="pa-0">
-                  <k-list-item v-for="balance in balanceCache[shift.id]" :key="balance.accountId">
+                  <template v-for="balance in balanceCache[shift.id]" :key="balance.accountId">
+                  <k-list-item>
                     <template #title>
                       {{ balance.isOnAccount ? t("(On Account)") : balance.accountName }}
                       <small v-if="balance.isOnAccount" class="text-medium-emphasis">
@@ -176,6 +177,8 @@
                       }}</span>
                     </template>
                   </k-list-item>
+                  <AccountSpentRow class="px-4" :row="balance" :currencies="currencies" />
+                  </template>
                 </k-list>
                 <div v-else class="text-caption text-medium-emphasis">{{ t("No balance data found.") }}</div>
               </div>
@@ -208,6 +211,7 @@ import type { Balance, DayRow, Shift } from "@/types/shifts";
 import { formatBalance, formatUsd } from "@/lib/format";
 import { formatServerDateTime } from "@/lib/datetime";
 import { useCurrencies } from "@/composables/useCurrencies";
+import AccountSpentRow from "@/components/shifts/AccountSpentRow.vue";
 import InitialsAvatar from "@/components/InitialsAvatar.vue";
 import { perVisitor } from "@/lib/perVisitor";
 import TargetsProgressCard, { type BranchTarget } from "@/components/shifts/TargetsProgressCard.vue";

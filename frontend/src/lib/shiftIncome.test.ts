@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { collectedTotalCents, netIncomeCents, onAccountTotalCents } from "./shiftIncome";
+import { collectedTotalCents, formatAccountAmount, formatLeft, formatSpent, hasSpend, netIncomeCents, onAccountTotalCents } from "./shiftIncome";
+import golden from "./testdata/shift_account_spend.json";
 
 describe("shift income totals", () => {
   it("the reported case: Cash $243.00 is an income total of $243.00, not $0.00", () => {
@@ -38,5 +39,47 @@ describe("shift income totals", () => {
       expect(onAccountTotalCents(rows)).toBe(owed);
       expect(collectedTotalCents(rows) + onAccountTotalCents(rows)).toBe(rows.reduce((s, r) => s + r.total, 0));
     }
+  });
+});
+
+describe("what was spent from an account", () => {
+  const currencies = [
+    { code: "USD", symbol: "$", unitsPerUsd: 1, cashRoundingUnit: 1 },
+    { code: "LBP", symbol: "LL", unitsPerUsd: 90000, cashRoundingUnit: 10000 },
+  ] as any;
+
+  it("the reported case: $250 in, $20 spent, $230 left", () => {
+    const row = { currencyCode: "USD", spentCents: 2000, spentAmount: 2000, leftAmount: 23000 };
+    expect(hasSpend(row)).toBe(true);
+    expect(formatSpent(row, currencies)).toBe("−$20.00");
+    expect(formatLeft(row, currencies)).toBe("$230.00");
+  });
+
+  it("writes LL in LL, and a minus in front of everything", () => {
+    expect(formatAccountAmount(70000000, "LBP", currencies)).toBe("LL 700,000");
+    expect(formatAccountAmount(-70000000, "LBP", currencies)).toBe("−LL 700,000");
+    expect(formatAccountAmount(-1500, "USD", currencies)).toBe("−$15.00");
+    // Before the rates have loaded it is still LL, never dollars.
+    expect(formatAccountAmount(70000000, "LBP", [])).toBe("LBP 700,000");
+  });
+
+  it("nothing spent, no line", () => {
+    expect(hasSpend({})).toBe(false);
+    expect(hasSpend({ spentAmount: 0 })).toBe(false);
+  });
+
+  // Real rows from the backend (TestShiftAccountSpendGolden).
+  it("both of the backend's lists say what closing expects to count", () => {
+    const expected = golden.expected as Record<string, number>;
+    for (const rows of [golden.balances, golden.income] as any[][]) {
+      const spent = rows.filter(hasSpend);
+      expect(spent.map((r) => r.accountName).sort()).toEqual(["Cash", "Cash LL", "Whish"]);
+      for (const row of spent) expect(row.leftAmount, row.accountName).toBe(expected[row.accountName]);
+    }
+    // In minus spent, in USD: the net income under the list, taken off once.
+    const collected = collectedTotalCents(golden.income as any);
+    const spentCents = (golden.income as any[]).reduce((s, r) => s + (r.spentCents ?? 0), 0);
+    const perAccount = (golden.income as any[]).reduce((s, r) => s + r.total - (r.spentCents ?? 0), 0);
+    expect(netIncomeCents(collected, spentCents)).toBe(perAccount);
   });
 });

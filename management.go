@@ -220,7 +220,7 @@ func (a *App) ListShiftBalances(shiftID int64) ([]map[string]any, error) {
 			"isCollected": !onAccount, "isAutoCounted": onCoupon,
 		})
 	}
-	return result, nil
+	return a.addSpendToAccountRows(shiftID, result, "balance")
 }
 
 // ReplaceShiftBalance moves part of a shift's recorded balance from one
@@ -891,7 +891,7 @@ func (a *App) GetCurrentShiftIncomeByAccount() ([]map[string]any, error) {
 			"isOnAccount": onAccount, "isCollected": !onAccount,
 		}
 	}
-	return result, nil
+	return a.addSpendToAccountRows(shift.ID, result, "total")
 }
 
 func (a *App) GetCurrentMonth() string {

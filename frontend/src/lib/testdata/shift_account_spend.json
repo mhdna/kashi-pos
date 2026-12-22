@@ -1,0 +1,117 @@
+{
+  "balances": [
+    {
+      "accountId": 1,
+      "accountName": "Cash",
+      "balance": 25000,
+      "color": "",
+      "currencyCode": "USD",
+      "isAutoCounted": false,
+      "isCollected": true,
+      "isOnAccount": false,
+      "isOnCoupon": false,
+      "leftAmount": 23000,
+      "spentAmount": 2000,
+      "spentCents": 2000
+    },
+    {
+      "accountId": 5,
+      "accountName": "Cash LL",
+      "balance": 1000,
+      "color": "",
+      "currencyCode": "LBP",
+      "isAutoCounted": false,
+      "isCollected": true,
+      "isOnAccount": false,
+      "isOnCoupon": false,
+      "leftAmount": 70000000,
+      "spentAmount": 20000000,
+      "spentCents": 222
+    },
+    {
+      "accountId": 6,
+      "accountName": "Visa",
+      "balance": 4000,
+      "color": "",
+      "currencyCode": "USD",
+      "isAutoCounted": false,
+      "isCollected": true,
+      "isOnAccount": false,
+      "isOnCoupon": false
+    },
+    {
+      "accountId": 7,
+      "accountName": "Whish",
+      "balance": 0,
+      "color": "",
+      "currencyCode": "USD",
+      "isAutoCounted": false,
+      "isCollected": true,
+      "isOnAccount": false,
+      "isOnCoupon": false,
+      "leftAmount": -1500,
+      "spentAmount": 1500,
+      "spentCents": 1500
+    }
+  ],
+  "expected": {
+    "Cash": 23000,
+    "Cash LL": 70000000,
+    "Visa": 4000,
+    "Whish": -1500
+  },
+  "income": [
+    {
+      "accountId": 1,
+      "accountName": "Cash",
+      "color": "",
+      "currencyCode": "USD",
+      "isCollected": true,
+      "isOnAccount": false,
+      "leftAmount": 23000,
+      "spentAmount": 2000,
+      "spentCents": 2000,
+      "total": 25000
+    },
+    {
+      "accountId": 5,
+      "accountName": "Cash LL",
+      "color": "",
+      "currencyCode": "LBP",
+      "isCollected": true,
+      "isOnAccount": false,
+      "leftAmount": 70000000,
+      "spentAmount": 20000000,
+      "spentCents": 222,
+      "total": 1000
+    },
+    {
+      "accountId": 6,
+      "accountName": "Visa",
+      "color": "",
+      "currencyCode": "USD",
+      "isCollected": true,
+      "isOnAccount": false,
+      "total": 4000
+    },
+    {
+      "accountId": 7,
+      "accountName": "Whish",
+      "color": "",
+      "currencyCode": "USD",
+      "isAutoCounted": false,
+      "isCollected": true,
+      "isOnAccount": false,
+      "isOnCoupon": false,
+      "leftAmount": -1500,
+      "spentAmount": 1500,
+      "spentCents": 1500,
+      "total": 0
+    }
+  ],
+  "lbp": {
+    "cashRoundingUnit": 10000,
+    "symbol": "LL",
+    "unitsPerUsd": 90000
+  }
+}

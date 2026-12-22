@@ -9,7 +9,8 @@
     <k-progress-linear v-if="loading" indeterminate />
     <template v-else-if="items.length">
       <k-list density="compact" class="pa-0">
-        <k-list-item v-for="item in collectedItems" :key="item.accountName">
+        <template v-for="item in collectedItems" :key="item.accountName">
+        <k-list-item>
         <template #prepend>
           <!-- The method's icon in its colour, with no tinted circle behind it. -->
           <span class="payment-icon-slot">
@@ -30,6 +31,8 @@
           </span>
         </template>
         </k-list-item>
+        <AccountSpentRow class="income-spent" :row="item" :currencies="currencies" />
+        </template>
       </k-list>
       <div class="shift-total" data-test="income-total">
         <span class="shift-total-label">{{ t("Total collected") }}</span>
@@ -153,6 +156,7 @@ import { paymentAccentColor, paymentIcon } from "@/lib/paymentColor";
 import { useCurrencies } from "@/composables/useCurrencies";
 import { grantManagerPass } from "@/composables/useManagerPass";
 import { useAuthStore } from "@/stores/auth";
+import AccountSpentRow from "@/components/shifts/AccountSpentRow.vue";
 import BalanceReplacementDialog from "@/components/shifts/BalanceReplacementDialog.vue";
 import SetOpeningFloatDialog from "@/components/shifts/SetOpeningFloatDialog.vue";
 
@@ -190,7 +194,9 @@ async function loadSpend() {
   }
 }
 onMounted(loadSpend);
-watch(() => props.shiftId, loadSpend);
+// The rows carry what was spent per account, so the lists and the net are read
+// again with them and never show an older figure than the rows.
+watch(() => [props.shiftId, props.items], loadSpend);
 // On-account sales are owed, not in the drawer: they stay out of the income
 // total and the net, and get their own line under the total instead.
 const collectedItems = computed(() => props.items.filter((item) => !item.isOnAccount));
@@ -330,6 +336,10 @@ async function confirmManager() {
   border-top: 1px solid rgba(var(--k-border-color), var(--k-border-opacity));
   border-radius: 0;
   background: rgba(67, 160, 71, 0.13);
+}
+/* Lines up with the method's name, past its icon. */
+.income-spent {
+  padding-inline-start: 48px;
 }
 .payment-icon-slot {
   display: inline-flex;

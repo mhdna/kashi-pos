@@ -1,7 +1,7 @@
 # Shifts, logins and people
 
 Code: `shifts.go`, `shift_upload_server.go`,
-`sync_shift_receipts.go`, `spend_summary.go`, `app.go` (logins),
+`sync_shift_receipts.go`, `spend_summary.go`, `shift_account_spend.go`, `app.go` (logins),
 `salespersons.go`, `auth_credentials.go`.
 
 ## Shifts
@@ -20,6 +20,15 @@ Code: `shifts.go`, `shift_upload_server.go`,
   cashier counts the whole drawer, float included. Off: they count only what
   came in during the shift, and the float is left out of both expected and
   printed figures so the difference still lines up.
+- **Money spent from an account:** an expense or loan comes off the account it
+  was paid from. Each account's row keeps its balance (what came in, opening
+  float included) and, when something was spent from it, adds `spentCents`,
+  `spentAmount` and `leftAmount` (the last two in the account's own currency,
+  x100; `shift_account_spend.go`). The balance is **not** reduced: swaps are
+  checked against it, and `computeExpectedShiftTotals` takes the spending off
+  itself, so reducing it would count it twice. What is left always equals what
+  closing expects for that account. Cancelled ones and expenses central paid for
+  don't count.
 - **Negative counts at close:** LBP, Visa and Whish can be counted below 0
   (the number pad has a +/− key; `-` in keyboard mode). When more LBP went
   out as change than came in, or a card refund was bigger than the card

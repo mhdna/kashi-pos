@@ -127,6 +127,32 @@ describe("ShiftIncomeCard", () => {
     expect(wrapper!.find('[data-test="net-income"] .shift-total-label').text()).toBe("Net income");
   });
 
+  // The reported case: $250 in Cash with $20 spent from it only took the $20
+  // off the net at the bottom; the Cash line never said so.
+  it("an account money was spent from shows the minus and what is left", async () => {
+    spend.shiftExpenses = [{ id: 1, description: "Tape", amount: 2000, currencyCode: "USD" }];
+    await show([
+      { accountId: 1, accountName: "Cash $$", currencyCode: "USD", total: 25000, spentCents: 2000, spentAmount: 2000, leftAmount: 23000 },
+      { accountId: 2, accountName: "Visa", currencyCode: "USD", total: 4000 },
+    ]);
+    const lines = wrapper!.findAll('[data-test="account-spent"]');
+    expect(lines).toHaveLength(1); // not under Visa
+    expect(lines[0]!.find('[data-test="account-spent-amount"]').text()).toContain("−$20.00");
+    expect(lines[0]!.find('[data-test="account-left"]').text()).toBe("Left $230.00");
+    // Taken off once: collected stays what came in, the net is $20 less.
+    expect(total()).toContain("$290.00");
+    expect(wrapper!.find('[data-test="net-income-amount"]').text()).toBe("$270.00");
+  });
+
+  it("fresh rows bring a fresh net: the two can't disagree", async () => {
+    await show([{ accountId: 1, accountName: "Cash $$", currencyCode: "USD", total: 25000 }]);
+    spend.shiftExpenses = [{ id: 1, description: "Tape", amount: 2000, currencyCode: "USD" }];
+    await wrapper!.setProps({ items: [{ accountId: 1, accountName: "Cash $$", currencyCode: "USD", total: 25000, spentCents: 2000, spentAmount: 2000, leftAmount: 23000 }] });
+    await flushPromises();
+    expect(wrapper!.find('[data-test="account-left"]').text()).toBe("Left $230.00");
+    expect(wrapper!.find('[data-test="net-income-amount"]').text()).toBe("$230.00");
+  });
+
   it("says so when the shift has no income, with no total", async () => {
     await show([]);
     expect(wrapper!.find('[data-test="income-total"]').exists()).toBe(false);

@@ -3,6 +3,29 @@
 One entry per bug fixed in kashi-pos, newest first: what went wrong, why,
 and what changed. Add an entry in the same change as the fix (see AGENTS.md).
 
+## 2026-12-22: an account didn't show the expenses and loans paid from it
+
+**Symptom:** with $250 in Cash $$ and a $20 expense paid from it, the $20 came
+off the shift's net income but the Cash $$ line still said $250, on the Balance
+page and at the top of the close-shift screen, right above a count filled in
+with $230. Nothing said which account the money had left.
+
+**Cause:** `ListShiftBalances` and `GetCurrentShiftIncomeByAccount` only add up
+what came in. Expenses and loans were taken off the expected count
+(`computeExpectedShiftTotals`) and the net total, never shown per account.
+
+**Fix:** both lists now also carry what was spent from each account and what is
+left (`addSpendToAccountRows` in `shift_account_spend.go`), in the account's own
+currency so LL comes off in LL. The Balance page shows a red "Spent −$20.00"
+and "Left $230.00" under the account (`AccountSpentRow.vue`); the close-shift
+screen shows $230 with "Before: $250.00" and the red minus (`CloseShiftCard.vue`).
+An account only spent from gets a line too. The balance itself, the expected
+count, the shift receipt and what is synced to kashi are unchanged: they were
+already right. Tests: `shift_account_spend_test.go` (left = what closing
+expects, randomized), `shiftIncome.test.ts` on the backend's real rows,
+`CloseShiftCard.spend.test.ts`, `ShiftIncomeCard.test.ts`,
+`MonthlyIncomeCard.test.ts`.
+
 ## 2026-12-12: Rama's photo from kashi never reached the attendance machine
 
 **Symptom:** Rama, added in kashi with a clear face photo, was never recognized
