@@ -3,6 +3,16 @@
 One entry per bug fixed in kashi-pos, newest first: what went wrong, why,
 and what changed. Add an entry in the same change as the fix (see AGENTS.md).
 
+## 2026-12-24: a sale imported from central was refunded at the shelf price
+
+**Symptom:** on a till set up again, returning an imported item sold on a deal
+or with an invoice discount credited its shelf price.
+
+**Cause:** the import dropped the line's deal and invoice discount.
+
+**Fix:** it stores them (`sync_branch_history.go`; central sends them since the
+same date). Test: `TestImportedSaleReturnsWhatWasPaid`.
+
 ## 2026-12-24: a reprint left out what the item was sold as
 
 **Symptom:** the receipt said "Lady Jacket (Winter)", its reprint and the

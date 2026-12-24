@@ -116,12 +116,6 @@ func (a *App) settleExchangeDeals(q *db.Queries, sourceID int64, sourceLines []d
 	if err != nil {
 		return fmt.Errorf("sale deals: %w", err)
 	}
-	if len(invoiceDeals) == 0 {
-		for i := range result.replacements {
-			result.replacements[i].dealUID = ""
-		}
-		return nil
-	}
 	terms := map[string]dealTerms{}
 	var order []string
 	for _, d := range invoiceDeals {
@@ -147,6 +141,15 @@ func (a *App) settleExchangeDeals(q *db.Queries, sourceID int64, sourceLines []d
 		r.swapCredit += used
 		allowanceByDeal[r.deal.dealUID] += allowance
 		usedByDeal[r.deal.dealUID] += used
+	}
+
+	// Nothing more to judge without the terms: no deal on the sale, or only
+	// one its import couldn't name (importedDealUID).
+	if len(invoiceDeals) == 0 {
+		for i := range result.replacements {
+			result.replacements[i].dealUID = ""
+		}
+		return nil
 	}
 
 	// Replacements on a deal count towards it only in place of returned
