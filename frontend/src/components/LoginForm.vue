@@ -11,8 +11,9 @@
       />
     </div>
 
+    <!-- Only in admin sign-in (tap the logo): a cashier never picks a branch. -->
     <k-select
-      v-if="branches.length > 1"
+      v-if="mode === 'admin' && branches.length > 1"
       class="pin-branch-select"
       :model-value="activeBranchCode"
       density="compact"
@@ -433,7 +434,7 @@ onBeforeUnmount(() => {
 
 .pin-key {
   border: 1px solid rgba(var(--k-border-color), 0.18);
-  border-radius: 0;
+  border-radius: var(--kashi-key-radius);
   height: 100%;
   min-width: 0;
   padding: 0;

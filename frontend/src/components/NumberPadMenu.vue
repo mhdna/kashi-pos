@@ -398,7 +398,7 @@ defineExpose({ focus });
   align-items: baseline;
   background: transparent;
   border: 0;
-  border-radius: 0;
+  border-radius: 6px;
   color: inherit;
   cursor: pointer;
   display: inline-flex;
@@ -491,6 +491,7 @@ defineExpose({ focus });
 }
 
 .number-pad-key {
+  border-radius: var(--kashi-key-radius);
   font-size: var(--kashi-font-size-xl);
   height: 42px;
   min-width: 0;

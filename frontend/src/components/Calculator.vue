@@ -873,7 +873,7 @@ defineExpose({
   box-shadow: none !important;
   border: 1px solid rgba(var(--k-border-color), 0.18);
   border-top: 10px solid var(--payment-accent);
-  border-radius: 0;
+  border-radius: 8px;
   transition: border-color 120ms ease;
 }
 .payment-method-name {
@@ -904,7 +904,7 @@ defineExpose({
   height: auto !important;
   padding: 0 !important;
   border: 1px solid rgba(var(--k-theme-on-surface), 0.18);
-  border-radius: 0;
+  border-radius: 8px;
 }
 /* Pressed: + is green (money in), - is red (change out). */
 .calculator-sign--plus-on {

@@ -6,12 +6,6 @@
       <k-card-title v-if="!countryPickerOpen" class="font-weight-bold">{{ t("Enter Phone Number") }}</k-card-title>
       <k-card-text v-if="!countryPickerOpen" class="client-phone-layout">
         <div class="client-phone-form">
-          <div
-            class="client-phone-error text-error text-caption text-center"
-            :class="{ 'client-phone-error--hidden': !phoneError && !phoneLengthHint }"
-          >
-            {{ phoneError || phoneLengthHint || " " }}
-          </div>
           <div class="client-phone-numpad">
           <div class="client-phone-numpad-display">
             <span class="client-phone-prefix" :aria-label="t('Country code')">+{{ selectedDialCode }}</span>
@@ -44,12 +38,18 @@
             {{ t("Continue") }}
           </k-btn>
           <k-btn
-            class="client-phone-action-button w-100 mt-5"
+            class="client-phone-action-button w-100 mt-2"
             variant="tonal"
             @click="selectAnonymous"
           >
             {{ t("Prefer not to say") }}
           </k-btn>
+          <div
+            class="client-phone-error text-error text-caption text-center"
+            :class="{ 'client-phone-error--hidden': !phoneError && !phoneLengthHint }"
+          >
+            {{ phoneError || phoneLengthHint || " " }}
+          </div>
         </div>
         <div class="client-phone-countries">
           <button
@@ -293,7 +293,7 @@ const sources = ref<ClientSourceOption[]>([]);
 const pickedSource = ref("");
 // The new-client step widens to fit the options in a column on its right.
 const dialogWidth = computed(() => {
-  if (step.value === "phone" && !countryPickerOpen.value) return 720;
+  if (step.value === "phone" && !countryPickerOpen.value) return 760;
   return step.value === "new" && sources.value.length > 0 ? 1000 : 760;
 });
 
@@ -331,7 +331,7 @@ const frequentCountries = frequentCountryCodes
   .filter((country): country is (typeof countries)[number] => !!country);
 // Beside the numpad, twelve at a time with arrows to page through, so opening
 // the dialog draws a handful of cards rather than the whole list.
-const countryPageSize = 12;
+const countryPageSize = 10;
 const countryPageCount = Math.ceil(frequentCountries.length / countryPageSize);
 const countryPage = ref(0);
 const pagedFrequentCountries = computed(() =>
@@ -718,7 +718,7 @@ function reset() {
   align-items: center;
   background: transparent;
   border: 1px solid rgba(var(--k-border-color), 0.55);
-  border-radius: 0;
+  border-radius: 14px;
   color: inherit;
   cursor: pointer;
   display: grid;
@@ -759,7 +759,7 @@ function reset() {
   align-items: center;
   /* Text only, no fill, so it isn't mistaken for Continue. */
   background: transparent;
-  border-radius: 0;
+  border-radius: 14px;
   color: rgb(var(--k-theme-on-surface));
   display: flex;
   font-size: 0.95rem;
@@ -847,7 +847,7 @@ function reset() {
   align-items: center;
   background: transparent;
   border: 1px solid rgba(var(--k-border-color), 0.18);
-  border-radius: 0;
+  border-radius: 14px;
   color: inherit;
   cursor: pointer;
   display: grid;
@@ -892,10 +892,15 @@ function reset() {
   opacity: 0.65;
 }
 
+/* The numpad and its buttons sit in the middle of the dialog's height. */
 .client-phone-form {
   width: 100%;
   min-width: 0;
   max-width: 280px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
 }
 
 .client-phone-numpad {
@@ -948,14 +953,18 @@ function reset() {
 .client-phone-action-button {
   font-size: 1rem;
   min-height: 52px;
+  border-radius: 14px;
 }
 
 .client-phone-error {
-  /* Two lines reserved, so a message never moves the number or the keypad. */
-  align-items: flex-end;
+  /* Laid over the space under the buttons, so a message never moves the
+     number or the keypad, and they stay centred in the dialog. */
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
   display: flex;
   justify-content: center;
-  min-height: 2.6em;
   line-height: 1.3;
 }
 

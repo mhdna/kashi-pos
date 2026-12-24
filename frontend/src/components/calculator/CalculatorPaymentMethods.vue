@@ -63,7 +63,7 @@ defineEmits<{ select: [methodName: string] }>();
   box-shadow: none !important;
   border: 1px solid rgba(var(--k-border-color), 0.18);
   border-top: 10px solid var(--payment-accent);
-  border-radius: 0;
+  border-radius: 8px;
   height: 62px;
   min-height: 62px;
   max-height: 62px;

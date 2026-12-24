@@ -298,9 +298,9 @@ describe("FlipNumber: only the digits that change grow", () => {
     // The bar and ring are absolutely placed, so something around them must be positioned.
     expect(css).toMatch(/\.flip-tint,\s*\.flip-ring \{[^}]*position: absolute/);
     expect(css).toMatch(/\.flip-number \{[^}]*position: relative/);
-    // And they are inside the number's own box, a fixed 40px tall: top and bottom are its padding.
+    // And they are inside the number's own box, a fixed 34px tall: top and bottom are its padding.
     expect(css).toMatch(/\.flip-tint,\s*\.flip-ring \{[^}]*top: var\(--pad\)/);
     expect(css).toMatch(/\.flip-tint,\s*\.flip-ring \{[^}]*bottom: var\(--pad\)/);
-    expect(css).toMatch(/\.flip-number \{[^}]*height: 40px/);
+    expect(css).toMatch(/\.flip-number \{[^}]*height: 34px/);
   });
 });

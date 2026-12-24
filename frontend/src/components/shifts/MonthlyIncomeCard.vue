@@ -445,7 +445,7 @@ const emit = defineEmits<{
 
 .monthly-income-current-day {
   background: rgba(var(--k-theme-on-surface), 0.08);
-  border-radius: 0;
+  border-radius: 8px;
   color: rgb(var(--k-theme-on-surface));
   font-weight: 600;
 }

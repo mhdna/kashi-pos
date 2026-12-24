@@ -194,6 +194,7 @@ function move(step: number) {
 }
 
 .inline-keyboard-key {
+  border-radius: var(--kashi-key-radius) !important;
   /* Every key in a row shares the width equally, so a row always fits its
      container exactly - it can never overflow and get clipped, and on a wide
      container the max-width keeps the keys from ballooning. The !important

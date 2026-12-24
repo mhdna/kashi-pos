@@ -14,7 +14,7 @@
         >
           <div class="nav-item-content">
             <span class="nav-icon-wrap">
-              <k-icon :icon="item.icon" size="24" />
+              <k-icon :icon="item.icon" size="20" />
               <span
                 v-if="item.status"
                 :class="['nav-status-dot', `nav-status-dot--${item.status}`]"
@@ -63,7 +63,7 @@
             :icon="device.icon"
             :class="`device-status--${device.state}`"
             :title="device.title"
-            size="20"
+            size="17"
           />
         </div>
       </div>
@@ -75,7 +75,7 @@
         @click="optionsOpen = true"
       >
         <div class="nav-item-content">
-          <k-icon icon="mdi-logout" size="24" />
+          <k-icon icon="mdi-logout" size="20" />
           <span class="nav-item-label text-center mt-1">{{ t("Quit") }}</span>
         </div>
       </k-list-item>
@@ -351,8 +351,8 @@ const items = computed(() => {
   margin: 0 6px 4px;
   padding: 4px 0 5px;
   background: rgba(0, 0, 0, 0.35);
-  border: 1px solid #243653;
-  border-radius: 0;
+  border: 1px solid #262626;
+  border-radius: 8px;
   cursor: pointer;
 }
 .device-status {
@@ -373,9 +373,9 @@ const items = computed(() => {
   color: #9e9e9e;
 }
 .nav-drawer {
-  background: linear-gradient(180deg, #13243d 0%, #0d1828 100%);
+  background: linear-gradient(180deg, #141414 0%, #0a0a0a 100%);
   border: 0 !important;
-  border-right: 1px solid #243653 !important;
+  border-right: 1px solid #262626 !important;
   box-shadow: none !important;
 }
 
@@ -394,7 +394,7 @@ const items = computed(() => {
   touch-action: pan-y;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: #3a5378 transparent;
+  scrollbar-color: #555555 transparent;
 }
 
 .nav-items-group::-webkit-scrollbar {
@@ -402,24 +402,24 @@ const items = computed(() => {
 }
 
 .nav-items-group::-webkit-scrollbar-thumb {
-  background-color: #3a5378;
-  border-radius: 0;
+  background-color: #555555;
+  border-radius: 2px;
 }
 
-/* Grow to share spare height up to 80px, but never shrink below 64px. */
+/* Grow to share spare height up to 60px, but never shrink below 52px. */
 .nav-item {
-  flex: 1 0 64px;
-  min-height: 64px;
-  max-height: 80px;
+  flex: 1 0 52px;
+  min-height: 52px;
+  max-height: 60px;
   position: relative;
   /* Quieter than the active page, so the current one stands out. */
-  color: #9fb3d1;
+  color: #b8b8b8;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .nav-item:hover {
   background-color: rgba(255, 255, 255, 0.06);
-  color: #e3ecf8;
+  color: #f0f0f0;
 }
 
 /* The page you are on: lighter panel, bright text and an accent bar. */
@@ -472,7 +472,7 @@ const items = computed(() => {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  border: 2px solid #0f1b2d; /* matches the sidebar */
+  border: 2px solid #0f0f0f; /* matches the sidebar */
 }
 
 .nav-status-dot--up {
@@ -521,34 +521,45 @@ const items = computed(() => {
   align-items: center;
   gap: 4px;
   margin: 2px 6px 6px;
-  padding: 6px 0;
+  padding: 6px 0 10px;
   color: #ffffff;
   /* One panel, like the devices box under it. */
   background: rgba(0, 0, 0, 0.35);
-  border: 1px solid #243653;
+  border: 1px solid #262626;
   border-radius: 12px;
 }
 
 .visitor-counter-btn {
   width: 56px;
-  height: 32px;
+  height: 24px;
   color: #ffffff !important;
-  background-color: #e8680a !important;
+  background: linear-gradient(180deg, #c98a52 0%, #a8652f 50%, #85491c 100%) !important;
   border-radius: 8px !important;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.18) inset, 0 2px 4px rgba(0, 0, 0, 0.35) !important;
-  transition: transform 0.08s ease, filter 0.15s ease;
+  /* A raised key: light top edge, dark bottom lip, shadow under it. */
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.35) inset,
+    0 -2px 0 rgba(0, 0, 0, 0.25) inset,
+    0 3px 0 #5a3012,
+    0 6px 8px rgba(0, 0, 0, 0.55) !important;
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.4);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
 }
 
 .visitor-counter-btn:hover {
   filter: brightness(1.1);
 }
 
+/* Pressed: the key goes down onto its lip. */
 .visitor-counter-btn:active {
-  transform: scale(0.94);
+  transform: translateY(2px);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.2) inset,
+    0 2px 4px rgba(0, 0, 0, 0.45) inset,
+    0 1px 0 #5a3012 !important;
 }
 
 .visitor-counter-btn :deep(.k-icon) {
-  font-size: 28px;
+  font-size: 22px;
 }
 
 /* The number sits in a recessed field between the two buttons. */

@@ -7,7 +7,7 @@
       <div class="home-left-pane d-flex flex-column" style="flex: 5 5 0; min-width: 0; min-height: 0">
         <div>
           <k-card-title
-            class="d-flex justify-space-between"
+            class="d-flex justify-space-between pt-2 pb-0"
             style="font-size: var(--kashi-font-size-2xl)"
           >
             <div class="d-flex flex-column">
@@ -72,7 +72,7 @@
             </div>
           </k-card-title>
         </div>
-        <div class="d-flex align-center ms-4 mt-4" :class="pageMode === 'settlement' ? 'me-4' : 'me-0'">
+        <div class="d-flex align-center ms-4 mt-2" :class="pageMode === 'settlement' ? 'me-4' : 'me-0'">
           <k-text-field
             ref="barcodeInput"
             v-model="barcodeValue"
@@ -2107,7 +2107,7 @@ onBeforeUnmount(() => {
 }
 
 .required-assignees {
-  border-radius: 0;
+  border-radius: 12px;
   padding: 2px;
 }
 
@@ -2130,7 +2130,7 @@ onBeforeUnmount(() => {
 .barcode-flash-success .k-field,
 .barcode-flash-error .k-field {
   transition: background-color 150ms ease;
-  border-radius: 0;
+  border-radius: 4px;
 }
 .barcode-flash-success .k-field {
   /* Green for a scan that worked (red below for one that didn't). */
@@ -2161,12 +2161,12 @@ onBeforeUnmount(() => {
 .sale-option-tile {
   text-transform: none;
   letter-spacing: normal;
-  border-radius: 0;
+  border-radius: 12px;
 }
 
 .sale-option-discount {
   padding: 1px 10px;
-  border-radius: 0;
+  border-radius: 999px;
   background: #ffffff;
   color: #212121;
   font-size: 0.95rem;

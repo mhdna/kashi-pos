@@ -4,8 +4,15 @@
   (or it can't be loaded). Same size either way.
 -->
 <template>
-  <k-avatar v-if="url" :size="size" class="staff-avatar" data-test="staff-photo">
-    <img :src="url" :alt="name" class="staff-avatar__img" />
+  <k-avatar
+    v-if="url"
+    :size="size"
+    class="staff-avatar"
+    :class="{ 'staff-avatar--no-border': noBorder }"
+    :style="{ borderColor: color || '#000' }"
+    data-test="staff-photo"
+  >
+    <img :src="url" :alt="name" class="staff-avatar__img" :class="{ 'staff-avatar__img--colored': colored }" />
   </k-avatar>
   <InitialsAvatar v-else :name="name || '?'" :color="color" :size="size" data-test="staff-initials" />
 </template>
@@ -17,8 +24,8 @@ import { viewPhotoUrl } from "@/lib/viewPhotos";
 import { GetSalespersonViewPhoto } from "../../wailsjs/go/main/App";
 
 const props = withDefaults(
-  defineProps<{ salespersonId: number; viewPhotoSha?: string; name: string; color?: string; size?: number }>(),
-  { viewPhotoSha: "", color: undefined, size: 48 },
+  defineProps<{ salespersonId: number; viewPhotoSha?: string; name: string; color?: string; size?: number; colored?: boolean; noBorder?: boolean }>(),
+  { viewPhotoSha: "", color: undefined, size: 48, colored: false, noBorder: false },
 );
 
 const url = ref("");
@@ -41,13 +48,24 @@ watch(
 <style scoped>
 .staff-avatar {
   overflow: hidden;
+  box-sizing: border-box;
+  border: 3px solid;
 }
 .staff-avatar__img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: center;
-  filter: grayscale(1);
+  filter: grayscale(1) contrast(1.45);
+  transition: filter 0.2s ease;
   display: block;
+}
+/* In the salesperson picker, once someone is picked the others lose their ring. */
+.staff-avatar--no-border {
+  border-width: 0;
+}
+/* The selected person (salesperson picker) shows in colour. */
+.staff-avatar__img--colored {
+  filter: none;
 }
 </style>

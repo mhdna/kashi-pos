@@ -9,8 +9,8 @@ const props = withDefaults(
 );
 const emit = defineEmits<{ "update:modelValue": [value: boolean] }>();
 
-// All snackbars at one edge share a host element so they stack.
-function hostFor(side: "top" | "bottom"): HTMLElement {
+// All snackbars at one edge (or the middle) share a host element so they stack.
+function hostFor(side: "top" | "bottom" | "center"): HTMLElement {
   const id = `k-snackbar-${side}`;
   let el = document.getElementById(id);
   if (!el) {
@@ -21,7 +21,9 @@ function hostFor(side: "top" | "bottom"): HTMLElement {
   }
   return el;
 }
-const host = computed(() => hostFor(props.location.startsWith("top") ? "top" : "bottom"));
+const host = computed(() =>
+  hostFor(props.location.startsWith("top") ? "top" : props.location === "center" ? "center" : "bottom"),
+);
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 watch(

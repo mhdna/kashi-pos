@@ -7,7 +7,6 @@
           v-bind="props"
           size="small"
           variant="tonal"
-          rounded="0"
           class="header-fixed-width-btn"
           :disabled="disabled"
           :class="{ 'missing-selection-pulse': pulseMissingSalesperson }"
@@ -93,7 +92,7 @@ async function loadSalespersons() {
 }
 .missing-selection-pulse {
   animation: missing-selection-pulse 700ms ease-in-out 2;
-  border-radius: 0;
+  border-radius: 12px;
 }
 
 @keyframes missing-selection-pulse {

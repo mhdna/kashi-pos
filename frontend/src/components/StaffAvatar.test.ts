@@ -62,4 +62,9 @@ describe("StaffAvatar", () => {
     await flushPromises();
     expect(w.find('[data-test="staff-initials"]').exists()).toBe(true);
   });
+
+  it("rings the picture in the person's own colour", async () => {
+    const w = await show({ salespersonId: 5, viewPhotoSha: "abc" });
+    expect(w.find("[data-test=staff-photo]").attributes("style")).toContain("border-color: #C2185B");
+  });
 });

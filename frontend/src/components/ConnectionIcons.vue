@@ -22,14 +22,14 @@ const summary = computed(() =>
   <span class="connection-icons">
     <k-icon
       :icon="summary.internetIcon"
-      size="20"
+      size="17"
       :class="`link-dot link-dot--${summary.internetTone}`"
       :title="summary.internetTone === 'ok' ? t('Internet: connected') : t('Internet: not connected')"
       data-test="sync-internet"
     />
     <k-icon
       :icon="summary.liveIcon"
-      size="20"
+      size="17"
       :class="`link-dot link-dot--${summary.liveTone}`"
       :title="summary.liveTone === 'ok' ? t('Live link to central: connected') : t('Live link to central: not connected')"
       data-test="sync-live"

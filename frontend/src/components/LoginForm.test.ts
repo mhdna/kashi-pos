@@ -71,3 +71,19 @@ describe("PIN keypad colours", () => {
     expect(key("Clear PIN").attributes("disabled")).toBeDefined();
   });
 });
+
+describe("branch dropdown", () => {
+  it("is hidden on the cashier PIN screen and shown in admin sign-in", async () => {
+    const app = await import("../../wailsjs/go/main/App");
+    (app.ListBranches as any).mockResolvedValueOnce({
+      branches: [{ code: "TB", name: "Test Branch" }, { code: "CE", name: "Centro" }],
+      active: "TB",
+    });
+    await mountForm();
+    expect(wrapper!.find(".pin-branch-select").exists()).toBe(false);
+    // Five taps on the logo switch to admin sign-in.
+    for (let i = 0; i < 5; i++) await wrapper!.find(".pin-logo").trigger("click");
+    await flushPromises();
+    expect(wrapper!.find(".pin-branch-select").exists()).toBe(true);
+  });
+});
