@@ -64,10 +64,10 @@ export interface ReturnRow {
   returned: number;
 }
 
-// A sold item and the cart's returned line for it share the product and
-// what it was sold at.
+// A sold item and the cart's returned line for it share the product, what it
+// was sold at and what it was sold as.
 export function saleItemKey(item: ExchangeItem): string {
-  return returnKey(item.code, item.barcode, Number(item.price), Number(item.discount || 0));
+  return returnKey(item.code, item.barcode, Number(item.price), Number(item.discount || 0), item.saleOption);
 }
 
 function returnKey(
@@ -75,8 +75,9 @@ function returnKey(
   barcode: string | undefined,
   price: number,
   discount: number,
+  saleOption?: string,
 ): string {
-  return `${normalizeExchangeCode(code)}|${String(barcode ?? "").trim()}|${Math.round(price * 100)}|${Math.trunc(discount)}`;
+  return `${normalizeExchangeCode(code)}|${String(barcode ?? "").trim()}|${Math.round(price * 100)}|${Math.trunc(discount)}|${saleOption ?? ""}`;
 }
 
 // The key of a returned cart line, or "" for a line that isn't a return.
@@ -87,6 +88,18 @@ export function cartReturnKey(line: any): string {
     line.barcode,
     Number(line.soldUnitPrice ?? line.price),
     Number(line.soldUnitDiscount ?? line.discount ?? 0),
+    line.saleOption,
+  );
+}
+
+// The key of an item picked in the exchange dialog (selectionItem).
+export function selectedKey(selected: ExchangeItem): string {
+  return returnKey(
+    selected.code,
+    selected.barcode,
+    Number(selected.soldUnitPrice ?? selected.price),
+    Number(selected.soldUnitDiscount ?? selected.discount ?? 0),
+    selected.saleOption,
   );
 }
 

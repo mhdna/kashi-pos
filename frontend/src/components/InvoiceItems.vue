@@ -79,7 +79,7 @@
             </span>
           </button>
             <!-- Beside the name and code, centred on both. -->
-            <!-- Summer and Winter are just their icon (the name on hover); any
+            <!-- A season is just its icon (the name on hover); any
                  other option keeps its name. -->
             <k-icon
               v-if="item.saleOption && saleOptionIcon(item.saleOption)"
@@ -89,14 +89,11 @@
               size="22"
               :title="item.saleOption"
             />
-            <k-chip
+            <span
               v-else-if="item.saleOption"
-              class="invoice-item-sale-option"
-              label
-              size="small"
-              :text="item.saleOption"
-              variant="tonal"
-            />
+              class="invoice-item-sale-option text-body-2 font-weight-bold"
+              data-test="line-sale-option"
+            >{{ item.saleOption }}</span>
             <!-- central set this line's price, discount or deal from its live
                  cart view; it stays as central set it. -->
             <k-chip
@@ -903,7 +900,7 @@ function dealFor(item: LineItem) {
   return dealsByCartLine.value.get(dealLineKey(item));
 }
 
-// The icon a Summer/Winter sale option shows instead of its name; other
+// The icon a season sale option shows instead of its name; other
 // options have none and keep their text chip.
 function saleOptionIcon(option: string): { icon: string; color: string } | undefined {
   switch (option.trim().toLowerCase()) {
@@ -911,6 +908,8 @@ function saleOptionIcon(option: string): { icon: string; color: string } | undef
       return { icon: "mdi-weather-sunny", color: "amber-darken-2" };
     case "winter":
       return { icon: "mdi-snowflake", color: "blue-lighten-1" };
+    case "spring":
+      return { icon: "mdi-flower-tulip", color: "green-darken-2" };
   }
   return undefined;
 }

@@ -32,7 +32,7 @@
           :data-key="row.key"
         >
           <div class="exchange-returns-text">
-            <div class="text-body-2 font-weight-medium" dir="auto">{{ row.item.name }}</div>
+            <div class="text-body-2 font-weight-medium" dir="auto">{{ soldItemName(row.item) }}</div>
             <div class="text-caption text-medium-emphasis">
               {{ row.item.code }}{{ variant(row) }} · {{ t("{price} each", { price: formatCents(unitCents(row)) }) }} ·
               {{ t("{available} on the sale", { available: row.available }) }}
@@ -91,7 +91,7 @@
 import { computed, ref, watch } from "vue";
 import { t } from "@/i18n";
 import { GetExchangeInvoiceByID } from "../../wailsjs/go/main/App";
-import { effectiveExchangePrice, mergeDealUnits, type ExchangeItem } from "@/lib/exchange";
+import { effectiveExchangePrice, mergeDealUnits, soldItemName, type ExchangeItem } from "@/lib/exchange";
 import { formatCents } from "@/lib/exchangeQuote";
 import {
   returnQtyProblem,

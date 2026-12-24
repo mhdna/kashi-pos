@@ -426,6 +426,12 @@ type syncBranchInvoiceHistoryItem struct {
 	LineTotal  int64  `json:"line_total"`
 	Discount   int64  `json:"discount"`
 	Quantity   int64  `json:"quantity"`
+	// What else came off the line and what it was sold as. Without them a
+	// return of it would give back the shelf price.
+	Deal            string `json:"deal,omitempty"`
+	DealDiscount    int64  `json:"deal_discount,omitempty"`
+	InvoiceDiscount int64  `json:"invoice_discount,omitempty"`
+	SaleOption      string `json:"sale_option,omitempty"`
 }
 
 type syncBranchInvoiceHistoryPayment struct {
@@ -589,6 +595,22 @@ func (imp *branchHistoryImporter) importOneInvoice(ctx context.Context, r syncBr
 		}
 	}
 
+	deals, err := imp.saleDeals(ctx, r.Items)
+	if err != nil {
+		return 0, err
+	}
+	if r.Kind != "return" && r.Kind != "exchange" {
+		var known []dealTerms
+		for _, d := range deals {
+			if d.UID != importedDealUID {
+				known = append(known, d)
+			}
+		}
+		if err := recordInvoiceDeals(ctx, a.store.Queries, invoice.ID, known); err != nil {
+			return 0, err
+		}
+	}
+
 	unresolved := 0
 	for _, item := range r.Items {
 		productID, resolved, err := imp.resolveHistoricalProduct(ctx, item)
@@ -606,6 +628,11 @@ func (imp *branchHistoryImporter) importOneInvoice(ctx context.Context, r syncBr
 			Discount:      item.Discount,
 			Quantity:      item.Quantity,
 			SalespersonID: salespersonID,
+
+			DealUid:         deals[item.Deal].UID,
+			DealDiscount:    item.DealDiscount,
+			InvoiceDiscount: item.InvoiceDiscount,
+			SaleOption:      item.SaleOption,
 		}); err != nil {
 			return unresolved, fmt.Errorf("create invoice product: %w", err)
 		}
@@ -624,6 +651,36 @@ func (imp *branchHistoryImporter) importOneInvoice(ctx context.Context, r syncBr
 	}
 
 	return unresolved, nil
+}
+
+// importedDealUID stands for a deal this till doesn't have. The sale's terms
+// aren't in the history, so returning the line credits what was paid for it, a
+// free unit still swaps for anything up to its price, and nothing is charged
+// back.
+const importedDealUID = "imported"
+
+// saleDeals is the deals an imported sale's lines were on, by name: the till's
+// own of that name, whose terms its exchanges are then judged by.
+func (imp *branchHistoryImporter) saleDeals(ctx context.Context, items []syncBranchInvoiceHistoryItem) (map[string]dealTerms, error) {
+	out := map[string]dealTerms{}
+	for _, item := range items {
+		if item.Deal != "" || item.DealDiscount != 0 {
+			out[item.Deal] = dealTerms{UID: importedDealUID, Name: item.Deal}
+		}
+	}
+	if len(out) == 0 {
+		return out, nil
+	}
+	deals, err := imp.app.store.ListDeals(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("deals: %w", err)
+	}
+	for _, d := range deals {
+		if _, on := out[d.Name]; on {
+			out[d.Name] = dealTermsFromRow(d)
+		}
+	}
+	return out, nil
 }
 
 // fallbackShiftID lazily creates one placeholder shift for the whole import

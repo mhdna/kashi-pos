@@ -304,6 +304,9 @@ type DiscountListOptionItem struct {
 	ProductUid     string `json:"productUid"`
 	SaleOption     string `json:"saleOption"`
 	Discount       int64  `json:"discount"`
+	DealUid        string `json:"dealUid"`
+	Asks           int64  `json:"asks"`
+	SortOrder      int64  `json:"sortOrder"`
 }
 
 type DiscountOverride struct {

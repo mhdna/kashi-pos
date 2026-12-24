@@ -53,6 +53,15 @@ func TestListFingerprintMatchesKashi(t *testing.T) {
 	if rows != 3 || hash != "e26eb35c5243c924941d9c727c36f816bc8719c8f8f3c93f45cc09b96ebdf9f0" {
 		t.Fatalf("discount list: %d rows, %s", rows, hash)
 	}
+	// Stands: the same rows as kashi's TestListFingerprintVector.
+	rows, hash = discountListFingerprint(nil, []db.DiscountListOptionItem{
+		{ProductUid: a, SaleOption: "50% stand", Discount: 50, Asks: 1, SortOrder: 10},
+		{ProductUid: a, SaleOption: "$10 stand", DealUid: deal, Asks: 1, SortOrder: 11},
+		{ProductUid: b, SaleOption: "Spring", DealUid: deal, SortOrder: 3},
+	})
+	if rows != 3 || hash != "2465b8116ad7bde57ae13bac9bd2622654ed17214d41771a5dd8129df2313181" {
+		t.Fatalf("stands: %d rows, %s", rows, hash)
+	}
 	rows, hash = priceListFingerprint([]db.PriceListItem{{ProductUid: b, Price: 1900}, {ProductUid: a, Price: 500}})
 	if rows != 2 || hash != "151e829b427adfbd99b1a5c9a150810ba7f380a8f69ba71a3946d69ddc1c16ed" {
 		t.Fatalf("price list: %d rows, %s", rows, hash)

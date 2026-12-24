@@ -56,6 +56,7 @@ func (a *App) returnItemsJSON(ctx context.Context, lines []returnLine) (string, 
 			Qty:            -lq.quantity,
 			UnitPriceCents: &unitPrice,
 			UnitDiscount:   &discount,
+			SaleOption:     lq.line.SaleOption,
 		})
 	}
 	itemsJSON, err := json.Marshal(items)

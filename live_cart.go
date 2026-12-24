@@ -41,6 +41,9 @@ type liveCartLineOverride struct {
 	Barcode string `json:"barcode"`
 	// An unknown item's line (the cart's unknownRef); "" for any other line.
 	LineRef string `json:"line_ref,omitempty"`
+	// What the line is sold as, when the product asks: one barcode from two
+	// stands is two lines. "" takes every line of the barcode.
+	SaleOption string `json:"sale_option,omitempty"`
 	// The unit price in cents; nil keeps the list price.
 	PriceCents *int64 `json:"price_cents,omitempty"`
 	// The discount percent; nil keeps the list discount.
@@ -72,17 +75,25 @@ func (o liveCartOverrides) empty() bool {
 
 // line is what central set on the line with this barcode; an unknown item's
 // goes by its line ref instead (lineRef != "").
-func (o liveCartOverrides) line(barcode, lineRef string) (liveCartLineOverride, bool) {
+func (o liveCartOverrides) line(barcode, lineRef, saleOption string) (liveCartLineOverride, bool) {
 	barcode = strings.TrimSpace(barcode)
 	if barcode == "" {
 		return liveCartLineOverride{}, false
 	}
+	var whole liveCartLineOverride
+	found := false
 	for _, l := range o.Lines {
-		if l.Barcode == barcode && l.LineRef == lineRef {
+		if l.Barcode != barcode || l.LineRef != lineRef {
+			continue
+		}
+		if l.SaleOption == saleOption {
 			return l, true
 		}
+		if l.SaleOption == "" {
+			whole, found = l, true
+		}
 	}
-	return liveCartLineOverride{}, false
+	return whole, found
 }
 
 // liveCartState is the sale the screen last reported and central's overrides
@@ -240,12 +251,12 @@ func (a *App) executeCartOverrideCommand(payloadJSON json.RawMessage) error {
 	if o.SaleRef == "" {
 		return errors.New("cart_override needs the sale's sale_ref")
 	}
-	seen := map[[2]string]bool{}
+	seen := map[[3]string]bool{}
 	lines := make([]liveCartLineOverride, 0, len(o.Lines))
 	for _, l := range o.Lines {
 		l.Barcode = strings.TrimSpace(l.Barcode)
 		l.LineRef = strings.TrimSpace(l.LineRef)
-		key := [2]string{l.Barcode, l.LineRef}
+		key := [3]string{l.Barcode, l.LineRef, l.SaleOption}
 		if l.Barcode == "" || seen[key] {
 			continue
 		}
@@ -295,7 +306,7 @@ func applyLiveCartOverride(o liveCartOverrides, item *salesInvoiceItem) (liveCar
 	if item.Qty <= 0 {
 		return liveCartLineOverride{}, false
 	}
-	l, ok := o.line(item.Barcode, "")
+	l, ok := o.line(item.Barcode, "", item.SaleOption)
 	if !ok {
 		return liveCartLineOverride{}, false
 	}
@@ -316,7 +327,7 @@ func applyUnknownLiveCartOverride(o liveCartOverrides, item *salesInvoiceItem) (
 	if item.Qty <= 0 || strings.TrimSpace(item.LineRef) == "" {
 		return liveCartLineOverride{}, false
 	}
-	l, ok := o.line(item.Barcode, strings.TrimSpace(item.LineRef))
+	l, ok := o.line(item.Barcode, strings.TrimSpace(item.LineRef), "")
 	if !ok {
 		return liveCartLineOverride{}, false
 	}

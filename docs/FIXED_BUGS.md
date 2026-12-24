@@ -3,6 +3,56 @@
 One entry per bug fixed in kashi-pos, newest first: what went wrong, why,
 and what changed. Add an entry in the same change as the fix (see AGENTS.md).
 
+## 2026-12-24: with custom prices on, no item ever got its deal
+
+**Symptom:** at a branch where custom prices or discounts are on, an item on a
+deal ("Buy 2 get 1") was charged its shelf price though nobody had retyped it.
+
+**Cause:** the screen then sends every unit's price and percent, typed or not,
+and the till took any price sent as one set by hand, which leaves the deal.
+
+**Fix:** prices equal to the list's are not typed ones (`dropListedPrices` in
+`deals.go`, for sales and exchange replacements). Tests:
+`TestStandsWithCustomPricesOn`, `TestAnyStandCartAddsUp`.
+
+## 2026-12-24: a return could credit or refuse the wrong unit of a product
+
+**Symptom:** (1) two units of one barcode sold at the same discount as two
+options, summer and winter: after returning one, the other was refused as
+"already returned". (2) Sold at the same shelf price but different money, the
+return credited whichever was sold first. (3) An exchange for one barcode as two
+options priced both as the first. (4) In the exchange dialog, tapping the second
+colour of a code added one more of the first. (5) A remote return from central
+hit the first line at that shelf price.
+
+**Cause:** returns were counted and matched by price and percent only, so every
+line that shared them claimed the same returned units; the dialog matched by
+code, price and percent, without the barcode.
+
+**Fix:** returned units are shared out over a sale's alike lines
+(`returnedByLine`), and a line is named by its barcode and sale option as well
+(`exchange.go`, `exchange_validation.go`, `commands.go`, `useExchangeDialog.ts`,
+`lib/exchangeReturns.ts`). Tests: `stands_returns_test.go`,
+`useExchangeDialog.test.ts`.
+
+## 2026-12-24: a sale imported from central was refunded at the shelf price
+
+**Symptom:** on a till set up again, returning an imported item sold on a deal
+or with an invoice discount credited its shelf price.
+
+**Cause:** the import dropped the line's deal and invoice discount.
+
+**Fix:** it stores them (`sync_branch_history.go`; central sends them since the
+same date). Test: `TestImportedSaleReturnsWhatWasPaid`.
+
+## 2026-12-24: a reprint left out what the item was sold as
+
+**Symptom:** the receipt said "Lady Jacket (Winter)", its reprint and the
+invoice details "Lady Jacket".
+
+**Fix:** both name it (`receiptItemsFromDetails`, `soldItemName`). Test:
+`TestReprintNamesTheStand`.
+
 ## 2026-12-22: an account didn't show the expenses and loans paid from it
 
 **Symptom:** with $250 in Cash $$ and a $20 expense paid from it, the $20 came

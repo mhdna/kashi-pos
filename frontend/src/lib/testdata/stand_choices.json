@@ -1,0 +1,50 @@
+{
+  "CHEAP": [
+    {
+      "dealLabel": "",
+      "discount": 50,
+      "discountListName": "Centro stands",
+      "name": "50% stand"
+    },
+    {
+      "dealLabel": "$8",
+      "discount": 0,
+      "discountListName": "Centro stands",
+      "name": "$10 stand"
+    }
+  ],
+  "PANTS": [
+    {
+      "dealLabel": "",
+      "discount": 50,
+      "discountListName": "Centro stands",
+      "name": "50% stand"
+    },
+    {
+      "dealLabel": "$10",
+      "discount": 0,
+      "discountListName": "Centro stands",
+      "name": "$10 stand"
+    }
+  ],
+  "TOP": [
+    {
+      "dealLabel": "",
+      "discount": 90,
+      "discountListName": "Centro stands",
+      "name": "Summer"
+    },
+    {
+      "dealLabel": "",
+      "discount": 50,
+      "discountListName": "Centro stands",
+      "name": "Winter"
+    },
+    {
+      "dealLabel": "B1G2",
+      "discount": 0,
+      "discountListName": "Centro stands",
+      "name": "Spring"
+    }
+  ]
+}

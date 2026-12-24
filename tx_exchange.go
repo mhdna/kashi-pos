@@ -289,6 +289,7 @@ func (a *App) checkoutReturnExchangeInvoice(itemsJSON, paymentsJSON string, orig
 					Quantity:        -returned.qty,
 					Deal:            dealNameOf(source.ID, returned.deal.dealUID, q, a),
 					DealDiscount:    -returned.deal.unitDeal * returned.qty,
+					SaleOption:      returned.line.SaleOption,
 					InvoiceDiscount: -returned.invoiceDiscount,
 					ChargedBack:     returned.chargedBack,
 					SwapCredit:      returned.swapCredit,
@@ -303,6 +304,7 @@ func (a *App) checkoutReturnExchangeInvoice(itemsJSON, paymentsJSON string, orig
 					LineTotal:       replacement.lineTotal,
 					Discount:        int16(replacement.discount),
 					Quantity:        replacement.qty,
+					SaleOption:      replacement.saleOption,
 				})
 			}
 
@@ -454,6 +456,7 @@ func recordExchangeProducts(a *App, q *db.Queries, invoiceID, inventoryID int64,
 			// same on the sold line and the returned one.
 			DealUid: returned.deal.dealUID, DealDiscount: -returned.deal.unitDeal * returned.qty,
 			DealFallbackPercent: returned.line.DealFallbackPercent,
+			SaleOption:          returned.line.SaleOption,
 		}); err != nil {
 			return err
 		}

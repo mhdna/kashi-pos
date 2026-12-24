@@ -59,6 +59,60 @@ func dealTermsFromInvoice(d db.InvoiceDeal) dealTerms {
 // price in an exchange; see deal_exchange.go.
 func (t dealTerms) rewardsFreeUnits() bool { return t.Kind == dealBuyGet }
 
+// isFixedPrice is a bundle of one: each unit costs the bundle's price, or its
+// shelf price when that is lower ("the $10 stand", central's 000271).
+func (t dealTerms) isFixedPrice() bool {
+	return t.Kind == dealBundlePrice && t.BuyQty == 1 && t.BundlePrice > 0
+}
+
+// dropListedPrices takes off a deal line the prices nobody typed. A branch with
+// custom prices or discounts on sends every line's own, edited or not; one
+// still at the list's is not priced by hand and keeps its deal. On a fixed
+// price it goes unit by unit, so retyping one pair of "$10 stand" pants doesn't
+// put the others back at the shelf price.
+func (t dealTerms) dropListedPrices(price, discount, qty int64, custom *int64, unitPrices, unitDiscounts []int64) (*int64, []int64, []int64) {
+	linePrice := price
+	if custom != nil {
+		linePrice = *custom
+	}
+	if len(unitPrices) == 0 && len(unitDiscounts) == 0 {
+		if linePrice == price {
+			return nil, nil, nil
+		}
+		return custom, nil, nil
+	}
+	listed := make([]bool, qty)
+	all := true
+	for i := range listed {
+		p, d := linePrice, discount
+		if i < len(unitPrices) {
+			p = unitPrices[i]
+		}
+		if i < len(unitDiscounts) {
+			d = unitDiscounts[i]
+		}
+		listed[i] = p == price && d == discount
+		all = all && listed[i]
+	}
+	if all {
+		return nil, nil, nil
+	}
+	if !t.isFixedPrice() {
+		return custom, unitPrices, unitDiscounts
+	}
+	prices := make([]int64, qty)
+	for i := range prices {
+		prices[i] = linePrice
+		if i < len(unitPrices) {
+			prices[i] = unitPrices[i]
+		}
+		if listed[i] {
+			prices[i] = min(price, t.BundlePrice)
+		}
+	}
+	return custom, prices, unitDiscounts
+}
+
 // withFallback is the terms as a unit with its own fallback sees them
 // (central's 000216: one deal pooling the shop, the outlet codes' leftover
 // units at 30% and the rest at 20%); an unset fallback is the deal's own.
@@ -100,11 +154,23 @@ func (t dealTerms) label() string {
 		}
 		return label
 	case dealBundlePrice:
+		if t.isFixedPrice() {
+			return "$" + strings.TrimSuffix(centsString(t.BundlePrice), ".00")
+		}
 		return fmt.Sprintf("%d for $%s", t.BuyQty, strings.TrimSuffix(centsString(t.BundlePrice), ".00"))
 	case dealVolumePercent:
 		return fmt.Sprintf("%d+ %d%%", t.BuyQty, t.Percent)
 	}
 	return t.Name
+}
+
+// labelAt is the label on a choice for a product of this shelf price: a fixed
+// price above it isn't charged, so the choice shows what is.
+func (t dealTerms) labelAt(price int64) string {
+	if t.isFixedPrice() && price > 0 && price < t.BundlePrice {
+		t.BundlePrice = price
+	}
+	return t.label()
 }
 
 // unitDiscounts is what the deal takes off each of these units, given their
@@ -150,7 +216,7 @@ func (t dealTerms) unitDiscounts(prices []int64, fallbacks []sql.NullInt64, roun
 			}
 		}
 	case dealBundlePrice:
-		if t.BuyQty < 2 || t.BundlePrice <= 0 {
+		if t.BuyQty < 1 || t.BundlePrice <= 0 {
 			return discounts
 		}
 		for start := int64(0); start+t.BuyQty <= n; start += t.BuyQty {

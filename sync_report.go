@@ -217,7 +217,15 @@ func discountListFingerprint(rows []db.DiscountListItem, options []db.DiscountLi
 		lines = append(lines, fmt.Sprintf("%s|%d|%s|%s", r.ProductUid, r.Discount, r.DealUid, fallback))
 	}
 	for _, o := range options {
-		lines = append(lines, fmt.Sprintf("o|%s|%s|%d", o.ProductUid, o.SaleOption, o.Discount))
+		line := fmt.Sprintf("o|%s|%s|%d", o.ProductUid, o.SaleOption, o.Discount)
+		if o.DealUid != "" || o.Asks != 0 {
+			asks := ""
+			if o.Asks != 0 {
+				asks = strconv.FormatInt(o.SortOrder, 10)
+			}
+			line += "|" + o.DealUid + "|" + asks
+		}
+		lines = append(lines, line)
 	}
 	return fingerprintLines(lines)
 }

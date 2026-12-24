@@ -11,6 +11,16 @@ const overrides: LiveCartLineOverride[] = [
 ];
 
 describe("liveOverrideFor", () => {
+  it("takes the override of its own stand, else one for the whole barcode", () => {
+    const line = (saleOption?: string) => ({ barcode: "bc-A", qty: 1, saleOption });
+    const ten = { barcode: "bc-A", sale_option: "$10 stand", price_cents: 700 };
+    const all = { barcode: "bc-A", price_cents: 900 };
+    expect(liveOverrideFor(line("$10 stand"), [ten], false)).toBe(ten);
+    expect(liveOverrideFor(line("50% stand"), [ten], false)).toBeUndefined();
+    expect(liveOverrideFor(line("50% stand"), [ten, all], false)).toBe(all);
+    expect(liveOverrideFor(line("$10 stand"), [all, ten], false)).toBe(ten);
+  });
+
   it("finds a product's override by its barcode", () => {
     expect(liveOverrideFor({ barcode: "bc-A", qty: 1 }, overrides, false)?.price_cents).toBe(1200);
   });

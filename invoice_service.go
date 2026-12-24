@@ -418,6 +418,7 @@ func (a *App) GetInvoiceDetails(id int64) (map[string]any, error) {
 			"discount": line.Discount, "qty": line.Quantity,
 			"salespersonId": line.SalespersonID, "salespersonName": lineSalespersonName,
 			"note":                 line.Note,
+			"saleOption":           line.SaleOption,
 			"isPriceOverridden":    line.PriceListID.Valid,
 			"priceListName":        priceListName,
 			"isDiscountOverridden": line.DiscountListID.Valid,
@@ -909,14 +910,11 @@ func (a *App) ReprintInvoice(id int64) error {
 	return a.printInvoiceReceipt(id, nil)
 }
 
-func (a *App) printInvoiceReceipt(id int64, payments []checkoutPayment) error {
-	details, err := a.GetInvoiceDetails(id)
-	if err != nil {
-		return err
-	}
+// receiptItemsFromDetails is a saved invoice's lines as its receipt prints them.
+func receiptItemsFromDetails(details map[string]any) []receipt.InvoiceItem {
 	items := make([]receipt.InvoiceItem, 0)
 	for _, raw := range details["items"].([]map[string]any) {
-		item := receipt.InvoiceItem{Name: raw["name"].(string), Code: raw["code"].(string), Barcode: raw["barcode"].(string), Category: raw["category"].(string), Color: databaseString(raw["color"]), Size: databaseString(raw["size"]), Price: raw["price"].(float64), Discount: float64(raw["discount"].(int64)), Qty: float64(raw["qty"].(int64))}
+		item := receipt.InvoiceItem{Name: nameWithSaleOption(raw["name"].(string), databaseString(raw["saleOption"])), Code: raw["code"].(string), Barcode: raw["barcode"].(string), Category: raw["category"].(string), Color: databaseString(raw["color"]), Size: databaseString(raw["size"]), Price: raw["price"].(float64), Discount: float64(raw["discount"].(int64)), Qty: float64(raw["qty"].(int64))}
 		// Printed as at checkout (receiptItemFor). The line's own total is
 		// what it came to: on an exchange it carries a free unit's swap
 		// credit or a deal charged back, which no percent says.
@@ -935,6 +933,15 @@ func (a *App) printInvoiceReceipt(id int64, payments []checkoutPayment) error {
 		}
 		items = append(items, item)
 	}
+	return items
+}
+
+func (a *App) printInvoiceReceipt(id int64, payments []checkoutPayment) error {
+	details, err := a.GetInvoiceDetails(id)
+	if err != nil {
+		return err
+	}
+	items := receiptItemsFromDetails(details)
 	settings, err := a.store.GetSettings(a.ctx)
 	if err != nil {
 		return err

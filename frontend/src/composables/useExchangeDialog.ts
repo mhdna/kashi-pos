@@ -7,7 +7,7 @@ import {
   type ExchangeItem,
   type ExchangeSelection,
 } from "@/lib/exchange";
-import { selectionItem } from "@/lib/exchangeReturns";
+import { saleItemKey, selectedKey, selectionItem } from "@/lib/exchangeReturns";
 
 // Selecting returned items is the dialog's only job - replacements are
 // scanned/searched on the home screen itself after "Start exchange", with
@@ -62,11 +62,14 @@ export function useExchangeDialog(roundingMode: () => string) {
     }
   }
 
+  // What is picked of this sold item. By variant, price and what it was sold
+  // as: two colours of one code are two items, and so are two stands.
+  function selectedFor(item: ExchangeItem): ExchangeItem | undefined {
+    return returned.value.find((candidate) => selectedKey(candidate) === saleItemKey(item));
+  }
+
   function selectReturned(item: ExchangeItem) {
-    const existing = returned.value.find(
-      (candidate) => normalizeExchangeCode(candidate.code) === normalizeExchangeCode(item.code)
-        && candidate.soldUnitPrice === Number(item.price) && candidate.soldUnitDiscount === Number(item.discount),
-    );
+    const existing = selectedFor(item);
     if (existing) {
       if (Number(existing.qty || 1) >= Number(item.available || 1)) {
         scanError.value = "All available units of this item are already selected.";
@@ -87,11 +90,13 @@ export function useExchangeDialog(roundingMode: () => string) {
     scanError.value = "";
 
     const scanned = normalizeExchangeCode(value);
-    const item = invoice.value?.items.find(
-      (candidate) =>
-        normalizeExchangeCode(candidate.code) === scanned ||
-        normalizeExchangeCode(candidate.barcode || "") === scanned,
-    );
+    const items = invoice.value?.items ?? [];
+    let matches = items.filter((candidate) => normalizeExchangeCode(candidate.barcode || "") === scanned);
+    if (!matches.length) matches = items.filter((candidate) => normalizeExchangeCode(candidate.code) === scanned);
+    // Sold at two prices, the next scan takes the one with units left.
+    const item =
+      matches.find((candidate) => Number(selectedFor(candidate)?.qty || 0) < Number(candidate.available || 1)) ??
+      matches[0];
     if (!item) {
       scanError.value = "This product is not available to return on the loaded invoice.";
       scanValue.value = "";
@@ -101,11 +106,8 @@ export function useExchangeDialog(roundingMode: () => string) {
     selectReturned(item);
   }
 
-  function removeReturned(code: string, price: number, discount: number) {
-    returned.value = returned.value.filter(
-      (item) => !(normalizeExchangeCode(item.code) === normalizeExchangeCode(code)
-        && item.soldUnitPrice === price && item.soldUnitDiscount === discount),
-    );
+  function removeReturned(item: ExchangeItem) {
+    returned.value = returned.value.filter((picked) => selectedKey(picked) !== saleItemKey(item));
     focusScanInput();
   }
 
@@ -151,6 +153,7 @@ export function useExchangeDialog(roundingMode: () => string) {
     focusInvoiceInput,
     loadInvoice,
     selectReturned,
+    selectedFor,
     scanItem,
     removeReturned,
     changeInvoice,

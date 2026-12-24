@@ -400,39 +400,7 @@
   />
 
   <!-- A product that asks a sale option: which one is being sold. -->
-  <k-dialog v-model="saleOptionPicker.show" max-width="420">
-    <k-card v-if="saleOptionPicker.product">
-      <k-card-title class="text-h5 pb-0">{{ saleOptionPicker.product.name }}</k-card-title>
-      <k-card-subtitle class="text-subtitle-1">
-        {{ saleOptionPicker.product.code }}
-        <template v-if="saleOptionPicker.product.color || saleOptionPicker.product.size">
-          · {{ [saleOptionPicker.product.color, saleOptionPicker.product.size].filter(Boolean).join(" / ") }}
-        </template>
-      </k-card-subtitle>
-      <k-card-text class="sale-option-grid pt-3 pb-1">
-        <k-btn
-          v-for="(option, index) in saleOptionPicker.product.saleOptions"
-          :key="option.name"
-          :autofocus="index === 0"
-          class="sale-option-tile"
-          :color="saleOptionLook(option.name).color"
-          height="124"
-          variant="flat"
-          @click="pickSaleOption(option)"
-        >
-          <div class="d-flex flex-column align-center ga-1">
-            <k-icon :icon="saleOptionLook(option.name).icon" size="32" />
-            <span class="sale-option-name">{{ option.name }}</span>
-            <span v-if="option.discount > 0" class="sale-option-discount">-{{ option.discount }}%</span>
-          </div>
-        </k-btn>
-      </k-card-text>
-      <k-card-actions>
-        <k-spacer />
-        <k-btn size="large" :text="t('Cancel')" @click="saleOptionPicker.show = false" />
-      </k-card-actions>
-    </k-card>
-  </k-dialog>
+  <SaleOptionPicker v-model="saleOptionPicker.show" :product="saleOptionPicker.product" @select="pickSaleOption" />
   <PaymentReminderDialog ref="paymentReminderDialog" />
 </template>
 
@@ -440,7 +408,8 @@
 import { createDraftSaver } from "@/lib/draftSaver";
 import { t } from "@/i18n";
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, watch } from "vue";
-import { saleOptionLook } from "@/lib/saleOptions";
+import SaleOptionPicker from "@/components/SaleOptionPicker.vue";
+import type { SaleOption } from "@/lib/saleOptions";
 import {
   FindProductsForScan,
   HoldInvoice,
@@ -1303,7 +1272,7 @@ async function onBarcodeEnter() {
   focusBarcode();
 }
 
-// A product that asks a sale option (Summer/Winter, set in central) can't go
+// A product that asks a sale option (Summer/Winter or its stand, set in central) can't go
 // into the cart until the cashier says which one is being sold: the same
 // barcode covers both, and they're discounted differently. Every way of
 // adding a product comes through here. Returns false when it opened the
@@ -1311,8 +1280,6 @@ async function onBarcodeEnter() {
 // single option (a jacket that is only ever Winter) has nothing to ask: it
 // goes in as that option, with that option's discount.
 const saleOptionPicker = reactive<{ show: boolean; product: any }>({ show: false, product: null });
-
-type SaleOption = { name: string; discount: number; discountListName?: string };
 
 function addProductToCart(product: any): boolean {
   if (product?.saleOptions?.length === 1 && !product.saleOption) {
@@ -2150,32 +2117,5 @@ onBeforeUnmount(() => {
 .checkout-blocked-text {
   font-size: 1.25rem;
   font-weight: 700;
-}
-
-.sale-option-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.sale-option-tile {
-  text-transform: none;
-  letter-spacing: normal;
-  border-radius: 12px;
-}
-
-.sale-option-discount {
-  padding: 1px 10px;
-  border-radius: 999px;
-  background: #ffffff;
-  color: #212121;
-  font-size: 0.95rem;
-  font-weight: 700;
-}
-
-.sale-option-name {
-  font-size: 1.25rem;
-  font-weight: 800;
-  line-height: 1.1;
 }
 </style>
