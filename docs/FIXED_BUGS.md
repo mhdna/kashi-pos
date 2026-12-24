@@ -3,6 +3,14 @@
 One entry per bug fixed in kashi-pos, newest first: what went wrong, why,
 and what changed. Add an entry in the same change as the fix (see AGENTS.md).
 
+## 2026-12-24: a reprint left out what the item was sold as
+
+**Symptom:** the receipt said "Lady Jacket (Winter)", its reprint and the
+invoice details "Lady Jacket".
+
+**Fix:** both name it (`receiptItemsFromDetails`, `soldItemName`). Test:
+`TestReprintNamesTheStand`.
+
 ## 2026-12-22: an account didn't show the expenses and loans paid from it
 
 **Symptom:** with $250 in Cash $$ and a $20 expense paid from it, the $20 came
