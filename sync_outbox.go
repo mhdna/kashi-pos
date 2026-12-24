@@ -134,6 +134,9 @@ type branchInvoicePayloadItem struct {
 	// line, in cents; line_total already has it off.
 	Deal         string `json:"deal,omitempty"`
 	DealDiscount int64  `json:"deal_discount,omitempty"`
+	// What the line was sold as, when the till asked: a season, or the stand
+	// it came from.
+	SaleOption string `json:"sale_option,omitempty"`
 	// The line's share of the invoice discount; LineTotal has it off.
 	// Signed like Quantity, as DealDiscount is.
 	InvoiceDiscount int64 `json:"invoice_discount,omitempty"`

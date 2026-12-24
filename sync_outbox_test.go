@@ -16,7 +16,7 @@ import (
 func setUpTestInvoiceApp(t *testing.T, centralAPIURL string) (*App, *db.Store, db.CashboxAccount, db.Client) {
 	t.Helper()
 	ctx := context.Background()
-	database, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "invoice.db")+"?_pragma=foreign_keys(ON)")
+	database, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "invoice.db")+"?_pragma=foreign_keys(ON)&_pragma=busy_timeout(5000)")
 	if err != nil {
 		t.Fatal(err)
 	}

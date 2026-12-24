@@ -51,6 +51,21 @@ LBP amounts.
   price. The line stores what the deal took off (`deal_discount`) and the
   invoice keeps a copy of the deal's terms (`invoice_deals`), so an exchange is
   judged by what was sold, not by today's deal.
+- **Fixed price** ("the $10 stand"): a `bundle_price` deal of one unit. Each unit
+  costs the bundle's price, or its shelf price when that is lower. In an exchange
+  a replacement is simply sold at it.
+- **Sale options and stands** (migrations 126, 159): some products ask what they
+  are sold as before they go in the cart (`SaleOptionPicker.vue`). The product
+  can ask (Summer, Winter), or the ==branch's discount list== can
+  (`discount_list_option_items.asks`, in `sort_order`): which rail or table it
+  came off. The list's question replaces the product's own and goes when the list
+  does. Each choice gives a percent or a deal (`deal_uid`). One barcode from two
+  stands is two lines everywhere: cart, exchange, live cart, invoice
+  (`invoice_products.sale_option`), receipt and reprint, and central.
+- **Typed or not**: with custom prices or discounts on, the screen sends every
+  unit's own price and percent. Ones equal to the list's are not typed ones, so
+  the line keeps its deal (`dropListedPrices`). On a fixed price it is judged unit
+  by unit; on any other deal one typed unit takes the whole line out.
 - **Invoice discounts** ("$150 or more, 15% off"): checked on the total after
   item discounts and deals, before tax, and taken off on top of them. When
   several apply, the one that saves most wins; they never add up. The discount
@@ -251,7 +266,9 @@ Unknown items join the shop's deal (`unknown_item_deal.go`): the free-units
 deal the most products are on in the lists in force, whatever its numbers,
 pooled with every other unit on it. The salesperson picks one of three on each
 line by tapping its deal chip: **deal else 30%**, **deal else 20%** (the default)
-or **No deal**, with the picker naming the real deal; the
+or **No deal**, with the picker naming the real deal. The default is **No deal**
+instead when half or less of what the lists price is on it ("sweaters: buy 1 get
+2" says nothing about an item nobody can name, `defaultUnknownDeal`); the
 percent is what a unit outside a set gets, like a discount row's own fallback
 (central 000216). This choice works whatever `deal_toggle` says. A
 discount can be typed only with the branch's custom discounts on (its price can

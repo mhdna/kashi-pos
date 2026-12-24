@@ -23,7 +23,7 @@ type exchangeLine struct {
 	UnitDiscount   *int64 `json:"unitDiscount,omitempty"`
 	SalespersonID  int64  `json:"salespersonId,omitempty"`
 	Note           string `json:"note,omitempty"`
-	// See salesInvoiceItem.SaleOption; used on replacement lines.
+	// See salesInvoiceItem.SaleOption. On a returned line, what it was sold as.
 	SaleOption string `json:"saleOption,omitempty"`
 	// The following only apply to replacement (positive-qty) lines - a
 	// returned line's price/discount always comes from the original sold
@@ -119,7 +119,7 @@ func parseExchangeRequest(raw string, returnOnly ...bool) (exchangeRequest, erro
 			}
 			returnedIndex := -1
 			for index, returned := range request.returnedItems {
-				if strings.EqualFold(returned.Code, line.Code) && returned.Barcode == line.Barcode &&
+				if strings.EqualFold(returned.Code, line.Code) && returned.Barcode == line.Barcode && returned.SaleOption == line.SaleOption &&
 					(returned.UnitPriceCents == nil || line.UnitPriceCents == nil || *returned.UnitPriceCents == *line.UnitPriceCents) &&
 					(returned.UnitDiscount == nil || line.UnitDiscount == nil || *returned.UnitDiscount == *line.UnitDiscount) {
 					returnedIndex = index
@@ -170,12 +170,13 @@ func parseExchangeRequest(raw string, returnOnly ...bool) (exchangeRequest, erro
 		// netted against the return, so the returned line stays negative and
 		// the replacement stays positive.
 		//
-		// Lines of one product at the list price merge into one. A line with
+		// Lines of one product, sold as the same option, at the list price
+		// merge into one. A line with
 		// its own price (a typed price, per-unit prices or discounts) stays
 		// its own line: two "Unknown item" replacements at $13.30 and $24.50
 		// are two different things, and merging them used to refuse the
 		// whole exchange. Only plain lines are in replacementIndex.
-		normalizedCode := strings.ToLower(line.Code) + "\x00" + line.Barcode
+		normalizedCode := strings.ToLower(line.Code) + "\x00" + line.Barcode + "\x00" + line.SaleOption
 		hasCustomPricing := line.CustomPriceCents != nil || len(line.UnitPricesCents) > 0 || len(line.UnitDiscounts) > 0
 		if index, exists := replacementIndex[normalizedCode]; exists && !hasCustomPricing {
 			current := request.replacements[index].Qty
@@ -223,6 +224,10 @@ func (a *App) validateAndPriceExchange(q *db.Queries, sourceID int64, request ex
 		if line.Quantity == 0 {
 			return false
 		}
+		// A deal without its terms: a unit it made free swaps like any other.
+		if line.DealUid == importedDealUID {
+			return line.DealDiscount == line.UnitPrice*line.Quantity
+		}
 		return saleDeals[line.DealUid].isRewardUnit(line.UnitPrice, line.DealDiscount/line.Quantity, line.DealFallbackPercent, roundingMode)
 	}
 	// Units of one product at one price are alike on the shelf, free or
@@ -231,7 +236,10 @@ func (a *App) validateAndPriceExchange(q *db.Queries, sourceID int64, request ex
 	// it's safe: the paid units they keep still earn it.
 	candidates := slices.Clone(sourceLines)
 	sort.SliceStable(candidates, func(i, j int) bool { return isReward(candidates[i]) && !isReward(candidates[j]) })
-	reserved := make(map[soldLineKey]int64)
+	returnedBefore, err := returnedByLine(a.ctx, q, sourceID, sourceLines)
+	if err != nil {
+		return result, fmt.Errorf("units already returned: %w", err)
+	}
 	for requestIndex, requested := range request.returnedItems {
 		if requested.SalespersonID > 0 {
 			if _, err := q.GetSalespersonByID(a.ctx, requested.SalespersonID); err != nil {
@@ -251,6 +259,17 @@ func (a *App) validateAndPriceExchange(q *db.Queries, sourceID int64, request ex
 			qty             int64
 			alreadyReturned int64
 		}
+		// Sold from two stands at one price and percent ("$10 stand" and full
+		// price), the units differ only in what was paid: the option says
+		// which. Units that paid the same are alike, whatever their option.
+		soldAs := map[soldLineKey]bool{}
+		if requested.SaleOption != "" {
+			for _, line := range sourceLines {
+				if line.ProductID == product.ID && line.SaleOption == requested.SaleOption {
+					soldAs[returnedAs(line)] = true
+				}
+			}
+		}
 		var portions []portion
 		left := -requested.Qty
 		for _, line := range candidates {
@@ -260,18 +279,16 @@ func (a *App) validateAndPriceExchange(q *db.Queries, sourceID int64, request ex
 			if line.ProductID != product.ID || (requested.UnitPriceCents != nil && line.UnitPrice != *requested.UnitPriceCents) || (requested.UnitDiscount != nil && line.Discount != *requested.UnitDiscount) {
 				continue
 			}
-			lineKey := keyOfLine(line)
-			returnedQty, returnedErr := q.GetReturnedQuantityForProductPrice(a.ctx, db.GetReturnedQuantityForProductPriceParams{SalesInvoiceID: sourceID, ProductID: product.ID, UnitPrice: line.UnitPrice, Discount: line.Discount, DealUid: line.DealUid, UnitDealDiscount: lineKey.unitDeal})
-			if returnedErr != nil {
+			if len(soldAs) > 0 && !soldAs[returnedAs(line)] {
 				continue
 			}
-			alreadyReturned := databaseInt64(returnedQty) + reserved[lineKey]
+			alreadyReturned := returnedBefore[line.ID]
 			take := min(left, line.Quantity-alreadyReturned)
 			if take <= 0 {
 				continue
 			}
 			portions = append(portions, portion{line: line, qty: take, alreadyReturned: alreadyReturned})
-			reserved[lineKey] += take
+			returnedBefore[line.ID] += take
 			left -= take
 		}
 		if left > 0 {
@@ -336,6 +353,10 @@ func (a *App) validateAndPriceExchange(q *db.Queries, sourceID int64, request ex
 			product.Discount = listed.percent
 			dealUID = listed.dealUID
 		}
+		if terms, ok := listPricing.deals[dealUID]; ok {
+			line.CustomPriceCents, line.UnitPricesCents, line.UnitDiscounts = terms.dropListedPrices(
+				product.Price, product.Discount, line.Qty, line.CustomPriceCents, line.UnitPricesCents, line.UnitDiscounts)
+		}
 		// The "Unknown item" placeholder has no list price: whatever the
 		// cashier typed is its price (the picture session vouches for it),
 		// as in validateAndPriceItems.
@@ -344,6 +365,12 @@ func (a *App) validateAndPriceExchange(q *db.Queries, sourceID int64, request ex
 		// price); its deal only says whether it can stand in for a returned
 		// paid unit of the sale's deal. Hand-priced, it can't.
 		if isUnknown || line.CustomPriceCents != nil || len(line.UnitPricesCents) > 0 || len(line.UnitDiscounts) > 0 {
+			dealUID = ""
+		}
+		// A fixed price ("the $10 stand") is what the unit costs, not a deal
+		// it makes with others: a replacement is sold at it, as in a sale.
+		if terms, ok := listPricing.deals[dealUID]; ok && terms.isFixedPrice() {
+			product.Price = min(product.Price, terms.BundlePrice)
 			dealUID = ""
 		}
 		if line.CustomPriceCents != nil {

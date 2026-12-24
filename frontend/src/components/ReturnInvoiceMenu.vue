@@ -47,11 +47,11 @@
             <k-list density="compact" class="exchange-available-items py-0">
               <k-list-item
                 v-for="item in invoice.items"
-                :key="`${item.code}-${item.price}-${item.discount}`"
-                :active="Boolean(selectedReturn(item))"
+                :key="saleItemKey(item)"
+                :active="Boolean(selectedFor(item))"
                 active-color="primary"
-                :title="item.name"
-                :subtitle="`${item.code} · ${item.barcode}${item.color ? ` · ${item.color}` : ''}${item.size ? ` · ${item.size}` : ''} · ${t('{count} available', { count: item.available })}`"
+                :title="soldItemName(item)"
+                :subtitle="`${[item.code, item.barcode, item.color, item.size].filter(Boolean).join(', ')}, ${t('{count} available', { count: item.available })}`"
                 @click="selectReturned(item)"
               >
                 <template #prepend>
@@ -60,7 +60,7 @@
                 <!-- A deal unit: how many of these were free. A free one
                      swaps for anything up to its price. -->
                 <template v-if="item.deal" #title>
-                  {{ item.name }}
+                  {{ soldItemName(item) }}
                   <k-chip
                     class="ms-2"
                     :color="item.freeQty ? 'success' : undefined"
@@ -73,21 +73,21 @@
                 <template #append>
                   <div class="exchange-item-selection">
                     <span
-                      v-if="selectedReturn(item)"
+                      v-if="selectedFor(item)"
                       class="text-primary text-caption font-weight-medium"
                     >
-                      {{ t("Selected ×{qty}", { qty: selectedReturn(item)?.qty ?? 1 }) }}
+                      {{ t("Selected ×{qty}", { qty: selectedFor(item)?.qty ?? 1 }) }}
                     </span>
                     <span class="text-body-2 font-weight-medium">
                       ${{ effectivePrice(item).toFixed(2) }}
                     </span>
                     <k-btn
-                      v-if="selectedReturn(item)"
+                      v-if="selectedFor(item)"
                       :aria-label="t('Remove returned item')"
                       icon="mdi-delete"
                       size="x-small"
                       variant="text"
-                      @click.stop="removeReturned(item.code, item.price, item.discount)"
+                      @click.stop="removeReturned(item)"
                     />
                   </div>
                 </template>
@@ -203,7 +203,8 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, ref, watch, type Ref } from "vue";
 import { useExchangeDialog } from "@/composables/useExchangeDialog";
-import { effectiveExchangePrice, type ExchangeSelection } from "@/lib/exchange";
+import { effectiveExchangePrice, soldItemName, type ExchangeSelection } from "@/lib/exchange";
+import { saleItemKey } from "@/lib/exchangeReturns";
 import { t } from "@/i18n";
 
 const emit = defineEmits<{
@@ -239,6 +240,7 @@ const {
   selectReturned,
   scanItem,
   removeReturned,
+  selectedFor,
   changeInvoice,
   createSelection,
   clearForm,
@@ -252,15 +254,6 @@ watch(menu, (open) => {
 
 function effectivePrice(item: Parameters<typeof effectiveExchangePrice>[0]): number {
   return effectiveExchangePrice(item, props.roundingMode ?? "half_up");
-}
-
-function selectedReturn(item: Parameters<typeof effectiveExchangePrice>[0]) {
-  return returned.value.find(
-    (selected) =>
-      selected.code === item.code &&
-      (selected.soldUnitPrice ?? selected.price) === item.price &&
-      (selected.soldUnitDiscount ?? selected.discount) === item.discount,
-  );
 }
 
 // The on-screen pad edits at the text caret (matching the client phone

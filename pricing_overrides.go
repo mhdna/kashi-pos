@@ -55,6 +55,9 @@ type activePricing struct {
 	// The deal unknown items join (unknown_item_deal.go); ""
 	// when there's none.
 	unknownDealUID string
+	// What an unknown item gets until the salesperson picks (000159): the
+	// deal only when it is the whole shop's, see defaultUnknownDeal.
+	unknownDealDefault string
 }
 
 // priceFor / discountFor report whether central said anything about a product
@@ -171,14 +174,30 @@ func readActivePricing(ctx context.Context, q *db.Queries) (activePricing, error
 	if err != nil {
 		return pricing, err
 	}
+	// The options a list asks itself (a stand, 000159), and which list's they
+	// are: the branch's own list asks in place of the default one's.
+	type askingList struct {
+		id        int64
+		isDefault bool
+		options   []string
+	}
+	asking := map[string]askingList{}
 	for _, row := range optionRows {
+		if row.Asks != 0 {
+			ask := asking[row.ProductUid]
+			if ask.id != row.ListID {
+				ask = askingList{id: row.ListID, isDefault: row.IsDefault != 0}
+			}
+			ask.options = append(ask.options, row.SaleOption)
+			asking[row.ProductUid] = ask
+		}
 		byOption := pricing.optionDiscounts[row.ProductUid]
 		if byOption == nil {
 			byOption = map[string]activeDiscount{}
 			pricing.optionDiscounts[row.ProductUid] = byOption
 		}
 		byOption[row.SaleOption] = activeDiscount{
-			percent: row.Discount, listID: row.ListID, listName: row.ListName,
+			percent: row.Discount, listID: row.ListID, listName: row.ListName, dealUID: row.DealUid,
 		}
 	}
 
@@ -189,6 +208,14 @@ func readActivePricing(ctx context.Context, q *db.Queries) (activePricing, error
 	for _, row := range saleOptionRows {
 		pricing.saleOptions[row.ProductUid.String] = append(pricing.saleOptions[row.ProductUid.String], row.Name)
 	}
+	for uid, ask := range asking {
+		// A default list doesn't ask about a product the branch's own list
+		// already prices.
+		if plain, ok := pricing.discounts[uid]; ok && ask.isDefault && plain.listID != ask.id {
+			continue
+		}
+		pricing.saleOptions[uid] = ask.options
+	}
 
 	dealRows, err := q.ListDeals(ctx)
 	if err != nil {
@@ -198,5 +225,6 @@ func readActivePricing(ctx context.Context, q *db.Queries) (activePricing, error
 		pricing.deals[row.Uid] = dealTermsFromRow(row)
 	}
 	pricing.unknownDealUID = pickUnknownItemDeal(pricing.deals, pricing.discounts)
+	pricing.unknownDealDefault = defaultUnknownDeal(pricing.unknownDealUID, pricing.discounts)
 	return pricing, nil
 }

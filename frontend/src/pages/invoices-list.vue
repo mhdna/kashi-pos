@@ -225,9 +225,9 @@
           <div class="invoice-detail-scroll">
             <div class="section-label mb-2">{{ t("Items") }}</div>
             <k-list class="invoice-items-list pa-0 mb-4" density="compact">
-              <k-list-item v-for="line in selected.items" :key="`${line.barcode}-${line.price}-${line.discount}`">
+              <k-list-item v-for="line in selected.items" :key="line.lineId ?? `${line.barcode}-${line.price}-${line.discount}`">
                 <template #title>
-                  {{ line.name }}
+                  {{ soldItemName(line) }}
                   <k-chip
                     v-if="line.deal && (line.free || line.dealDiscount)"
                     class="ms-1"
@@ -334,6 +334,7 @@ const pageCache: { firstPage: { items: any[]; total: number; endReached: boolean
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from "vue";
+import { soldItemName } from "@/lib/exchange";
 import { paymentLabels } from "@/lib/paymentDisplay";
 import { useRouter } from "vue-router";
 import {

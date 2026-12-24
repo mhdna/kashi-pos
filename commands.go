@@ -659,6 +659,18 @@ type remoteReturnInvoiceItemPayload struct {
 	// UnitPrice, when central sends it, is the sold line's unit price, so a
 	// product sold at two prices on one sale is returned at the right one.
 	UnitPrice *int64 `json:"unit_price"`
+	// Discount and SaleOption, when central sends them, tell apart lines sold
+	// at one shelf price: a unit off the 50% stand from one off the $10 stand.
+	Discount   *int64 `json:"discount"`
+	SaleOption string `json:"sale_option"`
+}
+
+// names reports whether the requested item is this sold line.
+func (r remoteReturnInvoiceItemPayload) names(line db.InvoiceProduct) bool {
+	return line.ProductID == r.BranchProductID &&
+		(r.UnitPrice == nil || line.UnitPrice == *r.UnitPrice) &&
+		(r.Discount == nil || line.Discount == *r.Discount) &&
+		(r.SaleOption == "" || line.SaleOption == r.SaleOption)
 }
 
 // executeRemoteReturnInvoiceCommand looks up the original sale by the
@@ -732,7 +744,7 @@ func (a *App) executeRemoteReturnInvoiceCommand(ctx context.Context, payload jso
 			onSale := false
 			left := requested.Quantity
 			for i := range lines {
-				if lines[i].ProductID != requested.BranchProductID || (requested.UnitPrice != nil && lines[i].UnitPrice != *requested.UnitPrice) {
+				if !requested.names(lines[i]) {
 					continue
 				}
 				onSale = true

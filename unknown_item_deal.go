@@ -19,7 +19,8 @@ const (
 	unknownDeal20   = "b2g1_20"
 	unknownDealNone = "none"
 
-	// What an unknown line gets until the salesperson changes it.
+	// What an unknown line gets until the salesperson changes it, while the
+	// deal is the whole shop's (defaultUnknownDeal).
 	unknownDealDefault = unknownDeal20
 )
 
@@ -38,6 +39,23 @@ func unknownDealFallback(choice string) (sql.NullInt64, bool, error) {
 		return sql.NullInt64{}, false, nil
 	}
 	return sql.NullInt64{}, false, fmt.Errorf("unknown item deal %q is not one of b2g1_30, b2g1_20, none", choice)
+}
+
+// defaultUnknownDeal is the choice for a line nobody has chosen for: on the
+// deal while most of what the lists price is on it, off it when the deal is
+// one stand among many discounts ("sweaters: buy 1 get 2"), which says nothing
+// about an item nobody can name. The salesperson can still pick it.
+func defaultUnknownDeal(uid string, discounts map[string]activeDiscount) string {
+	on := 0
+	for _, d := range discounts {
+		if d.dealUID == uid {
+			on++
+		}
+	}
+	if uid == "" || on*2 <= len(discounts) {
+		return unknownDealNone
+	}
+	return unknownDealDefault
 }
 
 // isFreeUnitsDeal is a deal that gives units free ("Buy 2 get 1", "Buy 1 get 1"),

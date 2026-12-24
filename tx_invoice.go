@@ -453,6 +453,7 @@ func (a *App) salesInvoiceTx(params SalesInvoiceParams) (SalesInvoiceResult, err
 					Quantity:        product.qty,
 					Deal:            product.dealName,
 					DealDiscount:    product.dealDiscount,
+					SaleOption:      product.saleOption,
 					InvoiceDiscount: product.invoiceDiscount,
 				})
 			}

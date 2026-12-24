@@ -73,6 +73,12 @@ type syncedDiscountListOptionItem struct {
 	ProductVariantUID string `json:"product_variant_uid"`
 	SaleOption        string `json:"sale_option"`
 	Discount          int64  `json:"discount"`
+	// The deal the option gives in place of a percent (000159), one of the
+	// list's Deals.
+	DealUID string `json:"deal_uid,omitempty"`
+	// The list asks this option itself, in place of the product's own.
+	Asks      bool  `json:"asks,omitempty"`
+	SortOrder int64 `json:"sort_order,omitempty"`
 }
 
 type syncedDiscountList struct {
@@ -225,22 +231,24 @@ func applyDiscountListOptionRows(ctx context.Context, q *db.Queries, listID int6
 		return err
 	}
 	type key struct{ uid, option string }
-	have := make(map[key]int64, len(existing))
+	have := make(map[key]db.DiscountListOptionItem, len(existing))
 	for _, row := range existing {
-		have[key{row.ProductUid, row.SaleOption}] = row.Discount
+		have[key{row.ProductUid, row.SaleOption}] = row
 	}
 	for _, item := range items {
 		if item.ProductVariantUID == "" || item.SaleOption == "" {
 			continue
 		}
 		k := key{item.ProductVariantUID, item.SaleOption}
-		discount, found := have[k]
+		row, found := have[k]
 		delete(have, k)
-		if found && discount == item.Discount {
+		if found && row.Discount == item.Discount && row.DealUid == item.DealUID &&
+			(row.Asks != 0) == item.Asks && row.SortOrder == item.SortOrder {
 			continue
 		}
 		if err := q.InsertDiscountListOptionItem(ctx, db.InsertDiscountListOptionItemParams{
 			DiscountListID: listID, ProductUid: item.ProductVariantUID, SaleOption: item.SaleOption, Discount: item.Discount,
+			DealUid: item.DealUID, Asks: boolToInt64(item.Asks), SortOrder: item.SortOrder,
 		}); err != nil {
 			return err
 		}

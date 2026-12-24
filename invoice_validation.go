@@ -208,6 +208,10 @@ func (a *App) validateAndPriceItems(q *db.Queries, inventoryID int64, items []sa
 			dealUID = listed.dealUID
 			dealFallback = listed.dealFallback
 		}
+		if terms, ok := listPricing.deals[dealUID]; ok {
+			item.CustomPriceCents, item.UnitPricesCents, item.UnitDiscounts = terms.dropListedPrices(
+				product.Price, product.Discount, int64(item.Qty), item.CustomPriceCents, item.UnitPricesCents, item.UnitDiscounts)
+		}
 
 		// A manual override still wins over the list price -- the cashier is
 		// deliberately overriding a price they can see, not inventing one for
@@ -299,17 +303,18 @@ func (a *App) validateAndPriceItems(q *db.Queries, inventoryID int64, items []sa
 		// discount, since a deal never stacks on another saving.
 		unknownDeal := ""
 		if isUnknown && listPricing.unknownDealUID != "" {
-			fallback, onDeal, err := unknownDealFallback(item.UnknownDeal)
+			choice := item.UnknownDeal
+			if choice == "" {
+				choice = listPricing.unknownDealDefault
+			}
+			fallback, onDeal, err := unknownDealFallback(choice)
 			if err != nil {
 				return nil, 0, 0, nil, err
 			}
 			unknownDeal = unknownDealNone
 			if onDeal && !hasUnitDiscount(item, product.Discount) {
 				dealUID, dealFallback = listPricing.unknownDealUID, fallback
-				unknownDeal = item.UnknownDeal
-				if unknownDeal == "" {
-					unknownDeal = unknownDealDefault
-				}
+				unknownDeal = choice
 			}
 		}
 		// Central turned every deal off for this sale.

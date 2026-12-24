@@ -893,20 +893,24 @@ func productMap(p db.Product, listPricing activePricing, attrs map[string]string
 }
 
 // saleOptionsMap lists what the till must ask when this product is sold
-// (Summer/Winter...), each with the discount the line gets as that option,
+// (Summer/Winter, or which stand), each with the discount or deal it gets,
 // so the cashier sees the difference on the choice itself. Empty for an
 // ordinary product, which is added to the cart without asking.
 func saleOptionsMap(p db.Product, listPricing activePricing) []map[string]any {
 	names := listPricing.saleOptions[p.Uid.String]
+	price := listPricing.prices[p.Uid.String].cents
 	out := make([]map[string]any, 0, len(names))
 	for _, name := range names {
 		var discount int64
-		listName := ""
+		listName, dealLabel := "", ""
 		if listed, ok := listPricing.discountForOption(p.Uid.String, name); ok {
 			discount = listed.percent
 			listName = listed.listName
+			if terms, ok := listPricing.deals[listed.dealUID]; ok {
+				dealLabel = terms.labelAt(price)
+			}
 		}
-		out = append(out, map[string]any{"name": name, "discount": discount, "discountListName": listName})
+		out = append(out, map[string]any{"name": name, "discount": discount, "discountListName": listName, "dealLabel": dealLabel})
 	}
 	return out
 }

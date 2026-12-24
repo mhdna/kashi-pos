@@ -46,9 +46,10 @@ func (q *Queries) DeleteProductSaleOptions(ctx context.Context, productID int64)
 }
 
 const insertDiscountListOptionItem = `-- name: InsertDiscountListOptionItem :exec
-INSERT INTO discount_list_option_items (discount_list_id, product_uid, sale_option, discount)
-VALUES (?, ?, ?, ?)
-ON CONFLICT (discount_list_id, product_uid, sale_option) DO UPDATE SET discount = excluded.discount
+INSERT INTO discount_list_option_items (discount_list_id, product_uid, sale_option, discount, deal_uid, asks, sort_order)
+VALUES (?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT (discount_list_id, product_uid, sale_option) DO UPDATE SET discount = excluded.discount,
+    deal_uid = excluded.deal_uid, asks = excluded.asks, sort_order = excluded.sort_order
 `
 
 type InsertDiscountListOptionItemParams struct {
@@ -56,6 +57,9 @@ type InsertDiscountListOptionItemParams struct {
 	ProductUid     string `json:"productUid"`
 	SaleOption     string `json:"saleOption"`
 	Discount       int64  `json:"discount"`
+	DealUid        string `json:"dealUid"`
+	Asks           int64  `json:"asks"`
+	SortOrder      int64  `json:"sortOrder"`
 }
 
 func (q *Queries) InsertDiscountListOptionItem(ctx context.Context, arg InsertDiscountListOptionItemParams) error {
@@ -64,6 +68,9 @@ func (q *Queries) InsertDiscountListOptionItem(ctx context.Context, arg InsertDi
 		arg.ProductUid,
 		arg.SaleOption,
 		arg.Discount,
+		arg.DealUid,
+		arg.Asks,
+		arg.SortOrder,
 	)
 	return err
 }
@@ -85,20 +92,24 @@ func (q *Queries) InsertProductSaleOption(ctx context.Context, arg InsertProduct
 }
 
 const listActiveDiscountListOptionItems = `-- name: ListActiveDiscountListOptionItems :many
-SELECT dloi.product_uid, dloi.sale_option, dloi.discount, dl.id AS list_id, dl.name AS list_name, dl.is_special
+SELECT dloi.product_uid, dloi.sale_option, dloi.discount, dloi.deal_uid, dloi.asks,
+    dl.id AS list_id, dl.name AS list_name, dl.is_special, dl.is_default
 FROM discount_list_option_items dloi
 JOIN discount_lists dl ON dl.id = dloi.discount_list_id
 WHERE dl.is_active = 1
-ORDER BY dloi.product_uid, dl.is_default DESC
+ORDER BY dloi.product_uid, dl.is_default DESC, dl.id, dloi.sort_order, dloi.sale_option
 `
 
 type ListActiveDiscountListOptionItemsRow struct {
 	ProductUid string `json:"productUid"`
 	SaleOption string `json:"saleOption"`
 	Discount   int64  `json:"discount"`
+	DealUid    string `json:"dealUid"`
+	Asks       int64  `json:"asks"`
 	ListID     int64  `json:"listId"`
 	ListName   string `json:"listName"`
 	IsSpecial  int64  `json:"isSpecial"`
+	IsDefault  int64  `json:"isDefault"`
 }
 
 // See ListActiveDiscountListItems for why this is ordered by is_default DESC.
@@ -115,9 +126,12 @@ func (q *Queries) ListActiveDiscountListOptionItems(ctx context.Context) ([]List
 			&i.ProductUid,
 			&i.SaleOption,
 			&i.Discount,
+			&i.DealUid,
+			&i.Asks,
 			&i.ListID,
 			&i.ListName,
 			&i.IsSpecial,
+			&i.IsDefault,
 		); err != nil {
 			return nil, err
 		}
@@ -170,7 +184,7 @@ func (q *Queries) ListAllProductSaleOptions(ctx context.Context) ([]ListAllProdu
 }
 
 const listDiscountListOptionItems = `-- name: ListDiscountListOptionItems :many
-SELECT id, discount_list_id, product_uid, sale_option, discount FROM discount_list_option_items WHERE discount_list_id = ?
+SELECT id, discount_list_id, product_uid, sale_option, discount, deal_uid, asks, sort_order FROM discount_list_option_items WHERE discount_list_id = ?
 `
 
 func (q *Queries) ListDiscountListOptionItems(ctx context.Context, discountListID int64) ([]DiscountListOptionItem, error) {
@@ -188,6 +202,9 @@ func (q *Queries) ListDiscountListOptionItems(ctx context.Context, discountListI
 			&i.ProductUid,
 			&i.SaleOption,
 			&i.Discount,
+			&i.DealUid,
+			&i.Asks,
+			&i.SortOrder,
 		); err != nil {
 			return nil, err
 		}

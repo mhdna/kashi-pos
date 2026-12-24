@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"strings"
@@ -62,21 +63,14 @@ func (a *App) getExchangeInvoice(code string, enforceWindow bool) (map[string]an
 			dealNames[d.DealUid] = d.Name
 		}
 	}
+	returned, err := returnedByLine(a.ctx, a.store.Queries, invoice.ID, lines)
+	if err != nil {
+		return nil, err
+	}
 	items := make([]map[string]any, 0, len(lines))
 	for _, line := range lines {
 		key := keyOfLine(line)
-		returned, err := a.store.GetReturnedQuantityForProductPrice(a.ctx, db.GetReturnedQuantityForProductPriceParams{
-			SalesInvoiceID:   invoice.ID,
-			ProductID:        line.ProductID,
-			UnitPrice:        line.UnitPrice,
-			Discount:         line.Discount,
-			DealUid:          line.DealUid,
-			UnitDealDiscount: key.unitDeal,
-		})
-		if err != nil {
-			return nil, err
-		}
-		available := line.Quantity - databaseInt64(returned)
+		available := line.Quantity - returned[line.ID]
 		if available <= 0 {
 			continue
 		}
@@ -95,6 +89,7 @@ func (a *App) getExchangeInvoice(code string, enforceWindow bool) (map[string]an
 			"code":            product.Code,
 			"barcode":         product.Barcode,
 			"name":            lineName(line, product),
+			"saleOption":      line.SaleOption,
 			"color":           product.Color,
 			"size":            product.Size,
 			"price":           float64(line.UnitPrice) / 100,
@@ -123,6 +118,43 @@ func (a *App) getExchangeInvoice(code string, enforceWindow bool) (map[string]an
 		"client":      clientResponse(client),
 		"items":       items,
 	}, nil
+}
+
+// returnedByLine is how many units of each sold line were already returned, by
+// line id. A return is recorded by what its unit was sold at, and two lines of
+// one product can be sold at the same (a summer and a winter unit, both 50%
+// off): their returns are shared out in the sale's order, never counted
+// against both.
+func returnedByLine(ctx context.Context, q *db.Queries, saleID int64, lines []db.InvoiceProduct) (map[int64]int64, error) {
+	out := make(map[int64]int64, len(lines))
+	left := make(map[soldLineKey]int64, len(lines))
+	for _, line := range lines {
+		key := returnedAs(line)
+		if _, counted := left[key]; !counted {
+			qty, err := q.GetReturnedQuantityForProductPrice(ctx, db.GetReturnedQuantityForProductPriceParams{
+				SalesInvoiceID:   saleID,
+				ProductID:        line.ProductID,
+				UnitPrice:        line.UnitPrice,
+				Discount:         line.Discount,
+				DealUid:          line.DealUid,
+				UnitDealDiscount: key.unitDeal,
+			})
+			if err != nil {
+				return nil, err
+			}
+			left[key] = databaseInt64(qty)
+		}
+		out[line.ID] = max(0, min(left[key], line.Quantity))
+		left[key] -= out[line.ID]
+	}
+	return out, nil
+}
+
+// returnedAs is the money a sold line's returns are recorded by.
+func returnedAs(line db.InvoiceProduct) soldLineKey {
+	key := keyOfLine(line)
+	key.fallback = sql.NullInt64{}
+	return key
 }
 
 func exchangeWindowDuration(hours int64) time.Duration {

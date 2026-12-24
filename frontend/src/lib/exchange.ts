@@ -21,6 +21,15 @@ export interface ExchangeItem {
   // price, and is the one taken back first.
   deal?: string;
   freeQty?: number;
+  // What the deal took off each of these units; a free one's is its price.
+  dealDiscount?: number;
+  // What it was sold as: a season, or the stand it came from.
+  saleOption?: string;
+}
+
+// The item's name with what it was sold as, the way the receipt says it.
+export function soldItemName(item: { name?: string; saleOption?: string }): string {
+  return item.saleOption ? `${item.name ?? ""} (${item.saleOption})` : (item.name ?? "");
 }
 
 export interface ExchangeInvoice {
@@ -46,7 +55,7 @@ export function mergeDealUnits(items: (ExchangeItem & { free?: boolean })[]): Ex
   const out: ExchangeItem[] = [];
   const at = new Map<string, number>();
   for (const { free, ...item } of items) {
-    const key = `${normalizeExchangeCode(item.code)}|${item.barcode}|${item.price}|${item.discount}`;
+    const key = `${normalizeExchangeCode(item.code)}|${item.barcode}|${item.price}|${item.discount}|${item.saleOption ?? ""}`;
     const freeQty = free ? Number(item.available || 0) : 0;
     const index = at.get(key);
     if (index === undefined) {
@@ -58,6 +67,8 @@ export function mergeDealUnits(items: (ExchangeItem & { free?: boolean })[]): Ex
     merged.available = Number(merged.available || 0) + Number(item.available || 0);
     merged.freeQty = Number(merged.freeQty || 0) + freeQty;
     merged.deal ||= item.deal;
+    // A free unit's discount is its whole price: the paid ones say more.
+    if (!free) merged.dealDiscount = item.dealDiscount;
   }
   return out;
 }
@@ -66,8 +77,12 @@ export function normalizeExchangeCode(value: string): string {
   return value.trim().toLowerCase();
 }
 
+// What one unit is worth on the return screens: what was paid for it ("$10
+// stand": $10), or for a free unit the price it swaps for.
 export function effectiveExchangePrice(item: ExchangeItem, roundingMode = "half_up"): number {
-  return exchangeLineTotal({ ...item, qty: 1 }, roundingMode);
+  const price = exchangeLineTotal({ ...item, qty: 1 }, roundingMode);
+  if (item.freeQty) return price;
+  return Math.max(0, Math.round((price - Number(item.dealDiscount || 0)) * 100) / 100);
 }
 
 export function exchangeLineTotal(item: ExchangeItem, roundingMode = "half_up"): number {

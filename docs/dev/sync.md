@@ -311,7 +311,7 @@ The sale screen reports its open sale (`ReportLiveCart`, `live_cart.go`) on
 every change and every 20 s, and the till forwards it to central's
 `POST /branch/live_cart` (8 s timeout). ==It's a view, not a record==: nothing goes through the
 outbox, and a failed report is just replaced by the next. Central keeps only
-the latest per register, in memory.
+the latest per register, in memory. A change names a line by barcode and `sale_option` (one barcode from two stands is two lines); one without it takes every line of the barcode.
 
 From central's app bar (the cart button) someone with pricing rights can send a
 `cart_override` for that sale: turn every deal off, or give a line (by
@@ -425,7 +425,7 @@ no sync runs meanwhile.
 and shift closes from central into a ==fresh, empty== database (it refuses if
 any of those tables have rows), seeding central's refs so nothing is pushed back.
 It's best effort: payment-account identity and lines without any barcode or
-uid can't be reconstructed exactly.
+uid can't be reconstructed exactly. A line comes with its deal, invoice discount and sale option, so returning it credits what was paid; a deal this till no longer has is stored as `imported`: a free unit of it still swaps up to its price and nothing is charged back.
 
 ## Salesperson ids
 
