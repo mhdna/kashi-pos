@@ -7,6 +7,8 @@
 export interface LiveCartLineOverride {
   barcode: string;
   line_ref?: string;
+  // What the line is sold as; none takes every line of the barcode.
+  sale_option?: string;
   price_cents?: number | null;
   discount?: number | null;
   no_deal?: boolean;
@@ -19,6 +21,7 @@ export interface LiveCartLine {
   qty: number;
   locked?: boolean;
   unknownRef?: string;
+  saleOption?: string;
 }
 
 // The override central set on this line, if any. An unknown item without a ref
@@ -33,7 +36,8 @@ export function liveOverrideFor(
     if (!line.unknownRef) return undefined;
     return overrides.find((o) => o.barcode === line.barcode && o.line_ref === line.unknownRef);
   }
-  return overrides.find((o) => o.barcode === line.barcode && !o.line_ref);
+  const mine = overrides.filter((o) => o.barcode === line.barcode && !o.line_ref);
+  return mine.find((o) => (o.sale_option ?? "") === (line.saleOption ?? "")) ?? mine.find((o) => !o.sale_option);
 }
 
 const unknownDealNames: Record<string, string> = {
