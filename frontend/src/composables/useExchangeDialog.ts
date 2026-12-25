@@ -2,7 +2,9 @@ import { nextTick, ref } from "vue";
 import { GetAppSettings, GetExchangeInvoice } from "../../wailsjs/go/main/App";
 import {
   mergeDealUnits,
+  isSaleNotFound,
   normalizeExchangeCode,
+  shortCodeCandidates,
   type ExchangeInvoice,
   type ExchangeItem,
   type ExchangeSelection,
@@ -39,7 +41,7 @@ export function useExchangeDialog(roundingMode: () => string) {
     loading.value = true;
     invoiceError.value = "";
     try {
-      const loaded = (await GetExchangeInvoice(await fullInvoiceCode(code))) as ExchangeInvoice;
+      const loaded = (await findSale(code)) as ExchangeInvoice;
       invoiceCode.value = loaded.invoiceCode;
       invoice.value = {
         ...loaded,
@@ -162,12 +164,21 @@ export function useExchangeDialog(roundingMode: () => string) {
   };
 }
 
-async function fullInvoiceCode(value: string): Promise<string> {
-  if (!/^\d{5}$/.test(value)) return value;
+// A typed 5-digit number has no year on it, and numbers start again at 00001
+// every January: it is this year's sale, or last year's when this year has none
+// (a December sale brought back in January).
+async function findSale(value: string) {
+  if (!/^\d{5}$/.test(value)) return GetExchangeInvoice(value);
 
   const settings = await GetAppSettings();
   const branchCode = String(settings?.branchCode ?? "").trim().toUpperCase();
   if (!branchCode) throw new Error("Branch code is not configured.");
 
-  return `SA/${branchCode}/${new Date().getFullYear()}/${value}`;
+  const [thisYear, lastYear] = shortCodeCandidates(branchCode, value, new Date());
+  try {
+    return await GetExchangeInvoice(thisYear);
+  } catch (error) {
+    if (!isSaleNotFound(error)) throw error;
+    return GetExchangeInvoice(lastYear);
+  }
 }

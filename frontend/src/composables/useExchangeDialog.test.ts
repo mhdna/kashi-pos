@@ -3,11 +3,11 @@
 // Picking what an exchange returns: by the variant, the price and what it was
 // sold as, so two colours of one code, or one barcode from two stands, are
 // two items.
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../wailsjs/go/main/App", () => ({ GetExchangeInvoice: vi.fn(), GetAppSettings: vi.fn() }));
 
-import { GetExchangeInvoice } from "../../wailsjs/go/main/App";
+import { GetAppSettings, GetExchangeInvoice } from "../../wailsjs/go/main/App";
 import { effectiveExchangePrice, soldItemName } from "@/lib/exchange";
 import { useExchangeDialog } from "./useExchangeDialog";
 
@@ -87,5 +87,66 @@ describe("soldItemName", () => {
     expect(soldItemName({ name: "Lady Pants", saleOption: "$10 stand" })).toBe("Lady Pants ($10 stand)");
     expect(soldItemName({ name: "Lady Pants", saleOption: "" })).toBe("Lady Pants");
     expect(soldItemName({})).toBe("");
+  });
+});
+
+// The till is asked for real sales by their full code; only these exist.
+describe("a typed 5-digit number", () => {
+  const settings = vi.mocked(GetAppSettings);
+  let sales: string[] = [];
+  let refuse: Record<string, string> = {};
+
+  async function type(number: string, today: string) {
+    vi.useFakeTimers({ now: new Date(`${today}T12:00:00`), toFake: ["Date"] });
+    settings.mockResolvedValue({ branchCode: "ct" } as any);
+    getSale.mockImplementation((async (code: string) => {
+      if (refuse[code]) throw refuse[code];
+      if (!sales.includes(code)) throw "sales invoice not found";
+      return { id: 1, invoiceCode: code, client: { name: "Walk-In" }, items: [line({})] };
+    }) as any);
+    const d = useExchangeDialog(() => "half_up");
+    d.invoiceCode.value = number;
+    await d.loadInvoice();
+    return { found: d.invoice.value?.invoiceCode, error: d.invoiceError.value, asked: getSale.mock.calls.map((c) => c[0]) };
+  }
+  beforeEach(() => {
+    sales = [];
+    refuse = {};
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("finds a December sale on 1 January", async () => {
+    sales = ["SA/CT/2026/03512"];
+    expect((await type("03512", "2027-01-01")).found).toBe("SA/CT/2026/03512");
+  });
+
+  it("takes this year's sale when both years have the number", async () => {
+    sales = ["SA/CT/2026/00005", "SA/CT/2027/00005"];
+    const r = await type("00005", "2027-01-02");
+    expect(r.found).toBe("SA/CT/2027/00005");
+    expect(r.asked).toEqual(["SA/CT/2027/00005"]);
+  });
+
+  it("still finds this year's sale on 31 December", async () => {
+    sales = ["SA/CT/2026/03512"];
+    expect((await type("03512", "2026-12-31")).found).toBe("SA/CT/2026/03512");
+  });
+
+  it("does not look at last year when this year's sale was refused", async () => {
+    sales = ["SA/CT/2026/00005"];
+    refuse = { "SA/CT/2027/00005": "the exchange time has passed" };
+    const r = await type("00005", "2027-01-20");
+    expect(r.found).toBeUndefined();
+    expect(r.error).toBe("the exchange time has passed");
+    expect(r.asked).toHaveLength(1);
+  });
+
+  it("says not found when neither year has it", async () => {
+    expect((await type("09999", "2027-01-01")).error).toBe("sales invoice not found");
+  });
+
+  it("asks for a full code as typed, once", async () => {
+    sales = ["SA/CT/2026/03512"];
+    expect((await type("SA/CT/2026/03512", "2027-01-01")).asked).toEqual(["SA/CT/2026/03512"]);
   });
 });
