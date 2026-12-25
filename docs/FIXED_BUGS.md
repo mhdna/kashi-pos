@@ -3,6 +3,20 @@
 One entry per bug fixed in kashi-pos, newest first: what went wrong, why,
 and what changed. Add an entry in the same change as the fix (see AGENTS.md).
 
+## 2026-12-25: from 1 January, December's sales couldn't be found by their number
+
+**Symptom:** typing the last 5 digits of a December receipt to exchange it in
+January would answer "sales invoice not found" (caught before it happened).
+Scanning the receipt worked.
+
+**Cause:** the screen always put the current year on a typed number.
+
+**Fix:** it asks for this year's sale, and last year's only when this year has
+none with that number (`findSale` in
+`frontend/src/composables/useExchangeDialog.ts`, `lib/exchange.ts`). Tests:
+`useExchangeDialog.test.ts` ("a typed 5-digit number"),
+`TestExchangeSaleNotFoundWords`.
+
 ## 2026-12-24: with custom prices on, no item ever got its deal
 
 **Symptom:** at a branch where custom prices or discounts are on, an item on a

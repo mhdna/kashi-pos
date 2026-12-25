@@ -91,3 +91,15 @@ export function exchangeLineTotal(item: ExchangeItem, roundingMode = "half_up"):
   const discountCents = roundDiscountCents(grossCents, Number(item.discount || 0), normalizeRoundingMode(roundingMode));
   return (grossCents - discountCents) / 100;
 }
+
+// The full codes a typed 5-digit invoice number can mean, likeliest first.
+export function shortCodeCandidates(branchCode: string, digits: string, today: Date): [string, string] {
+  const year = today.getFullYear();
+  return [`SA/${branchCode}/${year}/${digits}`, `SA/${branchCode}/${year - 1}/${digits}`];
+}
+
+// exchange.go's answer when no sale has the code (TestExchangeSaleNotFoundWords
+// keeps the two together); any other refusal is about a sale that was found.
+export function isSaleNotFound(error: unknown): boolean {
+  return String(error).includes("sales invoice not found");
+}
