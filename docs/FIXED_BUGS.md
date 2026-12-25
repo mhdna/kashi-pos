@@ -3,6 +3,21 @@
 One entry per bug fixed in kashi-pos, newest first: what went wrong, why,
 and what changed. Add an entry in the same change as the fix (see AGENTS.md).
 
+## 2026-12-25: "Left" on an account ignored the opening cash or yesterday's sales
+
+**Symptom:** (1) with $100 opening cash and a $5 expense before the first sale,
+Balance and the close screen said "Left −$5" instead of $95. (2) In a shift still
+open after midnight, Balance said "Left −$20" with $330 in the drawer. Found
+before release, in the 2026-12-22 entry below.
+
+**Cause:** the spending came off whatever row the list had: none before the first
+sale, and today's sales only on Balance, while the spending is the whole shift's.
+
+**Fix:** what is left is worked out from the whole shift's money, opening cash
+included (`shiftMoneyIn` in `shift_account_spend.go`), so it is what closing
+expects on both lists. Tests: `TestAccountSpendEdges`, and the randomized one now
+starts half its shifts with opening cash.
+
 ## 2026-12-25: from 1 January, December's sales couldn't be found by their number
 
 **Symptom:** typing the last 5 digits of a December receipt to exchange it in

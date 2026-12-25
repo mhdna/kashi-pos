@@ -41,6 +41,52 @@ func (s *spendShop) income(account string, cents int64) {
 	}
 }
 
+// noSales leaves the shift with no income at all.
+func (s *spendShop) noSales() {
+	s.t.Helper()
+	for _, q := range []string{`DELETE FROM invoice_payments`, `UPDATE invoices SET grand_total = 0, shift_id = shift_id + 1000`} {
+		if _, err := s.database.Exec(`PRAGMA foreign_keys = OFF; ` + q); err != nil {
+			s.t.Fatal(err)
+		}
+	}
+}
+
+func (s *spendShop) openWith(usdCents, lbp int64) {
+	s.t.Helper()
+	if _, err := s.database.Exec(`UPDATE shifts SET opening_float_usd = ?, opening_float_lbp = ? WHERE id = ?`, usdCents, lbp, s.shiftID); err != nil {
+		s.t.Fatal(err)
+	}
+}
+
+// leftIsExpected: on both lists, what an account says is left is what closing
+// expects to count in it.
+func (s *spendShop) leftIsExpected() {
+	s.t.Helper()
+	usd, lbp, visa, whish, err := s.app.computeExpectedShiftTotals(s.shiftID)
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	balances, err := s.app.ListShiftBalances(s.shiftID)
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	income, err := s.app.GetCurrentShiftIncomeByAccount()
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	for account, want := range map[string]int64{"Cash": usd, "Cash LL": lbp * 100, "Visa": visa, "Whish": whish} {
+		for list, rows := range map[string][]map[string]any{"close": balances, "Balance": income} {
+			row := findAccountRow(rows, s.ids[account])
+			if row == nil || row["leftAmount"] == nil {
+				continue
+			}
+			if got := databaseInt64(row["leftAmount"]); got != want {
+				s.t.Fatalf("%s: %s left %d, closing expects %d", list, account, got, want)
+			}
+		}
+	}
+}
+
 func (s *spendShop) expense(account string, amount int64) map[string]any {
 	s.t.Helper()
 	e, err := s.app.CreateExpense("Tape", "", amount, s.codes[account], s.ids[account], false)
@@ -172,6 +218,55 @@ func TestAccountSpendEdges(t *testing.T) {
 		shop.expense("Cash", 2000)
 		shop.want("Cash", 30000, 2000, 2000, 28000)
 	})
+	t.Run("the opening cash counts before the first sale", func(t *testing.T) {
+		shop := newSpendShop(t, 25000)
+		shop.noSales()
+		shop.openWith(10000, 900_000)
+		shop.expense("Cash", 500)
+		shop.expense("Cash LL", 100_000_00)
+		shop.want("Cash", 10000, 500, 500, 9500)
+		shop.leftIsExpected()
+		if got := databaseInt64(shop.row("Cash LL")["leftAmount"]); got != 800_000_00 {
+			t.Fatalf("Cash LL left = %d, want LL 800,000", got)
+		}
+	})
+	t.Run("the opening cash is given once, and only to cash", func(t *testing.T) {
+		shop := newSpendShop(t, 25000)
+		shop.openWith(10000, 0)
+		shop.expense("Whish", 700)
+		shop.expense("Cash", 500)
+		shop.want("Whish", 0, 700, 700, -700)
+		shop.want("Cash", 35000, 500, 500, 34500)
+		shop.leftIsExpected()
+	})
+	t.Run("opening cash that isn't counted at close stays out", func(t *testing.T) {
+		shop := newSpendShop(t, 25000)
+		shop.noSales()
+		shop.openWith(10000, 0)
+		if err := shop.app.store.SetFeatureFlag(shop.app.ctx, db.SetFeatureFlagParams{Key: countOpeningCashOnCloseFlag, Enabled: 0}); err != nil {
+			t.Fatal(err)
+		}
+		shop.expense("Cash", 500)
+		shop.want("Cash", 0, 500, 500, -500)
+		shop.leftIsExpected()
+	})
+	t.Run("after midnight, left is still what is in the drawer", func(t *testing.T) {
+		shop := newSpendShop(t, 25000)
+		shop.openWith(10000, 0)
+		shop.expense("Cash", 2000)
+		if _, err := shop.database.Exec(`UPDATE invoices SET created_at = datetime(created_at, '-1 day')`); err != nil {
+			t.Fatal(err)
+		}
+		rows, err := shop.app.GetCurrentShiftIncomeByAccount()
+		if err != nil {
+			t.Fatal(err)
+		}
+		row := findAccountRow(rows, shop.ids["Cash"])
+		if databaseInt64(row["leftAmount"]) != 33000 || databaseInt64(row["total"]) != 10000 {
+			t.Fatalf("Cash after midnight = %v, want $330 left and none of yesterday's sales in today's", row)
+		}
+		shop.leftIsExpected()
+	})
 	t.Run("a swap still moves what came in", func(t *testing.T) {
 		shop := newSpendShop(t, 25000)
 		shop.expense("Cash", 2000)
@@ -190,6 +285,9 @@ func TestAccountSpendMatchesCloseExpectedRandomized(t *testing.T) {
 	names := []string{"Cash", "Cash LL", "Visa", "Whish"}
 	for run := 0; run < 12; run++ {
 		shop := newSpendShop(t, 1+rng.Int63n(90000))
+		if run%2 == 1 {
+			shop.openWith(rng.Int63n(20000), rng.Int63n(200)*5_000)
+		}
 		for step := 0; step < 25; step++ {
 			name := names[rng.Intn(len(names))]
 			amount := 1 + rng.Int63n(20000)
