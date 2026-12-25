@@ -452,6 +452,12 @@ sell at their typed price and show no chip. The cart sends the line's
   band cut==: `TestReceiptMarksHidingCutsTheBand` checks it pixel for pixel on
   every look. A hidden thank-you line takes the room under it along.
 
+## Check Out runs one at a time
+
+`onCheckout` in `home.vue` runs through `lib/cartGate.ts`: a second tap does
+nothing, and an item added while the sale is saved waits for the next one. ==Every
+way of adding an item must go through `cartGate.put`==, never `addItem` directly.
+
 ## The unfinished sale (draft)
 
 The cart, client, note and calculator state are kept in `localStorage`
