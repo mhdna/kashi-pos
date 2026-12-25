@@ -27,7 +27,8 @@ Code: `shifts.go`, `shift_upload_server.go`,
   x100; `shift_account_spend.go`). The balance is **not** reduced: swaps are
   checked against it, and `computeExpectedShiftTotals` takes the spending off
   itself, so reducing it would count it twice. What is left always equals what
-  closing expects for that account. Cancelled ones and expenses central paid for
+  closing expects for that account. It is the whole shift's even when
+  the row itself lists today only (a shift open past midnight). Cancelled ones and expenses central paid for
   don't count.
 - **Negative counts at close:** LBP, Visa and Whish can be counted below 0
   (the number pad has a +/− key; `-` in keyboard mode). When more LBP went

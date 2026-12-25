@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	db "kashi-pos/db/sqlc"
 	"kashi-pos/internal/money"
 	"kashi-pos/internal/receipt"
 )
@@ -64,8 +65,10 @@ func (a *App) shiftSpendByAccount(shiftID int64) ([]accountSpend, error) {
 //	spentAmount: the same in the account's own currency, x100
 //	leftAmount:  what is left in the account, own currency, x100
 //
-// An account that was only spent from gets a row of its own, with a zero
-// total, so its negative isn't missing from the list.
+// What is left is always the whole shift's: what closing expects to count.
+//
+// An account that was only spent from gets a row of its own, holding its
+// opening cash or zero, so its negative isn't missing from the list.
 func (a *App) addSpendToAccountRows(shiftID int64, rows []map[string]any, totalKey string) ([]map[string]any, error) {
 	spends, err := a.shiftSpendByAccount(shiftID)
 	if err != nil || len(spends) == 0 {
@@ -74,6 +77,15 @@ func (a *App) addSpendToAccountRows(shiftID int64, rows []map[string]any, totalK
 	settings, err := a.store.GetSettings(a.ctx)
 	if err != nil {
 		return nil, fmt.Errorf("settings: %w", err)
+	}
+
+	shift, err := a.store.GetShiftByID(a.ctx, shiftID)
+	if err != nil {
+		return nil, fmt.Errorf("shift: %w", err)
+	}
+	cameIn, float, err := a.shiftMoneyIn(shift, spends)
+	if err != nil {
+		return nil, err
 	}
 
 	byAccount := make(map[int64]map[string]any, len(rows))
@@ -94,13 +106,16 @@ func (a *App) addSpendToAccountRows(shiftID int64, rows []map[string]any, totalK
 			}
 			row = map[string]any{
 				"accountId": account.ID, "accountName": account.Name,
-				totalKey: int64(0), "currencyCode": account.CurrencyCode, "color": account.Color,
+				totalKey: float[account.ID], "currencyCode": account.CurrencyCode, "color": account.Color,
 				"isOnAccount": false, "isOnCoupon": false, "isCollected": true, "isAutoCounted": false,
 			}
 			rows = append(rows, row)
 		}
 
-		total := databaseInt64(row[totalKey])
+		// The whole shift's money, whatever days the rows are for: after
+		// midnight the Balance page lists today's sales only, and taking the
+		// shift's spending off those said "Left −$20" beside $230 in the drawer.
+		total := cameIn[spend.accountID]
 		totalAmount := total
 		spend.cents = spend.amount
 		code := strings.ToUpper(strings.TrimSpace(fmt.Sprint(row["currencyCode"])))
@@ -129,4 +144,47 @@ func (a *App) addSpendToAccountRows(shiftID int64, rows []map[string]any, totalK
 		row["leftAmount"] = totalAmount - spend.amount
 	}
 	return rows, nil
+}
+
+// shiftMoneyIn is what each account holds of a shift before its spending, in
+// USD cents: everything it took in, and the opening cash. That goes to the
+// first cash account of its currency with income, as on the lists, and before
+// any sale to the first one spent from. The second map is the opening cash alone.
+func (a *App) shiftMoneyIn(shift db.Shift, spends []accountSpend) (cameIn, float map[int64]int64, err error) {
+	rows, err := a.incomeAccountTotals(shift.ID)
+	if err != nil {
+		return nil, nil, fmt.Errorf("shift income: %w", err)
+	}
+	usd, lbp, err := a.openingFloatCentsForShift(shift)
+	if err != nil {
+		return nil, nil, err
+	}
+	cameIn, float = make(map[int64]int64, len(rows)), make(map[int64]int64, 2)
+	left := map[string]int64{"USD": usd, "LBP": lbp}
+	give := func(id int64, name, currency string) {
+		code := strings.ToUpper(strings.TrimSpace(currency))
+		if left[code] == 0 || !isCashAccount(name, currency) {
+			return
+		}
+		cameIn[id] += left[code]
+		float[id] = left[code]
+		left[code] = 0
+	}
+	for _, row := range rows {
+		cameIn[row.ID] += databaseInt64(row.Total)
+		if !isNonCollectedIncomeAccount(row.Name) {
+			give(row.ID, row.Name, row.CurrencyCode)
+		}
+	}
+	for _, spend := range spends {
+		account, err := a.store.GetCashboxAccountByID(a.ctx, spend.accountID)
+		if err == sql.ErrNoRows {
+			continue
+		}
+		if err != nil {
+			return nil, nil, fmt.Errorf("spend account %d: %w", spend.accountID, err)
+		}
+		give(account.ID, account.Name, account.CurrencyCode)
+	}
+	return cameIn, float, nil
 }
