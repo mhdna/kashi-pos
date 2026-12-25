@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"strings"
@@ -12,12 +13,16 @@ import (
 )
 
 // runPendingCommandsOnce fetches every command central has queued for this
-// branch and not yet acked, executes each in turn, and reports the outcome
-// back. One command failing to execute doesn't block the others, and a
-// decode/fetch failure here is logged and retried on the next tick or WS
-// push -- there's no local queue to get stuck, central's branch_commands
-// table (status='pending') is the only queue.
+// branch and not yet acked, runs each in turn, and reports the outcome back.
+// One command failing doesn't block the others, and a decode/fetch failure
+// here is logged and retried on the next tick or WS push -- central's
+// branch_commands table (status='pending') is the only queue. A command whose
+// ack was lost is still pending there and comes again: see runCommandOnce.
 func (a *App) runPendingCommandsOnce(ctx context.Context, client *centralClient) {
+	// The sync tick and the WebSocket push can both land here at once.
+	a.commandsMu.Lock()
+	defer a.commandsMu.Unlock()
+
 	commands, err := client.FetchPendingCommands(ctx)
 	if err != nil {
 		log.Printf("sync commands: fetch pending: %v", err)
@@ -25,16 +30,70 @@ func (a *App) runPendingCommandsOnce(ctx context.Context, client *centralClient)
 	}
 
 	for _, cmd := range commands {
-		execErr := a.executeCommand(ctx, cmd)
-		status := "success"
-		if execErr != nil {
-			status = "failed"
-			log.Printf("sync commands: command %d (%s) failed: %v", cmd.ID, cmd.Type, execErr)
+		status, execErr := a.runCommandOnce(ctx, client.baseURL, cmd)
+		if status == "" {
+			log.Printf("sync commands: command %d (%s) not started: %v", cmd.ID, cmd.Type, execErr)
+			continue
 		}
 		if err := client.AckCommand(ctx, cmd.ID, status, execErr); err != nil {
 			log.Printf("sync commands: ack command %d: %v", cmd.ID, err)
 		}
 	}
+}
+
+// repeatableCommands only set something to a value, print, or nudge, so one cut
+// short by a crash is simply run again. Any other type may have moved money or
+// changed a sale before the till stopped, and is never run a second time.
+var repeatableCommands = map[string]bool{
+	"update_settings":     true,
+	"set_branch_user_pin": true,
+	"print_shift_report":  true,
+	"reprint_invoice":     true,
+	"cart_override":       true,
+	"sync_now":            true,
+}
+
+var errCommandInterrupted = errors.New("the till stopped while running this, so it may or may not have been done: check on the till before sending it again")
+
+// runCommandOnce runs a command the first time central sends it, and answers
+// every later time with what happened then. An empty status means it couldn't
+// be started, and central should send it again.
+func (a *App) runCommandOnce(ctx context.Context, centralURL string, cmd branchCommand) (string, error) {
+	if a.store == nil {
+		return "", fmt.Errorf("database not initialized")
+	}
+	started, err := a.store.StartRanCommand(ctx, db.StartRanCommandParams{CentralUrl: centralURL, CommandID: cmd.ID})
+	if err != nil {
+		return "", fmt.Errorf("record the command: %w", err)
+	}
+	if started == 0 {
+		before, err := a.store.GetRanCommand(ctx, db.GetRanCommandParams{CentralUrl: centralURL, CommandID: cmd.ID})
+		if err != nil {
+			return "", fmt.Errorf("read the earlier run: %w", err)
+		}
+		if before.Outcome != "" {
+			if before.Error != "" {
+				return before.Outcome, errors.New(before.Error)
+			}
+			return before.Outcome, nil
+		}
+		if !repeatableCommands[cmd.Type] {
+			return a.finishCommand(ctx, centralURL, cmd, errCommandInterrupted)
+		}
+	}
+	return a.finishCommand(ctx, centralURL, cmd, a.executeCommand(ctx, cmd))
+}
+
+func (a *App) finishCommand(ctx context.Context, centralURL string, cmd branchCommand, execErr error) (string, error) {
+	status, text := "success", ""
+	if execErr != nil {
+		status, text = "failed", execErr.Error()
+		log.Printf("sync commands: command %d (%s) failed: %v", cmd.ID, cmd.Type, execErr)
+	}
+	if err := a.store.FinishRanCommand(ctx, db.FinishRanCommandParams{Outcome: status, Error: text, CentralUrl: centralURL, CommandID: cmd.ID}); err != nil {
+		log.Printf("sync commands: record command %d: %v", cmd.ID, err)
+	}
+	return status, execErr
 }
 
 // executeCommand dispatches by type to a real, validated local function --

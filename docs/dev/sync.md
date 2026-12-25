@@ -262,6 +262,12 @@ really received something different, and keeps it up at least 1.5 s.
 
 ## Commands from central
 
+A command runs ==once==, however often central sends it: the till records it in
+`ran_commands` first and repeats its answer after that. Cut short by a crash, only
+the types in `repeatableCommands` (`commands.go`) run again. ==A new type isn't
+repeatable until it is added there==; leave out anything that moves money.
+
+
 Central queues commands per branch (`branch_commands`, status `pending`). The
 till fetches them (`/branch/commands/pending`), runs them and acks each one
 (`/branch/commands/{id}/ack`, success, or failed with the error);

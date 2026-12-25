@@ -255,6 +255,7 @@ type Querier interface {
 	DeleteUnsyncedSyncOutboxEntry(ctx context.Context, clientRef string) error
 	DeleteUser(ctx context.Context, id int64) error
 	DeleteWhatsAppPending(ctx context.Context, invoiceCode string) error
+	FinishRanCommand(ctx context.Context, arg FinishRanCommandParams) error
 	GetAccountByID(ctx context.Context, id int64) (Account, error)
 	GetActiveCouponByCode(ctx context.Context, code string) (Coupon, error)
 	GetAssetByID(ctx context.Context, id int64) (Asset, error)
@@ -336,6 +337,7 @@ type Querier interface {
 	GetProductByCode(ctx context.Context, code string) (Product, error)
 	GetProductByID(ctx context.Context, id int64) (Product, error)
 	GetProductByUID(ctx context.Context, uid sql.NullString) (Product, error)
+	GetRanCommand(ctx context.Context, arg GetRanCommandParams) (GetRanCommandRow, error)
 	GetReferralProgram(ctx context.Context) (ReferralProgram, error)
 	GetReturnSaleID(ctx context.Context, invoiceID int64) (int64, error)
 	GetReturnedQuantityForProduct(ctx context.Context, arg GetReturnedQuantityForProductParams) (interface{}, error)
@@ -810,6 +812,8 @@ type Querier interface {
 	// The shift filter is pushed into every branch so each is an index seek,
 	// matching ListIncomeAccountTotals above.
 	StaleOnAccountTotalForShift(ctx context.Context, arg StaleOnAccountTotalForShiftParams) (interface{}, error)
+	// 1 when this till never started the command, 0 when it already did.
+	StartRanCommand(ctx context.Context, arg StartRanCommandParams) (int64, error)
 	// Expenses from `since` (a local "YYYY-MM-DD HH:MM:SS"; occurred_at is UTC)
 	// on, per currency --
 	// the month total under the Expenses button. Amounts are in the expense's

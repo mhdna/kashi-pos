@@ -136,6 +136,8 @@ type App struct {
 	// serializing: cursors are per-entity and monotonic, so whichever pull
 	// runs first advances them and the other finds nothing new to fetch.
 	syncPullMu sync.Mutex
+	// commandsMu: one pass over central's commands at a time.
+	commandsMu sync.Mutex
 	// What the last pull applied, under syncPullMu; see sync_report.go.
 	lastPullApplied int64
 	syncReport      syncReporter
