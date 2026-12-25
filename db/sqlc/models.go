@@ -20,6 +20,24 @@ type Asset struct {
 	Description string `json:"description"`
 }
 
+type AttendanceAccessLogOutbox struct {
+	DeviceEntryID int64  `json:"deviceEntryId"`
+	DeviceUserID  string `json:"deviceUserId"`
+	Name          string `json:"name"`
+	Method        int64  `json:"method"`
+	Door          string `json:"door"`
+	Status        int64  `json:"status"`
+	HappenedAt    string `json:"happenedAt"`
+	PictureName   string `json:"pictureName"`
+	Picture       []byte `json:"picture"`
+	PictureState  string `json:"pictureState"`
+	PictureTries  int64  `json:"pictureTries"`
+	SentAt        string `json:"sentAt"`
+	PictureSentAt string `json:"pictureSentAt"`
+	LastError     string `json:"lastError"`
+	CreatedAt     string `json:"createdAt"`
+}
+
 type AttendanceChangeRequest struct {
 	ID              int64  `json:"id"`
 	SalespersonID   int64  `json:"salespersonId"`
@@ -56,6 +74,12 @@ type AttendanceConfig struct {
 	AttendanceEnabled        int64  `json:"attendanceEnabled"`
 	ApproverPasswordHash     string `json:"approverPasswordHash"`
 	DuplicateIntervalSeconds int64  `json:"duplicateIntervalSeconds"`
+	AkuvoxPanelPassword      string `json:"akuvoxPanelPassword"`
+	AccessLogLastID          int64  `json:"accessLogLastId"`
+	AccessLogLastDate        string `json:"accessLogLastDate"`
+	AccessLogOldestID        int64  `json:"accessLogOldestId"`
+	AccessLogOldestDate      string `json:"accessLogOldestDate"`
+	AccessLogHistoryDone     int64  `json:"accessLogHistoryDone"`
 }
 
 type AttendanceEvent struct {
@@ -95,6 +119,7 @@ type AttendanceMachineStaff struct {
 	SalespersonID int64  `json:"salespersonId"`
 	Pushed        string `json:"pushed"`
 	DeviceUserID  string `json:"deviceUserId"`
+	Tried         string `json:"tried"`
 	Error         string `json:"error"`
 	TriedAt       string `json:"triedAt"`
 }
@@ -612,6 +637,14 @@ type QuickAccessItem struct {
 	CreatedAt string `json:"createdAt"`
 	Color     string `json:"color"`
 	TextColor string `json:"textColor"`
+}
+
+type RanCommand struct {
+	CentralUrl string `json:"centralUrl"`
+	CommandID  int64  `json:"commandId"`
+	Outcome    string `json:"outcome"`
+	Error      string `json:"error"`
+	StartedAt  string `json:"startedAt"`
 }
 
 type ReferralProgram struct {

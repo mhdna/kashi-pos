@@ -53,6 +53,7 @@ func tableExists(t *testing.T, conn *sql.DB, table string) bool {
 // ran them) and they can run again.
 func undoMigrationsAfter150(conn *sql.DB) error {
 	for _, stmt := range []string{
+		`DROP TABLE IF EXISTS ran_commands`,
 		`ALTER TABLE discount_list_option_items DROP COLUMN sort_order`,
 		`ALTER TABLE discount_list_option_items DROP COLUMN asks`,
 		`ALTER TABLE discount_list_option_items DROP COLUMN deal_uid`,

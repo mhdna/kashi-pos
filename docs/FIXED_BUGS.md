@@ -3,6 +3,22 @@
 One entry per bug fixed in kashi-pos, newest first: what went wrong, why,
 and what changed. Add an entry in the same change as the fix (see AGENTS.md).
 
+## 2026-12-25: a return sent from kashi could be refunded twice
+
+**Symptom:** one of two units returned from kashi, and the connection dropped
+just after: the second unit was refunded too ($20 for a $10 return). The same
+could happen to a balance swap.
+
+**Cause:** kashi sends a command until it hears the till ran it, and the till
+kept no record of what it had run. A full return was refused the second time
+("already returned"), but then kashi showed the good return as failed.
+
+**Fix:** the till writes down each command before running it (`ran_commands`,
+migration 160). One that comes again gets the first answer and isn't run
+(`runCommandOnce` in `commands.go`). If the till stopped while running one that
+may have moved money, it isn't run again and kashi says to check on the till.
+Tests: `commands_run_once_test.go`.
+
 ## 2026-12-25: "Left" on an account ignored the opening cash or yesterday's sales
 
 **Symptom:** (1) with $100 opening cash and a $5 expense before the first sale,
