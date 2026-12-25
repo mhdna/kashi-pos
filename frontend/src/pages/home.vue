@@ -3,7 +3,9 @@
     class="home-page d-flex flex-column h-100 position-relative"
     :style="{ width: '100%', overflow: 'hidden', '--home-search-keyboard-height': `${searchKeyboardHeight}px` }"
   >
-    <div class="home-panes d-flex">
+    <!-- No taps on the cart while its sale is being saved: with no receipt
+         nothing else covers the screen. The scanner still types (cartGate). -->
+    <div class="home-panes d-flex" :class="{ 'home-panes--saving': savingSale }">
       <div class="home-left-pane d-flex flex-column" style="flex: 5 5 0; min-width: 0; min-height: 0">
         <div>
           <k-card-title
@@ -452,6 +454,7 @@ import { useProductGridMode } from "@/composables/useProductGridMode";
 import UnknownPicturesDialog from "@/components/UnknownPicturesDialog.vue";
 import UnknownPicturesCorner from "@/components/UnknownPicturesCorner.vue";
 import PaymentReminderDialog from "@/components/PaymentReminderDialog.vue";
+import { createCartGate } from "@/lib/cartGate";
 import { reminderFromSettings, type PaymentReminder } from "@/lib/paymentReminder";
 import ExchangeSummary from "@/components/ExchangeSummary.vue";
 import { checkoutPrints, exchangeDoneMessage } from "@/lib/returnReceipt";
@@ -1281,6 +1284,10 @@ async function onBarcodeEnter() {
 // goes in as that option, with that option's discount.
 const saleOptionPicker = reactive<{ show: boolean; product: any }>({ show: false, product: null });
 
+// Every added item goes through the gate: while a sale is being saved it waits
+// for the next one (lib/cartGate.ts).
+const cartGate = createCartGate<any>((item) => invoiceItems.value?.addItem(item));
+
 function addProductToCart(product: any): boolean {
   if (product?.saleOptions?.length === 1 && !product.saleOption) {
     addAsSaleOption(product, product.saleOptions[0]);
@@ -1291,12 +1298,12 @@ function addProductToCart(product: any): boolean {
     saleOptionPicker.show = true;
     return false;
   }
-  invoiceItems.value?.addItem(product);
+  cartGate.put(product);
   return true;
 }
 
 function addAsSaleOption(product: any, option: SaleOption) {
-  invoiceItems.value?.addItem({
+  cartGate.put({
     ...product,
     saleOption: option.name,
     discount: Number(option.discount || 0),
@@ -1333,6 +1340,8 @@ function showDiscountError(message: string) {
 }
 
 const printing = ref(false);
+// From the reminder card closing until the sale is saved or refused.
+const savingSale = ref(false);
 const printCashCents = ref(0);
 const snackbar = reactive({ show: false, text: "", color: "success", icon: "" });
 
@@ -1562,7 +1571,7 @@ async function onUnknownAdd(price: number, name: string) {
     // unknownBarcode: the scan that opened the dialog, if any.
     const unknownBarcode = unknownPrice.barcode || undefined;
     unknownPrice.barcode = "";
-    invoiceItems.value?.addItem({ ...product, name: name || product.name, price, qty: 1, originalPrice: price, unknownRef, unknownBarcode } as any);
+    cartGate.put({ ...product, name: name || product.name, price, qty: 1, originalPrice: price, unknownRef, unknownBarcode } as any);
     playClickSound();
   } catch (e: any) {
     showDiscountError(e?.toString() || t("Couldn't add an unknown item"));
@@ -1642,6 +1651,10 @@ function explainBlockedCheckout() {
 }
 
 async function onCheckout() {
+  await cartGate.run(checkOut);
+}
+
+async function checkOut() {
   if (!canCheckout.value) {
     explainBlockedCheckout();
     return;
@@ -1660,8 +1673,8 @@ async function onCheckout() {
   if (!isExchange && !(await confirmOversellIfNeeded(json))) return;
   // Kashi's "please pay" card comes first: nothing is saved or printed
   // until the cashier closes it.
-  if (paymentReminderDialog.value?.open) return;
   await paymentReminderDialog.value?.show(paymentReminder.value);
+  savingSale.value = true;
   printCashCents.value = calculator.value?.cashTotalCents ?? 0;
   // An exchange prints when central's "Print return and exchange receipts"
   // is on for this till (it arrives with the till's settings).
@@ -1717,6 +1730,7 @@ async function onCheckout() {
     snackbar.show = true;
     playErrorSound();
   }
+  savingSale.value = false;
   printing.value = false;
 }
 
@@ -1963,6 +1977,10 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+.home-panes--saving {
+  pointer-events: none;
+}
+
 .empty-cart-card {
   background-color: rgb(var(--k-theme-surface)) !important;
   border: 1px solid rgba(var(--k-border-color), var(--k-border-opacity));

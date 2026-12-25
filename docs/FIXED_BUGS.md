@@ -3,6 +3,24 @@
 One entry per bug fixed in kashi-pos, newest first: what went wrong, why,
 and what changed. Add an entry in the same change as the fix (see AGENTS.md).
 
+## 2026-12-25: Check Out could save a sale twice, or lose an item just scanned
+
+**Symptom:** (1) a second tap on Check Out while the sale was saving made a second
+sale; with receipts off nothing on screen said it was saving. (2) An item scanned
+while a sale saved or printed, or while kashi's payment reminder waited, flashed
+green and was then cleared with the paid cart, so it could leave unpaid.
+
+**Cause:** nothing marked a checkout as running, and the cart is emptied when the
+sale is saved, whatever was added since Check Out was tapped.
+
+**Fix:** one checkout runs at a time and the cart takes no taps while it saves. An
+item added meanwhile waits: it goes into the next sale, or back into this cart if
+the checkout stopped (`frontend/src/lib/cartGate.ts`, `home.vue`). Tests:
+`cartGate.test.ts` (2,000 random runs), `homeCheckout.test.ts`.
+
+**Not covered:** the program dying after the sale is saved but before the screen
+hears of it: the cart comes back and could be sold again.
+
 ## 2026-12-25: a return sent from kashi could be refunded twice
 
 **Symptom:** one of two units returned from kashi, and the connection dropped
